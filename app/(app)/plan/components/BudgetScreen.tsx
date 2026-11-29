@@ -9,6 +9,7 @@ import {
   figureFor,
   groupFigures,
   isZeroBased,
+  lineSpendProgress,
   spentByItemId,
 } from '@/lib/budget/math';
 import {
@@ -33,6 +34,7 @@ import {
   CategoryColorPicker,
   CategoryDot,
 } from '@/components/bb/CategoryColorPicker';
+import { SpendBar } from '@/components/bb/SpendBar';
 import { MoneyField, NameField } from './BudgetFields';
 import { AddTransactionFab } from './AddTransactionFab';
 import { LineItemDetail } from './LineItemDetail';
@@ -558,7 +560,7 @@ function GroupCard({
   ) => Promise<boolean>;
 }) {
   const headline = figureFor(view, planned, spentTotal);
-  const over = view !== 'planned' && spentTotal > planned && planned > 0;
+  const over = view !== 'planned' && lineSpendProgress(planned, spentTotal).over;
   let headlineColor: string | undefined;
   if (over) {
     headlineColor = 'var(--bb-bad-text)';
@@ -619,49 +621,21 @@ function GroupCard({
         {viewCaption(view, planned, remaining)}
       </p>
       <ul>
-        {group.items.map((item) => {
-          const itemSpent = spentByItem.get(item.id) ?? 0;
-          const shown = figureFor(view, item.planned, itemSpent);
-          const itemOver = item.planned > 0 && itemSpent > item.planned;
-          let itemColor: string | undefined;
-          if (view !== 'planned' && itemOver) {
-            itemColor = 'var(--bb-bad-text)';
-          } else if (view === 'remaining' && item.planned > 0 && !itemOver) {
-            itemColor = 'var(--bb-good-text)';
-          }
-          return (
-            <li
-              key={item.id}
-              className='border-b border-[var(--bb-line-2)]'
-            >
-              <div className='flex items-center gap-1 sm:gap-2'>
-                <button
-                  type='button'
-                  className='flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 text-left'
-                  onClick={() => onOpenItem(item.id)}
-                >
-                  <span className='min-w-0 flex-1 truncate text-base md:text-[14.5px]'>
-                    {item.name}
-                  </span>
-                  <span
-                    className='shrink-0 text-right text-[14px] font-semibold tabular-nums'
-                    style={{ color: itemColor }}
-                  >
-                    {formatCurrency(shown)}
-                  </span>
-                </button>
-                {editing ? (
-                  <RemoveButton
-                    label={`Remove ${item.name}`}
-                    onRemove={() =>
-                      onCommit(() => removeItem(item.id), 'Item removed')
-                    }
-                  />
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
+        {group.items.map((item) => (
+          <LineItemRow
+            key={item.id}
+            name={item.name}
+            planned={item.planned}
+            spent={spentByItem.get(item.id) ?? 0}
+            color={color}
+            view={view}
+            editing={editing}
+            onOpen={() => onOpenItem(item.id)}
+            onRemove={() =>
+              onCommit(() => removeItem(item.id), 'Item removed')
+            }
+          />
+        ))}
       </ul>
       {editing || group.items.length === 0 ? (
         <AddItemForm
@@ -671,6 +645,72 @@ function GroupCard({
         />
       ) : null}
     </section>
+  );
+}
+
+function LineItemRow({
+  name,
+  planned,
+  spent,
+  color,
+  view,
+  editing,
+  onOpen,
+  onRemove,
+}: {
+  name: string;
+  planned: number;
+  spent: number;
+  color: string;
+  view: BudgetView;
+  editing: boolean;
+  onOpen: () => void;
+  onRemove: () => Promise<boolean>;
+}) {
+  const shown = figureFor(view, planned, spent);
+  const over = lineSpendProgress(planned, spent).over;
+  let amountColor: string | undefined;
+  if (view !== 'planned' && over) {
+    amountColor = 'var(--bb-bad-text)';
+  } else if (view === 'remaining' && planned > 0 && !over) {
+    amountColor = 'var(--bb-good-text)';
+  }
+
+  return (
+    <li className='border-b border-[var(--bb-line-2)]'>
+      <div className='flex items-center gap-1 sm:gap-2'>
+        <div className='relative min-w-0 flex-1'>
+          <button
+            type='button'
+            className='flex min-h-11 w-full cursor-pointer items-center gap-3 pt-1.5 pb-3 text-left'
+            onClick={onOpen}
+          >
+            <span className='min-w-0 flex-1 truncate text-base md:text-[14.5px]'>
+              {name}
+            </span>
+            <span
+              className='shrink-0 text-right text-[14px] font-semibold tabular-nums'
+              style={{ color: amountColor }}
+            >
+              {formatCurrency(shown)}
+            </span>
+          </button>
+          <SpendBar
+            name={name}
+            planned={planned}
+            spent={spent}
+            color={color}
+            className='absolute inset-x-0 bottom-1'
+          />
+        </div>
+        {editing ? (
+          <RemoveButton
+            label={`Remove ${name}`}
+            onRemove={onRemove}
+          />
+        ) : null}
+      </div>
+    </li>
   );
 }
 

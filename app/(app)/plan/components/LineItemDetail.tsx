@@ -6,6 +6,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { formatCurrency } from '@/lib/ledger/constants';
 import {
   itemActivity,
+  lineSpendProgress,
   money,
   transactionTitle,
 } from '@/lib/budget/math';
@@ -26,6 +27,7 @@ import {
 import { parseMoneyInput } from './BudgetFields';
 import { saveItem } from '../actions';
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
+import { SpendBar } from '@/components/bb/SpendBar';
 
 type Commit = (
   action: () => Promise<{ error: string | null }>,
@@ -195,6 +197,12 @@ function LineItemBody({
             <span className='truncate'>{groupName}</span>
           </span>
         </div>
+        <SpendSummary
+          name={item.name}
+          planned={planned}
+          spent={spent}
+          color={groupColor}
+        />
         <div className='grid grid-cols-2 gap-2'>
           <div className='rounded-xl bg-[var(--bb-surface-2)] px-3 py-2.5'>
             <div className='text-[11px] tracking-[0.08em] text-[var(--bb-dim)] uppercase'>
@@ -231,6 +239,47 @@ function LineItemBody({
         rows={activity}
         onAdd={() => onAddTransaction(item.id)}
         onEdit={onEditTransaction}
+      />
+    </div>
+  );
+}
+
+function SpendSummary({
+  name,
+  planned,
+  spent,
+  color,
+}: {
+  name: string;
+  planned: number;
+  spent: number;
+  color: string;
+}) {
+  const progress = lineSpendProgress(planned, spent);
+  let caption = 'Over plan';
+  if (progress.percent !== null) {
+    caption = `${progress.percent}% spent`;
+  }
+  let captionColor = 'var(--bb-text)';
+  if (progress.over) captionColor = 'var(--bb-bad-text)';
+
+  return (
+    <div className='flex flex-col gap-2'>
+      <div className='flex items-baseline justify-between gap-3 text-[13px]'>
+        <span className='text-[var(--bb-sub)]'>Of this plan</span>
+        <span
+          className='font-semibold tabular-nums'
+          style={{ color: captionColor }}
+        >
+          {caption}
+        </span>
+      </div>
+      <SpendBar
+        name={name}
+        planned={planned}
+        spent={spent}
+        color={color}
+        size='detail'
       />
     </div>
   );
