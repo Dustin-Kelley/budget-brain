@@ -104,6 +104,56 @@ export function figureFor(view: BudgetView, planned: number, spent: number) {
   return money(planned - spent);
 }
 
+export type LineSpendProgress = {
+  /** Spent is past the plan, including spending when nothing was planned. */
+  over: boolean;
+  /** Bar width, 0–100. A plan of 0 with spending is a full bar. */
+  fill: number;
+  /**
+   * Whole-number percent of the plan. Null when there is spending and no plan,
+   * because there is no percent to show.
+   */
+  percent: number | null;
+  /** Clamped 0–100 for aria-valuenow. Matches the bar. */
+  ariaNow: number;
+};
+
+function finiteMoney(value: number) {
+  if (!Number.isFinite(value)) return 0;
+  return value;
+}
+
+/** How full a line item’s spend bar is, from the same planned and spent figures the row shows. */
+export function lineSpendProgress(planned: number, spent: number): LineSpendProgress {
+  const plan = finiteMoney(planned);
+  const used = finiteMoney(spent);
+  const over = used - plan > 0.004;
+
+  let ratio = 0;
+  if (plan > 0.004) {
+    ratio = used / plan;
+  } else if (used > 0.004) {
+    ratio = 1;
+  }
+  if (ratio < 0) ratio = 0;
+
+  const fill = Math.min(100, ratio * 100);
+
+  let percent: number | null = 0;
+  if (plan > 0.004) {
+    percent = Math.round(ratio * 100);
+  } else if (used > 0.004) {
+    percent = null;
+  }
+
+  return {
+    over,
+    fill,
+    percent,
+    ariaNow: Math.round(fill),
+  };
+}
+
 export function itemActivity(
   transactions: BudgetTransaction[],
   itemId: string,
