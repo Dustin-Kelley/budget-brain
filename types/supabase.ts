@@ -42,6 +42,7 @@ export type Database = {
           id: string
           month: number | null
           name: string | null
+          sort_order: number
           updated_at: string | null
           year: number | null
         }
@@ -52,6 +53,7 @@ export type Database = {
           id?: string
           month?: number | null
           name?: string | null
+          sort_order?: number
           updated_at?: string | null
           year?: number | null
         }
@@ -62,6 +64,7 @@ export type Database = {
           id?: string
           month?: number | null
           name?: string | null
+          sort_order?: number
           updated_at?: string | null
           year?: number | null
         }
@@ -302,7 +305,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      swap_category_sort_order: {
+        Args: {
+          category_id: string
+          neighbor_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

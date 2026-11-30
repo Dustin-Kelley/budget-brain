@@ -6,6 +6,9 @@ import { redirect } from 'next/navigation';
 import { getMonthAndYearNumberFromDate } from '@/lib/utils';
 import { insertCategory } from '@/lib/budget/writeCategory';
 import { resolveCategoryColorKey } from '@/lib/category-colors';
+import { orderCategories } from '@/lib/budget/categoryOrder';
+import { categoriesHaveSortOrder } from '@/app/queries/categoryOrder';
+import { isMissingCategorySortOrder } from '@/lib/budget/schema';
 
 export const rolloverBudget = async ({ fromDate, toDate }: { fromDate: string; toDate: string }) => {
   const supabase = await createClient();
@@ -20,15 +23,25 @@ export const rolloverBudget = async ({ fromDate, toDate }: { fromDate: string; t
   const { monthNumber: toMonth, yearNumber: toYear } = getMonthAndYearNumberFromDate(toDate);
 
 
-  // Fetch previous month's categories and line items
-  const { data: prevCategories, error: prevCatError } = await supabase
-    .from('categories')
-    .select('*, line_items(*)')
-    .eq('household_id', currentUser.household_id)
-    .eq('month', fromMonth)
-    .eq('year', fromYear)
-    .order('created_at', { ascending: true })
-    .order('id', { ascending: true });
+  // Fetch previous month's categories and line items in display order.
+  let hasSort = await categoriesHaveSortOrder();
+  const readPrevious = (useSort: boolean) =>
+    orderCategories(
+      supabase
+        .from('categories')
+        .select('*, line_items(*)')
+        .eq('household_id', currentUser.household_id)
+        .eq('month', fromMonth)
+        .eq('year', fromYear),
+      useSort,
+    );
+  let { data: prevCategories, error: prevCatError } = await readPrevious(hasSort);
+  if (prevCatError && hasSort && isMissingCategorySortOrder(prevCatError)) {
+    hasSort = false;
+    const fallback = await readPrevious(false);
+    prevCategories = fallback.data;
+    prevCatError = fallback.error;
+  }
     
     if (prevCatError) {
       return { error: prevCatError };
@@ -57,6 +70,7 @@ export const rolloverBudget = async ({ fromDate, toDate }: { fromDate: string; t
         month: toMonth,
         year: toYear,
         color: resolveCategoryColorKey(category.color, index),
+        sort_order: hasSort ? category.sort_order : undefined,
       },
     );
     if (newCatError) {

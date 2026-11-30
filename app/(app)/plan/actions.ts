@@ -6,11 +6,14 @@ import { createClient } from '@/utils/supabase/server';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getMonthAndYearNumberFromDate } from '@/lib/utils';
 import { money } from '@/lib/budget/math';
-import { isMissingCategoryColor } from '@/lib/budget/schema';
+import {
+  isMissingAccountColumn,
+  isMissingCategoryColor,
+  isMissingCategorySortOrder,
+} from '@/lib/budget/schema';
 import { insertCategory } from '@/lib/budget/writeCategory';
 import { isCategoryColorKey, nextCategoryColorKey } from '@/lib/category-colors';
 import { listCategoryColorSlots } from '@/app/queries/categoryColors';
-import { isMissingAccountColumn } from '@/lib/budget/schema';
 import { transactionsHaveAccountLink } from '@/app/queries/budgetAccountLink';
 import { rolloverBudget } from '@/app/mutations/rolloverBudget';
 import type { BudgetKind } from '@/lib/budget/types';
@@ -474,5 +477,44 @@ export async function copyPreviousBudget(input: {
   if (!result.success) {
     return { error: result.error?.message ?? 'Could not copy last month.' };
   }
+  return { error: null };
+}
+
+export async function moveCategoryOrder(input: {
+  categoryId: string;
+  neighborId: string;
+}) {
+  const { supabase, householdId } = await context();
+  if (!input.categoryId || !input.neighborId) {
+    return { error: 'Choose a group to move.' };
+  }
+  if (input.categoryId === input.neighborId) return { error: null };
+
+  const { data: rows, error: readError } = await supabase
+    .from('categories')
+    .select('id, month, year')
+    .eq('household_id', householdId)
+    .in('id', [input.categoryId, input.neighborId]);
+
+  if (readError) return { error: 'Could not reorder that group.' };
+  if (!rows || rows.length !== 2) {
+    return { error: 'That group is not in this household.' };
+  }
+
+  const [first, second] = rows;
+  if (first.month !== second.month || first.year !== second.year) {
+    return { error: 'Those groups are not in the same month.' };
+  }
+
+  const { error } = await supabase.rpc('swap_category_sort_order', {
+    category_id: input.categoryId,
+    neighbor_id: input.neighborId,
+  });
+
+  if (error && isMissingCategorySortOrder(error)) {
+    return { error: 'Order saves after the database update is applied.' };
+  }
+  if (error) return { error: 'Could not reorder that group.' };
+  revalidateBudget();
   return { error: null };
 }

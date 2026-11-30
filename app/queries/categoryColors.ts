@@ -2,7 +2,11 @@ import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/supabase/supabase';
 import { createClient } from '@/utils/supabase/server';
-import { isMissingCategoryColor } from '@/lib/budget/schema';
+import { orderCategories } from '@/lib/budget/categoryOrder';
+import {
+  isMissingCategoryColor,
+  isMissingCategorySortOrder,
+} from '@/lib/budget/schema';
 
 type Client = SupabaseClient<Database>;
 
@@ -27,14 +31,23 @@ export async function listCategoryColorSlots(
   month: number,
   year: number,
 ) {
-  const withColor = await supabase
-    .from('categories')
-    .select('color, created_at')
-    .eq('household_id', householdId)
-    .eq('month', month)
-    .eq('year', year)
-    .order('created_at', { ascending: true })
-    .order('id', { ascending: true });
+  const readColor = (includeSort: boolean) =>
+    orderCategories(
+      supabase
+        .from('categories')
+        .select('color, created_at')
+        .eq('household_id', householdId)
+        .eq('month', month)
+        .eq('year', year),
+      includeSort,
+    );
+
+  let includeSort = true;
+  let withColor = await readColor(includeSort);
+  if (withColor.error && isMissingCategorySortOrder(withColor.error)) {
+    includeSort = false;
+    withColor = await readColor(false);
+  }
 
   if (!withColor.error) {
     const rows = (withColor.data ?? []).map((row) => ({ color: row.color }));
@@ -45,14 +58,15 @@ export async function listCategoryColorSlots(
     return { rows: [], error: 'Could not read group colors.' };
   }
 
-  const plain = await supabase
-    .from('categories')
-    .select('created_at')
-    .eq('household_id', householdId)
-    .eq('month', month)
-    .eq('year', year)
-    .order('created_at', { ascending: true })
-    .order('id', { ascending: true });
+  const plain = await orderCategories(
+    supabase
+      .from('categories')
+      .select('created_at')
+      .eq('household_id', householdId)
+      .eq('month', month)
+      .eq('year', year),
+    includeSort,
+  );
 
   if (plain.error) {
     return { rows: [], error: 'Could not read groups.' };
