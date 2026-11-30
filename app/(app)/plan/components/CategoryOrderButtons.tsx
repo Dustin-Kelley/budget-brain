@@ -2,11 +2,9 @@
 
 import { useRef, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import type { BudgetGroup } from '@/lib/budget/types';
 import { moveCategoryOrder } from '../actions';
-
-const buttonClass =
-  'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--bb-line)] bg-[var(--bb-surface)] text-[var(--bb-text)] hover:bg-[var(--bb-surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bb-text)] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-[var(--bb-surface)] md:size-9';
 
 function applyGroupOrder(server: BudgetGroup[], orderIds: string[] | null) {
   if (!orderIds) return server;
@@ -51,6 +49,7 @@ export function useCategoryOrder(
     const next = groups.slice();
     const [moved] = next.splice(index, 1);
     if (!moved || !neighbor) return;
+    next.splice(target, 0, moved);
 
     movingRef.current = true;
     setMoving(true);
@@ -96,30 +95,26 @@ export function CategoryOrderButtons({
       role='group'
       aria-label={`Reorder ${name}`}
     >
-      <button
+      <Button
         type='button'
-        className={buttonClass}
+        variant='ghost'
+        size='icon'
         aria-label={`Move ${name} up`}
         disabled={pending || first}
         onClick={() => onMove(index, -1)}
       >
-        <ChevronUp
-          className='size-4'
-          aria-hidden
-        />
-      </button>
-      <button
+        <ChevronUp aria-hidden />
+      </Button>
+      <Button
         type='button'
-        className={buttonClass}
+        variant='ghost'
+        size='icon'
         aria-label={`Move ${name} down`}
         disabled={pending || last}
         onClick={() => onMove(index, 1)}
       >
-        <ChevronDown
-          className='size-4'
-          aria-hidden
-        />
-      </button>
+        <ChevronDown aria-hidden />
+      </Button>
     </div>
   );
 }
