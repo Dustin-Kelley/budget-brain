@@ -178,6 +178,7 @@ export function TransactionForm({
   accountsLinked,
   monthParam,
   onClose,
+  onViewDetails,
   surface = 'dialog',
 }: {
   initial: TransactionDraft;
@@ -186,6 +187,7 @@ export function TransactionForm({
   accountsLinked: boolean;
   monthParam: string;
   onClose: () => void;
+  onViewDetails?: (lineItemId: string) => void;
   surface?: TransactionFormSurface;
 }) {
   const router = useRouter();
@@ -237,17 +239,28 @@ export function TransactionForm({
   }
 
   const title = editing ? 'Edit transaction' : 'Add transaction';
-  const description = `Record spending or income for ${monthName}. Expenses count against the budget item you assign.`;
   const selectedGroupIndex = groups.findIndex((group) =>
     group.items.some((item) => item.id === form.lineItemId),
   );
   let selectedGroupColor: string | null = null;
+  let selectedGroupName: string | null = null;
+  let selectedItemName: string | null = null;
   if (selectedGroupIndex >= 0) {
     const selectedGroup = groups[selectedGroupIndex];
+    selectedGroupName = selectedGroup.name;
     selectedGroupColor = resolveCategoryColor(
       selectedGroup.colorKey,
       selectedGroupIndex,
     );
+    const selectedItem = selectedGroup.items.find(
+      (item) => item.id === form.lineItemId,
+    );
+    if (selectedItem) selectedItemName = selectedItem.name;
+  }
+
+  let description = `Record spending or income for ${monthName}. Expenses count against the budget item you assign.`;
+  if (!editing && selectedItemName && selectedGroupName) {
+    description = `For ${selectedItemName} in ${selectedGroupName}. Enter the amount, merchant, and date.`;
   }
 
   return (
@@ -321,17 +334,34 @@ export function TransactionForm({
             ))}
           </div>
         </div>
-        <label className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
-          <span className='flex items-center gap-2'>
-            Budget item
-            {selectedGroupColor ? (
-              <CategoryDot
-                color={selectedGroupColor}
-                className='size-2'
-              />
+        <div className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
+          <span className='flex items-center justify-between gap-2'>
+            <span className='flex min-w-0 items-center gap-2'>
+              Budget item
+              {selectedGroupColor ? (
+                <CategoryDot
+                  color={selectedGroupColor}
+                  className='size-2'
+                />
+              ) : null}
+              {selectedGroupName ? (
+                <span className='truncate font-medium text-[var(--bb-text)]'>
+                  {selectedGroupName}
+                </span>
+              ) : null}
+            </span>
+            {!editing && form.lineItemId && onViewDetails ? (
+              <button
+                type='button'
+                className='inline-flex min-h-11 shrink-0 cursor-pointer items-center text-[13px] text-[var(--bb-text)] md:min-h-0'
+                onClick={() => onViewDetails(form.lineItemId)}
+              >
+                View details
+              </button>
             ) : null}
           </span>
           <select
+            aria-label='Budget item'
             value={form.lineItemId}
             onChange={(event) =>
               setForm({ ...form, lineItemId: event.target.value })
@@ -355,7 +385,7 @@ export function TransactionForm({
               </optgroup>
             ))}
           </select>
-        </label>
+        </div>
         {accountsLinked ? (
           <label className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
             Account
