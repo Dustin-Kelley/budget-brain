@@ -900,7 +900,7 @@ function RemoveCategoryButton({
         type='button'
         variant='ghost'
         size='icon'
-        className='text-destructive hover:bg-destructive/10 hover:text-destructive md:hidden'
+        className='size-11 min-h-11 min-w-11 text-[var(--bb-dim)] hover:text-foreground md:hidden'
         aria-label='Remove category'
         onClick={() => setOpen(true)}
       >
@@ -910,7 +910,7 @@ function RemoveCategoryButton({
         type='button'
         variant='ghost'
         size='sm'
-        className='hidden text-destructive hover:bg-destructive/10 hover:text-destructive md:inline-flex'
+        className='hidden text-[var(--bb-dim)] hover:text-foreground md:inline-flex'
         onClick={() => setOpen(true)}
       >
         Remove
@@ -927,7 +927,7 @@ function RemoveCategoryButton({
             return await onRemove();
           } catch (error) {
             console.error('Failed to remove category:', error);
-            toast.error('Could not remove that group.');
+            toast.error('Could not remove that category.');
             return false;
           }
         }}
