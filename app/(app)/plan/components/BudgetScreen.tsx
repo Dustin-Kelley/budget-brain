@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCurrency } from '@/lib/ledger/constants';
 import {
   budgetTotals,
@@ -609,8 +612,8 @@ function GroupCard({
           {formatCurrency(headline)}
         </span>
         {editing ? (
-          <RemoveButton
-            label={`Remove group ${group.name}`}
+          <RemoveCategoryButton
+            name={group.name}
             onRemove={() =>
               onCommit(() => removeGroup(group.id), 'Group removed')
             }
@@ -878,6 +881,58 @@ function EmptyMonth({
         </div>
       ) : null}
     </section>
+  );
+}
+
+function RemoveCategoryButton({
+  name,
+  onRemove,
+}: {
+  name: string;
+  onRemove: () => Promise<boolean>;
+}) {
+  const [open, setOpen] = useState(false);
+  const label = name.trim() || 'this category';
+
+  return (
+    <>
+      <Button
+        type='button'
+        variant='ghost'
+        size='icon'
+        className='size-11 min-h-11 min-w-11 text-[var(--bb-dim)] hover:text-foreground md:hidden'
+        aria-label='Remove category'
+        onClick={() => setOpen(true)}
+      >
+        <Trash2 />
+      </Button>
+      <Button
+        type='button'
+        variant='ghost'
+        size='sm'
+        className='hidden text-[var(--bb-dim)] hover:text-foreground md:inline-flex'
+        onClick={() => setOpen(true)}
+      >
+        Remove
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Remove ${label}?`}
+        description={`Line items in ${label}, and their planned amounts, will be removed. Transactions stay in your history. Any that were assigned to those items become unassigned.`}
+        confirmLabel='Remove'
+        pendingLabel='Removing…'
+        onConfirm={async () => {
+          try {
+            return await onRemove();
+          } catch (error) {
+            console.error('Failed to remove category:', error);
+            toast.error('Could not remove that category.');
+            return false;
+          }
+        }}
+      />
+    </>
   );
 }
 
