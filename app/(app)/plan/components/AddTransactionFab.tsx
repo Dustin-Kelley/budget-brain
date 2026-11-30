@@ -29,6 +29,7 @@ export function AddTransactionFab({
   editor,
   onOpenChange,
   onClose,
+  onViewDetails,
   groups,
   accounts,
   accountsLinked,
@@ -38,6 +39,7 @@ export function AddTransactionFab({
   editor: TransactionEditor | null;
   onOpenChange: (open: boolean) => void;
   onClose: () => void;
+  onViewDetails?: (lineItemId: string) => void;
   groups: BudgetGroup[];
   accounts: BudgetAccount[];
   accountsLinked: boolean;
@@ -57,6 +59,7 @@ export function AddTransactionFab({
       accountsLinked={accountsLinked}
       monthParam={monthParam}
       onClose={onClose}
+      onViewDetails={onViewDetails}
       surface={isMobile ? 'drawer' : 'dialog'}
     />
   ) : null;
@@ -66,6 +69,7 @@ export function AddTransactionFab({
       <Drawer
         open={open}
         onOpenChange={onOpenChange}
+        autoFocus={false}
       >
         <DrawerTrigger asChild>
           <FabButton />

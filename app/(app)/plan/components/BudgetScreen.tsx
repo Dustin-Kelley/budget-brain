@@ -89,6 +89,19 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
     });
   }
 
+  function onLineItemOpen(id: string) {
+    if (view === 'remaining' && !editing) {
+      openNew(id);
+      return;
+    }
+    setOpenItemId(id);
+  }
+
+  function showItemDetails(lineItemId: string) {
+    setEditor(null);
+    setOpenItemId(lineItemId);
+  }
+
   async function onCopy() {
     setCopying(true);
     const saved = await commit(
@@ -110,7 +123,13 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
 
   function onAddOpenChange(next: boolean) {
     if (next) {
-      openNew();
+      setEditor((current) => {
+        if (current && !current.draft.id) return current;
+        return {
+          token: Date.now(),
+          draft: draftForNew(budget.monthParam),
+        };
+      });
       return;
     }
     setEditor((current) => {
@@ -201,7 +220,7 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
               editing={editing}
               spentByItem={spent}
               monthParam={budget.monthParam}
-              onOpenItem={setOpenItemId}
+              onOpenItem={onLineItemOpen}
               onCommit={commit}
             />
           );
@@ -220,6 +239,7 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
         editor={adding ? editor : null}
         onOpenChange={onAddOpenChange}
         onClose={() => setEditor(null)}
+        onViewDetails={showItemDetails}
         groups={budget.groups}
         accounts={budget.accounts}
         accountsLinked={budget.accountsLinked}
@@ -679,6 +699,11 @@ function LineItemRow({
     amountColor = 'var(--bb-good-text)';
   }
 
+  let rowLabel: string | undefined;
+  if (view === 'remaining' && !editing) {
+    rowLabel = `Add a transaction for ${name}, ${formatCurrency(shown)} remaining`;
+  }
+
   return (
     <li className='border-b border-[var(--bb-line-2)]'>
       <div className='flex items-center gap-1 sm:gap-2'>
@@ -686,6 +711,7 @@ function LineItemRow({
           <button
             type='button'
             className='flex min-h-11 w-full cursor-pointer items-center gap-3 pt-1.5 pb-3 text-left'
+            aria-label={rowLabel}
             onClick={onOpen}
           >
             <span className='min-w-0 flex-1 truncate text-base md:text-[14.5px]'>
