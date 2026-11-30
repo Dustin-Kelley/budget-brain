@@ -59,8 +59,40 @@ export const rolloverBudget = async ({ fromDate, toDate }: { fromDate: string; t
     return { error: delCatError };
   }
 
+  // If this month still has groups, put the copies after them so two groups
+  // never share a place. An empty month keeps the order from last month.
+  let destinationHasGroups = false;
+  let sortFloor = 0;
+  if (hasSort) {
+    const { data: tops, error: topError } = await supabase
+      .from('categories')
+      .select('sort_order')
+      .eq('household_id', currentUser.household_id)
+      .eq('month', toMonth)
+      .eq('year', toYear)
+      .order('sort_order', { ascending: false })
+      .limit(1);
+    if (topError && isMissingCategorySortOrder(topError)) {
+      hasSort = false;
+    } else if (
+      !topError &&
+      tops &&
+      tops[0] &&
+      typeof tops[0].sort_order === 'number'
+    ) {
+      destinationHasGroups = true;
+      sortFloor = tops[0].sort_order;
+    }
+  }
+
   // Insert duplicated categories and line items for the current month
   for (const [index, category] of (prevCategories || []).entries()) {
+    let sortOrder: number | undefined;
+    if (hasSort && destinationHasGroups) {
+      sortOrder = sortFloor + index + 1;
+    } else if (hasSort && typeof category.sort_order === 'number') {
+      sortOrder = category.sort_order;
+    }
     // Insert category for current month, keeping the color the user already picked.
     const { data: newCat, error: newCatError } = await insertCategory(
       supabase,
@@ -70,7 +102,7 @@ export const rolloverBudget = async ({ fromDate, toDate }: { fromDate: string; t
         month: toMonth,
         year: toYear,
         color: resolveCategoryColorKey(category.color, index),
-        sort_order: hasSort ? category.sort_order : undefined,
+        sort_order: sortOrder,
       },
     );
     if (newCatError) {
