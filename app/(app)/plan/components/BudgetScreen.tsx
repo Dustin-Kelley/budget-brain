@@ -39,6 +39,10 @@ import {
 } from '@/components/bb/CategoryColorPicker';
 import { SpendBar } from '@/components/bb/SpendBar';
 import { MoneyField, NameField } from './BudgetFields';
+import {
+  CategoryOrderButtons,
+  useCategoryOrder,
+} from './CategoryOrderButtons';
 import { AddTransactionFab } from './AddTransactionFab';
 import { LineItemDetail } from './LineItemDetail';
 import {
@@ -64,7 +68,6 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
   const [confirmCopy, setConfirmCopy] = useState(false);
 
   const totals = budgetTotals(budget);
-  const figures = groupFigures(budget);
   const spent = spentByItemId(budget.transactions);
   const zero = isZeroBased(totals.left);
 
@@ -81,6 +84,10 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
     router.refresh();
     return true;
   }
+
+  const { groups, moving, moveGroup } = useCategoryOrder(budget.groups, commit);
+  const screenBudget = { ...budget, groups };
+  const figures = groupFigures(screenBudget);
 
   function openNew(lineItemId?: string) {
     setEditor({
@@ -117,7 +124,7 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
   }
 
   const adding = editor !== null && !editor.draft.id;
-  const openItem = findOpenItem(budget, openItemId, spent);
+  const openItem = findOpenItem(screenBudget, openItemId, spent);
   let editClass = 'bb-ghost';
   if (editing) editClass = 'bb-ghost bb-ghost-accent';
 
@@ -204,8 +211,8 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
           }}
         />
       ) : (
-        figures.map((group) => {
-          const source = budget.groups.find((row) => row.id === group.id);
+        figures.map((group, index) => {
+          const source = groups.find((row) => row.id === group.id);
           if (!source) return null;
           return (
             <GroupCard
@@ -222,6 +229,10 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
               monthParam={budget.monthParam}
               onOpenItem={onLineItemOpen}
               onCommit={commit}
+              orderIndex={index}
+              orderCount={groups.length}
+              orderPending={moving}
+              onMove={moveGroup}
             />
           );
         })
@@ -240,7 +251,7 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
         onOpenChange={onAddOpenChange}
         onClose={() => setEditor(null)}
         onViewDetails={showItemDetails}
-        groups={budget.groups}
+        groups={groups}
         accounts={budget.accounts}
         accountsLinked={budget.accountsLinked}
         monthParam={budget.monthParam}
@@ -248,7 +259,7 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
 
       <TransactionFormDialog
         editor={editor?.draft.id ? editor : null}
-        groups={budget.groups}
+        groups={groups}
         accounts={budget.accounts}
         accountsLinked={budget.accountsLinked}
         monthParam={budget.monthParam}
@@ -565,6 +576,10 @@ function GroupCard({
   monthParam,
   onOpenItem,
   onCommit,
+  orderIndex,
+  orderCount,
+  orderPending,
+  onMove,
 }: {
   group: BudgetMonth['groups'][number];
   planned: number;
@@ -581,6 +596,10 @@ function GroupCard({
     action: () => Promise<{ error: string | null }>,
     success?: string,
   ) => Promise<boolean>;
+  orderIndex: number;
+  orderCount: number;
+  orderPending: boolean;
+  onMove: (index: number, direction: -1 | 1) => void;
 }) {
   const headline = figureFor(view, planned, spentTotal);
   const over = view !== 'planned' && lineSpendProgress(planned, spentTotal).over;
@@ -593,51 +612,64 @@ function GroupCard({
 
   return (
     <section className='bb-card px-4 py-4 sm:px-5'>
-      <div className='flex items-center gap-2 border-b border-[var(--bb-line-2)] pb-2 sm:gap-3'>
-        {editing ? (
-          <CategoryColorPicker
-            name={group.name}
-            color={color}
-            colorKey={colorKey}
-            onPick={(key) =>
-              onCommit(() => setGroupColor({ id: group.id, color: key }))
-            }
-          />
-        ) : (
+      <div className='border-b border-[var(--bb-line-2)] pb-2'>
+        <div className='flex items-center gap-2 sm:gap-3'>
+          {editing ? (
+            <CategoryColorPicker
+              name={group.name}
+              color={color}
+              colorKey={colorKey}
+              onPick={(key) =>
+                onCommit(() => setGroupColor({ id: group.id, color: key }))
+              }
+            />
+          ) : (
+            <span
+              className='inline-flex size-6 flex-none items-center justify-center'
+              title={categoryColorByKey(colorKey).name}
+            >
+              <CategoryDot color={color} />
+            </span>
+          )}
+          {editing ? (
+            <NameField
+              value={group.name}
+              label={`Group name ${group.name}`}
+              onSave={(name) =>
+                onCommit(() => renameGroup({ id: group.id, name }))
+              }
+              className='min-h-11 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none md:min-h-0'
+            />
+          ) : (
+            <h2 className='min-w-0 flex-1 truncate text-base font-semibold'>
+              {group.name}
+            </h2>
+          )}
           <span
-            className='inline-flex size-6 flex-none items-center justify-center'
-            title={categoryColorByKey(colorKey).name}
+            className='shrink-0 text-[14px] font-semibold tabular-nums'
+            style={{ color: headlineColor }}
           >
-            <CategoryDot color={color} />
+            {formatCurrency(headline)}
           </span>
-        )}
+          {editing ? (
+            <RemoveCategoryButton
+              name={group.name}
+              onRemove={() =>
+                onCommit(() => removeGroup(group.id), 'Category removed')
+              }
+            />
+          ) : null}
+        </div>
         {editing ? (
-          <NameField
-            value={group.name}
-            label={`Group name ${group.name}`}
-            onSave={(name) =>
-              onCommit(() => renameGroup({ id: group.id, name }))
-            }
-            className='min-h-11 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none md:min-h-0'
-          />
-        ) : (
-          <h2 className='min-w-0 flex-1 truncate text-base font-semibold'>
-            {group.name}
-          </h2>
-        )}
-        <span
-          className='shrink-0 text-[14px] font-semibold tabular-nums'
-          style={{ color: headlineColor }}
-        >
-          {formatCurrency(headline)}
-        </span>
-        {editing ? (
-          <RemoveCategoryButton
-            name={group.name}
-            onRemove={() =>
-              onCommit(() => removeGroup(group.id), 'Group removed')
-            }
-          />
+          <div className='mt-2 flex justify-end'>
+            <CategoryOrderButtons
+              name={group.name}
+              index={orderIndex}
+              count={orderCount}
+              pending={orderPending}
+              onMove={onMove}
+            />
+          </div>
         ) : null}
       </div>
       <p className='pt-1 text-[12px] text-[var(--bb-dim)]'>

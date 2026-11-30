@@ -10,8 +10,10 @@ migrations against the **production** Supabase project used by Vercel:
    `income`, and `transactions`
 4. `supabase/migrations/20261125160000_category_color.sql` — `categories.color`
    as a palette key
+5. `supabase/migrations/20261130142743_category_sort_order.sql` —
+   `categories.sort_order`, plus the swap used by move up / move down
 
-On the hosted project this column already exists. An older `add_category_color`
+On the hosted project the color column already exists. An older `add_category_color`
 migration (not in this repo) stored raw hex such as `#3b82f6`, `#ec4899`, and
 `#10b981`. The script in this repo adds the column only if it is missing,
 drops whatever check or default is already on it, and replaces nulls and those
@@ -23,6 +25,13 @@ The app keeps working if steps 3 and 4 land a few minutes after the deploy.
 Until `account_id` exists, budget transactions save without an account. Until
 `categories.color` exists, groups still show a color from their order in the
 month, and picking a color waits for the column.
+
+Step 5 is required before move up / move down can save. Until
+`categories.sort_order` exists, the budget still loads in the old
+created-at order, and the move buttons tell you the order saves after the
+database update. Apply this file on the hosted project. It only fills rows
+that do not already have an order, so running it twice does not wipe a saved
+order.
 
 ## Option A — Supabase SQL editor
 

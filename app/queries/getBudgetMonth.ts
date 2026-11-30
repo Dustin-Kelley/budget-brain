@@ -6,8 +6,13 @@ import { getMonthAndYearNumberFromDate } from '@/lib/utils';
 import { kindFromType, money } from '@/lib/budget/math';
 import { resolveCategoryColor } from '@/lib/category-colors';
 import { categoriesHaveColor } from '@/app/queries/categoryColors';
+import { categoriesHaveSortOrder } from '@/app/queries/categoryOrder';
+import { orderCategories } from '@/lib/budget/categoryOrder';
 import { transactionsHaveAccountLink } from '@/app/queries/budgetAccountLink';
-import { isMissingAccountColumn } from '@/lib/budget/schema';
+import {
+  isMissingAccountColumn,
+  isMissingCategorySortOrder,
+} from '@/lib/budget/schema';
 import {
   monthLabel,
   shiftMonth,
@@ -64,9 +69,10 @@ export const getBudgetMonth = cache(async function getBudgetMonth(
   const previousMonthParam = toMonthParam(previous.monthNumber, previous.year);
   const previousLabel = monthLabel(previous.monthNumber, previous.year);
 
-  const [linkedAtStart, colorLinked] = await Promise.all([
+  const [linkedAtStart, colorLinked, sortLinked] = await Promise.all([
     transactionsHaveAccountLink(),
     categoriesHaveColor(),
+    categoriesHaveSortOrder(),
   ]);
 
   const [incomeRes, categoryRes, prevRes] = await Promise.all([
@@ -83,6 +89,7 @@ export const getBudgetMonth = cache(async function getBudgetMonth(
       monthNumber,
       yearNumber,
       colorLinked,
+      sortLinked,
     ),
     supabase
       .from('categories')
@@ -237,36 +244,51 @@ async function loadMonthCategories(
   monthNumber: number,
   yearNumber: number,
   colorLinked: boolean,
+  sortLinked: boolean,
 ): Promise<{ data: CategoryRow[] | null; error: { message: string } | null }> {
   if (colorLinked) {
-    const result = await supabase
-      .from('categories')
-      .select(
-        'id, name, color, created_at, line_items(id, name, planned_amount, created_at)',
-      )
-      .eq('household_id', householdId)
-      .eq('month', monthNumber)
-      .eq('year', yearNumber)
-      .order('created_at', { ascending: true })
-      .order('id', { ascending: true });
+    const read = (useSort: boolean) =>
+      orderCategories(
+        supabase
+          .from('categories')
+          .select(
+            'id, name, color, created_at, line_items(id, name, planned_amount, created_at)',
+          )
+          .eq('household_id', householdId)
+          .eq('month', monthNumber)
+          .eq('year', yearNumber),
+        useSort,
+      );
+
+    let result = await read(sortLinked);
+    if (result.error && sortLinked && isMissingCategorySortOrder(result.error)) {
+      result = await read(false);
+    }
     return { data: result.data, error: result.error };
   }
 
-  const result = await supabase
-    .from('categories')
-    .select(
-      'id, name, created_at, line_items(id, name, planned_amount, created_at)',
-    )
-    .eq('household_id', householdId)
-    .eq('month', monthNumber)
-    .eq('year', yearNumber)
-    .order('created_at', { ascending: true })
-    .order('id', { ascending: true });
-  const data = (result.data ?? []).map((row) => ({
+  const readPlain = (useSort: boolean) =>
+    orderCategories(
+      supabase
+        .from('categories')
+        .select(
+          'id, name, created_at, line_items(id, name, planned_amount, created_at)',
+        )
+        .eq('household_id', householdId)
+        .eq('month', monthNumber)
+        .eq('year', yearNumber),
+      useSort,
+    );
+
+  let plain = await readPlain(sortLinked);
+  if (plain.error && sortLinked && isMissingCategorySortOrder(plain.error)) {
+    plain = await readPlain(false);
+  }
+  const data = (plain.data ?? []).map((row) => ({
     ...row,
     color: null,
   }));
-  return { data, error: result.error };
+  return { data, error: plain.error };
 }
 
 async function loadMonthTransactions(

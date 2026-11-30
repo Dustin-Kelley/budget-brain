@@ -10,7 +10,7 @@
  *
  * This array is the app's source of truth, and its order is the default
  * sequence. A group with no saved color uses its place in the month
- * (`created_at`, then `id`). The first group gets Honey.
+ * (`sort_order`, then `created_at`, then `id`). The first group gets Honey.
  *
  * The SQL check constraint in
  * `supabase/migrations/20261125160000_category_color.sql` repeats these keys

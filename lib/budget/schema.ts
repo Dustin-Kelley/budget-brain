@@ -25,3 +25,27 @@ export function isMissingCategoryColor(error: {
   if (message.includes('schema cache')) return true;
   return false;
 }
+
+/** True when sort_order, or the swap function that writes it, is not on this database yet. */
+export function isMissingCategorySortOrder(error: {
+  code?: string;
+  message?: string;
+} | null) {
+  if (!error) return false;
+  const message = (error.message ?? '').toLowerCase();
+  const namesSort =
+    message.includes('sort_order') ||
+    message.includes('swap_category_sort_order');
+  if (!namesSort) return false;
+  if (
+    error.code === '42703' ||
+    error.code === 'PGRST202' ||
+    error.code === 'PGRST204'
+  ) {
+    return true;
+  }
+  if (message.includes('does not exist')) return true;
+  if (message.includes('schema cache')) return true;
+  if (message.includes('could not find the function')) return true;
+  return false;
+}
