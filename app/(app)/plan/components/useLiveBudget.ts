@@ -110,6 +110,11 @@ export function useLiveBudget(server: BudgetMonth) {
       const result = await action({ resolveId, canonicalId });
 
       if (result.skipped) {
+        if (options?.undo) {
+          const undone = options.undo(budgetRef.current, canonicalId);
+          budgetRef.current = undone;
+          setBudget(undone);
+        }
         settle.current?.(null);
         return true;
       }
@@ -143,5 +148,5 @@ export function useLiveBudget(server: BudgetMonth) {
     [canonicalId, resolveId, router],
   );
 
-  return { budget: live, commit };
+  return { budget: live, commit, canonicalId };
 }

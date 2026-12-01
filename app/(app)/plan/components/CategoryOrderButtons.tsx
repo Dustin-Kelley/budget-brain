@@ -8,39 +8,56 @@ import type { BudgetGroup } from '@/lib/budget/types';
 import { moveCategoryOrder } from '../actions';
 
 function applyGroupOrder(server: BudgetGroup[], orderIds: string[] | null) {
-  if (!orderIds) return server;
-  if (orderIds.length !== server.length) return server;
-
+  if (!orderIds || orderIds.length === 0) return server;
   const byId = new Map(server.map((group) => [group.id, group]));
   const ordered: BudgetGroup[] = [];
+  const used = new Set<string>();
   for (const id of orderIds) {
     const group = byId.get(id);
-    if (!group) return server;
+    if (!group || used.has(group.id)) continue;
     ordered.push(group);
+    used.add(group.id);
+  }
+  for (const group of server) {
+    if (!used.has(group.id)) ordered.push(group);
   }
   return ordered;
 }
 
+function remapOrder(orderIds: string[] | null, server: BudgetGroup[]) {
+  if (!orderIds) return null;
+  const serverIds = server.map((group) => group.id);
+  const serverSet = new Set(serverIds);
+  const missing = orderIds.filter((id) => !serverSet.has(id));
+  const extra = serverIds.filter((id) => !orderIds.includes(id));
+  if (missing.length === 1 && extra.length === 1) {
+    return orderIds.map((id) => (id === missing[0] ? extra[0] : id));
+  }
+  const kept = orderIds.filter((id) => serverSet.has(id));
+  return [...kept, ...extra];
+}
+
 export function useCategoryOrder(serverGroups: BudgetGroup[]) {
-  const serverIds = serverGroups.map((group) => group.id).join('|');
-  const [orderState, setOrderState] = useState<{
-    serverIds: string;
-    orderIds: string[];
-  } | null>(null);
+  const [orderIds, setOrderIds] = useState<string[] | null>(null);
   const orderRef = useRef<string[] | null>(null);
+  const confirmedRef = useRef<string[] | null>(null);
+  const generation = useRef(0);
   const queue = useRef(Promise.resolve());
 
-  const orderIds =
-    orderState && orderState.serverIds === serverIds
-      ? orderState.orderIds
-      : null;
-  if (orderRef.current && orderState?.serverIds !== serverIds) {
-    orderRef.current = null;
+  const remapped = remapOrder(orderRef.current, serverGroups);
+  if (
+    remapped &&
+    orderRef.current &&
+    remapped.join('|') !== orderRef.current.join('|')
+  ) {
+    orderRef.current = remapped;
+    if (orderIds) setOrderIds(remapped);
   }
-  const groups = applyGroupOrder(serverGroups, orderIds);
+  const groups = applyGroupOrder(serverGroups, orderRef.current ?? orderIds);
 
   function moveGroup(index: number, direction: -1 | 1) {
-    const currentIds = orderRef.current ?? serverGroups.map((group) => group.id);
+    const currentIds =
+      orderRef.current ?? serverGroups.map((group) => group.id);
     const current = applyGroupOrder(serverGroups, currentIds);
     const target = index + direction;
     if (target < 0 || target >= current.length) return;
@@ -51,23 +68,27 @@ export function useCategoryOrder(serverGroups: BudgetGroup[]) {
     if (!moved || !neighbor) return;
     next.splice(target, 0, moved);
 
-    const before = orderRef.current;
     const nextIds = next.map((group) => group.id);
+    const gen = generation.current;
     orderRef.current = nextIds;
-    setOrderState({ serverIds, orderIds: nextIds });
+    setOrderIds(nextIds);
 
     queue.current = queue.current.then(async () => {
+      if (generation.current !== gen) return;
       const result = await moveCategoryOrder({
         categoryId: moved.id,
         neighborId: neighbor.id,
       });
-      if (!result.error) return;
+      if (generation.current !== gen) return;
+      if (!result.error) {
+        confirmedRef.current = nextIds;
+        return;
+      }
+      generation.current += 1;
+      const fallback = remapOrder(confirmedRef.current, serverGroups);
+      orderRef.current = fallback;
+      setOrderIds(fallback);
       toast.error(result.error);
-      if (orderRef.current !== nextIds) return;
-      orderRef.current = before;
-      setOrderState(
-        before ? { serverIds, orderIds: before } : null,
-      );
     });
   }
 

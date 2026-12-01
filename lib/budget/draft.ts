@@ -98,9 +98,11 @@ export function replaceClientId(
         item.id === tempId ? { ...item, id } : item,
       ),
     })),
-    transactions: budget.transactions.map((txn) =>
-      txn.id === tempId ? { ...txn, id } : txn,
-    ),
+    transactions: budget.transactions.map((txn) => ({
+      ...txn,
+      id: txn.id === tempId ? id : txn.id,
+      lineItemId: txn.lineItemId === tempId ? id : txn.lineItemId,
+    })),
   };
 }
 

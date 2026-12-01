@@ -1,8 +1,9 @@
 'use client';
 
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { saveAccountBalance } from '@/app/mutations/accountMutations';
+import { claimSubmit, releaseSubmit } from '@/lib/budget/draft';
 import { formatCurrency } from '@/lib/ledger/constants';
 
 type BalanceState = {
@@ -40,6 +41,7 @@ export function AccountBalanceProvider({
   const [amount, setAmount] = useState(balance);
   const [text, setText] = useState(balanceText(balance));
   const [pending, setPending] = useState(false);
+  const gate = useRef({ current: false });
   const [seen, setSeen] = useState(balance);
   const dirty = pending || text !== balanceText(amount);
   if (!dirty && seen !== balance) {
@@ -56,16 +58,23 @@ export function AccountBalanceProvider({
       toast.error('Balance must be a number.');
       return;
     }
+    if (!claimSubmit(gate.current)) return;
     const previous = amount;
     setAmount(next);
     setText(balanceText(next));
     setPending(true);
-    const result = await saveAccountBalance(accountId, next);
-    setPending(false);
-    if (result.error) {
-      setAmount(previous);
-      setText(balanceText(previous));
-      toast.error(result.error);
+    try {
+      const result = await saveAccountBalance(accountId, next);
+      if (result.error) {
+        setAmount((current) => (current === next ? previous : current));
+        setText((current) =>
+          current === balanceText(next) ? balanceText(previous) : current,
+        );
+        toast.error(result.error);
+      }
+    } finally {
+      releaseSubmit(gate.current);
+      setPending(false);
     }
   }
 
@@ -111,9 +120,9 @@ export function AccountBalanceForm() {
       </label>
       <button
         type='submit'
-        className='bb-ghost data-[pending=true]:opacity-70'
+        disabled={pending}
+        className='bb-ghost disabled:opacity-60'
         aria-busy={pending}
-        data-pending={pending ? 'true' : undefined}
       >
         Save
       </button>

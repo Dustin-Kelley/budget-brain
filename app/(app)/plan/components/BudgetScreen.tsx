@@ -88,7 +88,7 @@ const VIEWS: { id: BudgetView; label: string }[] = [
 ];
 
 export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) {
-  const { budget, commit } = useLiveBudget(serverBudget);
+  const { budget, commit, canonicalId } = useLiveBudget(serverBudget);
   const [view, setView] = useState<BudgetView>('planned');
   const [editing, setEditing] = useState(false);
   const [openItemId, setOpenItemId] = useState<string | null>(null);
@@ -148,28 +148,33 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
         },
       );
     }
-    const temp = isTempId(txn.id);
+    const creating = isTempId(txn.id) && !prior;
     return commit(
       async ({ resolveId }) => {
         let id: string | null = null;
-        if (!temp) {
+        if (!creating) {
           id = await resolveId(txn.id);
           if (!id) return { error: null, skipped: true };
         }
+        let lineItemId = txn.lineItemId;
+        if (lineItemId && isTempId(lineItemId)) {
+          lineItemId = await resolveId(lineItemId);
+          if (!lineItemId) return { error: null, skipped: true };
+        }
         return saveTransaction({
-          id: temp ? undefined : id ?? undefined,
+          id: creating ? undefined : id ?? undefined,
           amount: txn.amount,
           description: txn.description,
           date: txn.date ?? '',
-          lineItemId: txn.lineItemId,
+          lineItemId,
           accountId: budget.accountsLinked ? txn.accountId : undefined,
           kind: txn.kind,
           monthParam: budget.monthParam,
         });
       },
       {
-        success: temp ? 'Transaction added' : 'Transaction updated',
-        tempId: temp ? txn.id : undefined,
+        success: creating ? 'Transaction added' : 'Transaction updated',
+        tempId: creating ? txn.id : undefined,
         apply: (current, canonicalId) =>
           upsertTransaction(current, { ...txn, id: canonicalId(txn.id) }),
         undo: (current, canonicalId) => {
@@ -208,7 +213,11 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
   }
 
   const adding = editor !== null && !editor.draft.id;
-  const openItem = findOpenItem(screenBudget, openItemId, spent);
+  const openItem = findOpenItem(
+    screenBudget,
+    openItemId ? canonicalId(openItemId) : null,
+    spent,
+  );
   let editClass = 'bb-ghost';
   if (editing) editClass = 'bb-ghost bb-ghost-accent';
 

@@ -28,7 +28,6 @@ import type {
 import {
   claimSubmit,
   createTempId,
-  isTempId,
   releaseSubmit,
   transactionFromDraft,
 } from '@/lib/budget/draft';
@@ -208,11 +207,11 @@ export function TransactionForm({
   const [pending, setPending] = useState(false);
   const gate = useRef({ current: false });
   const [form, setForm] = useState(initial);
-  const editing = Boolean(form.id) && !isTempId(form.id ?? '');
+  const editing = Boolean(form.id);
   const monthName = monthParam.replace('-', ' ');
 
   function draftTxn() {
-    const id = form.id && !isTempId(form.id) ? form.id : createTempId();
+    const id = form.id ?? createTempId();
     return transactionFromDraft(
       { groups, accounts },
       { ...form, accountId: accountsLinked ? form.accountId : '' },
@@ -238,7 +237,7 @@ export function TransactionForm({
   }
 
   async function onDelete() {
-    if (!form.id || isTempId(form.id)) return;
+    if (!form.id) return;
     if (!claimSubmit(gate.current)) return;
     setPending(true);
     const txn = draftTxn();
