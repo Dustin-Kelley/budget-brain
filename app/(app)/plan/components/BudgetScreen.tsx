@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -13,6 +12,7 @@ import {
   groupFigures,
   isZeroBased,
   lineSpendProgress,
+  money,
   spentByItemId,
 } from '@/lib/budget/math';
 import {
@@ -20,12 +20,35 @@ import {
   resolveCategoryColor,
   type CategoryColorKey,
 } from '@/lib/category-colors';
-import type { BudgetMonth, BudgetView } from '@/lib/budget/types';
+import type {
+  BudgetMonth,
+  BudgetTransaction,
+  BudgetView,
+  TransactionDraft,
+} from '@/lib/budget/types';
+import {
+  createTempId,
+  isTempId,
+  upsertTransaction,
+  withoutTransaction,
+  withGroup,
+  withGroupColor,
+  withGroupName,
+  withIncome,
+  withIncomePatch,
+  withItem,
+  withoutGroup,
+  withoutIncome,
+  withoutItem,
+} from '@/lib/budget/draft';
+import { useLiveBudget, type Commit } from './useLiveBudget';
 import {
   addGroup,
   addIncomeLine,
   addItem,
   copyPreviousBudget,
+  removeTransaction,
+  saveTransaction,
   removeGroup,
   removeIncomeLine,
   removeItem,
@@ -58,34 +81,20 @@ const VIEWS: { id: BudgetView; label: string }[] = [
   { id: 'remaining', label: 'Remaining' },
 ];
 
-export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
-  const router = useRouter();
+export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) {
+  const { budget, commit } = useLiveBudget(serverBudget);
   const [view, setView] = useState<BudgetView>('planned');
   const [editing, setEditing] = useState(false);
   const [openItemId, setOpenItemId] = useState<string | null>(null);
   const [editor, setEditor] = useState<TransactionEditor | null>(null);
+  const [heldDraft, setHeldDraft] = useState<TransactionDraft | null>(null);
   const [copying, setCopying] = useState(false);
   const [confirmCopy, setConfirmCopy] = useState(false);
 
   const totals = budgetTotals(budget);
   const spent = spentByItemId(budget.transactions);
   const zero = isZeroBased(totals.left);
-
-  async function commit(
-    action: () => Promise<{ error: string | null }>,
-    success?: string,
-  ) {
-    const result = await action();
-    if (result.error) {
-      toast.error(result.error);
-      return false;
-    }
-    if (success) toast.success(success);
-    router.refresh();
-    return true;
-  }
-
-  const { groups, moving, moveGroup } = useCategoryOrder(budget.groups, commit);
+  const { groups, moveGroup } = useCategoryOrder(budget.groups);
   const screenBudget = { ...budget, groups };
   const figures = groupFigures(screenBudget);
 
@@ -101,12 +110,49 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
       openNew(id);
       return;
     }
+    setHeldDraft(null);
     setOpenItemId(id);
   }
 
-  function showItemDetails(lineItemId: string) {
+  function showItemDetails(lineItemId: string, draft: TransactionDraft) {
+    setHeldDraft(draft);
     setEditor(null);
     setOpenItemId(lineItemId);
+  }
+
+  async function commitTransaction(txn: BudgetTransaction, mode: 'upsert' | 'delete') {
+    if (mode === 'delete') {
+      return commit(() => removeTransaction(txn.id), {
+        success: 'Transaction removed',
+        apply: (current) => withoutTransaction(current, txn.id),
+      });
+    }
+    const temp = isTempId(txn.id);
+    return commit(
+      () =>
+        saveTransaction({
+          id: temp ? undefined : txn.id,
+          amount: txn.amount,
+          description: txn.description,
+          date: txn.date ?? '',
+          lineItemId: txn.lineItemId,
+          accountId: budget.accountsLinked ? txn.accountId : undefined,
+          kind: txn.kind,
+          monthParam: budget.monthParam,
+        }),
+      {
+        success: temp ? 'Transaction added' : 'Transaction updated',
+        tempId: temp ? txn.id : undefined,
+        apply: (current) => upsertTransaction(current, txn),
+      },
+    );
+  }
+
+  function closeDetails() {
+    setOpenItemId(null);
+    if (!heldDraft) return;
+    setEditor({ token: Date.now(), draft: heldDraft });
+    setHeldDraft(null);
   }
 
   async function onCopy() {
@@ -117,7 +163,10 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
           fromMonth: budget.previousMonthParam,
           toMonth: budget.monthParam,
         }),
-      `Copied ${budget.previousMonthLabel}`,
+      {
+        success: `Copied ${budget.previousMonthLabel}`,
+        refresh: true,
+      },
     );
     setCopying(false);
     if (saved) setConfirmCopy(false);
@@ -231,7 +280,7 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
               onCommit={commit}
               orderIndex={index}
               orderCount={groups.length}
-              orderPending={moving}
+              orderPending={false}
               onMove={moveGroup}
             />
           );
@@ -251,6 +300,7 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
         onOpenChange={onAddOpenChange}
         onClose={() => setEditor(null)}
         onViewDetails={showItemDetails}
+        onCommitTransaction={commitTransaction}
         groups={groups}
         accounts={budget.accounts}
         accountsLinked={budget.accountsLinked}
@@ -264,6 +314,7 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
         accountsLinked={budget.accountsLinked}
         monthParam={budget.monthParam}
         onClose={() => setEditor(null)}
+        onCommitTransaction={commitTransaction}
       />
 
       <LineItemDetail
@@ -273,15 +324,17 @@ export function BudgetScreen({ budget }: { budget: BudgetMonth }) {
         spent={openItem ? openItem.spent : 0}
         transactions={budget.transactions}
         onOpenChange={(open) => {
-          if (!open) setOpenItemId(null);
+          if (!open) closeDetails();
         }}
         onCommit={commit}
         onAddTransaction={(lineItemId) => {
+          setHeldDraft(null);
           setOpenItemId(null);
           openNew(lineItemId);
         }}
         onEditTransaction={(id) => {
           const txn = budget.transactions.find((row) => row.id === id);
+          setHeldDraft(null);
           setOpenItemId(null);
           if (!txn) return;
           setEditor({
@@ -409,10 +462,7 @@ function IncomeSection({
 }: {
   budget: BudgetMonth;
   editing: boolean;
-  onCommit: (
-    action: () => Promise<{ error: string | null }>,
-    success?: string,
-  ) => Promise<boolean>;
+  onCommit: Commit;
 }) {
   const showAdd = editing || budget.income.length === 0;
 
@@ -457,10 +507,7 @@ function IncomeRow({
 }: {
   row: BudgetMonth['income'][number];
   editing: boolean;
-  onCommit: (
-    action: () => Promise<{ error: string | null }>,
-    success?: string,
-  ) => Promise<boolean>;
+  onCommit: Commit;
 }) {
   if (!editing) {
     return (
@@ -478,19 +525,28 @@ function IncomeRow({
       <NameField
         value={row.name}
         label={`Income name ${row.name}`}
-        onSave={(name) => onCommit(() => saveIncomeLine({ id: row.id, name }))}
+        onSave={(name) =>
+          onCommit(() => saveIncomeLine({ id: row.id, name }), {
+            apply: (current) => withIncomePatch(current, row.id, { name }),
+          })
+        }
       />
       <MoneyField
         value={row.amount}
         label={`Planned amount for ${row.name}`}
         onSave={(amount) =>
-          onCommit(() => saveIncomeLine({ id: row.id, amount }))
+          onCommit(() => saveIncomeLine({ id: row.id, amount }), {
+            apply: (current) => withIncomePatch(current, row.id, { amount }),
+          })
         }
       />
       <RemoveButton
         label={`Remove ${row.name}`}
         onRemove={() =>
-          onCommit(() => removeIncomeLine(row.id), 'Income removed')
+          onCommit(() => removeIncomeLine(row.id), {
+            success: 'Income removed',
+            apply: (current) => withoutIncome(current, row.id),
+          })
         }
       />
     </li>
@@ -502,10 +558,7 @@ function AddIncomeForm({
   onCommit,
 }: {
   monthParam: string;
-  onCommit: (
-    action: () => Promise<{ error: string | null }>,
-    success?: string,
-  ) => Promise<boolean>;
+  onCommit: Commit;
 }) {
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
@@ -513,15 +566,28 @@ function AddIncomeForm({
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    const tempId = createTempId();
+    const nextAmount = money(amount.replace(/[$,\s]/g, ''));
+    const nextName = name.trim();
+    if (!nextName) return;
     setPending(true);
     const saved = await onCommit(
       () =>
         addIncomeLine({
-          name,
-          amount: Number(amount.replace(/[$,\s]/g, '')),
+          name: nextName,
+          amount: nextAmount,
           monthParam,
         }),
-      'Income added',
+      {
+        success: 'Income added',
+        tempId,
+        apply: (current) =>
+          withIncome(current, {
+            id: tempId,
+            name: nextName,
+            amount: nextAmount,
+          }),
+      },
     );
     setPending(false);
     if (saved) {
@@ -554,8 +620,9 @@ function AddIncomeForm({
       />
       <button
         type='submit'
-        className='bb-ghost'
-        disabled={pending}
+        aria-busy={pending}
+        data-pending={pending ? 'true' : undefined}
+        className='bb-ghost data-[pending=true]:opacity-70'
       >
         Add income
       </button>
@@ -592,10 +659,7 @@ function GroupCard({
   spentByItem: Map<string, number>;
   monthParam: string;
   onOpenItem: (id: string) => void;
-  onCommit: (
-    action: () => Promise<{ error: string | null }>,
-    success?: string,
-  ) => Promise<boolean>;
+  onCommit: Commit;
   orderIndex: number;
   orderCount: number;
   orderPending: boolean;
@@ -620,7 +684,9 @@ function GroupCard({
               color={color}
               colorKey={colorKey}
               onPick={(key) =>
-                onCommit(() => setGroupColor({ id: group.id, color: key }))
+                onCommit(() => setGroupColor({ id: group.id, color: key }), {
+                  apply: (current) => withGroupColor(current, group.id, key),
+                })
               }
             />
           ) : (
@@ -636,7 +702,9 @@ function GroupCard({
               value={group.name}
               label={`Group name ${group.name}`}
               onSave={(name) =>
-                onCommit(() => renameGroup({ id: group.id, name }))
+                onCommit(() => renameGroup({ id: group.id, name }), {
+                  apply: (current) => withGroupName(current, group.id, name),
+                })
               }
               className='min-h-11 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none md:min-h-0'
             />
@@ -655,7 +723,10 @@ function GroupCard({
             <RemoveCategoryButton
               name={group.name}
               onRemove={() =>
-                onCommit(() => removeGroup(group.id), 'Category removed')
+                onCommit(() => removeGroup(group.id), {
+                  success: 'Category removed',
+                  apply: (current) => withoutGroup(current, group.id),
+                })
               }
             />
           ) : null}
@@ -687,7 +758,10 @@ function GroupCard({
             editing={editing}
             onOpen={() => onOpenItem(item.id)}
             onRemove={() =>
-              onCommit(() => removeItem(item.id), 'Item removed')
+              onCommit(() => removeItem(item.id), {
+                success: 'Item removed',
+                apply: (current) => withoutItem(current, item.id),
+              })
             }
           />
         ))}
@@ -788,20 +862,29 @@ function AddItemForm({
 }: {
   categoryId: string;
   monthParam: string;
-  onCommit: (
-    action: () => Promise<{ error: string | null }>,
-    success?: string,
-  ) => Promise<boolean>;
+  onCommit: Commit;
 }) {
   const [name, setName] = useState('');
   const [pending, setPending] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    const nextName = name.trim();
+    if (!nextName) return;
+    const tempId = createTempId();
     setPending(true);
     const saved = await onCommit(
-      () => addItem({ categoryId, name, monthParam }),
-      'Item added',
+      () => addItem({ categoryId, name: nextName, monthParam }),
+      {
+        success: 'Item added',
+        tempId,
+        apply: (current) =>
+          withItem(current, categoryId, {
+            id: tempId,
+            name: nextName,
+            planned: 0,
+          }),
+      },
     );
     setPending(false);
     if (saved) setName('');
@@ -823,8 +906,9 @@ function AddItemForm({
       />
       <button
         type='submit'
-        className='bb-ghost'
-        disabled={pending}
+        aria-busy={pending}
+        data-pending={pending ? 'true' : undefined}
+        className='bb-ghost data-[pending=true]:opacity-70'
       >
         Add item
       </button>
@@ -837,20 +921,24 @@ function AddGroupForm({
   onCommit,
 }: {
   monthParam: string;
-  onCommit: (
-    action: () => Promise<{ error: string | null }>,
-    success?: string,
-  ) => Promise<boolean>;
+  onCommit: Commit;
 }) {
   const [name, setName] = useState('');
   const [pending, setPending] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    const nextName = name.trim();
+    if (!nextName) return;
+    const tempId = createTempId();
     setPending(true);
     const saved = await onCommit(
-      () => addGroup({ name, monthParam }),
-      'Group added',
+      () => addGroup({ name: nextName, monthParam }),
+      {
+        success: 'Group added',
+        tempId,
+        apply: (current) => withGroup(current, nextName, tempId),
+      },
     );
     setPending(false);
     if (saved) setName('');
@@ -872,8 +960,9 @@ function AddGroupForm({
       />
       <button
         type='submit'
-        className='bb-ghost'
-        disabled={pending}
+        aria-busy={pending}
+        data-pending={pending ? 'true' : undefined}
+        className='bb-ghost data-[pending=true]:opacity-70'
       >
         Add group
       </button>

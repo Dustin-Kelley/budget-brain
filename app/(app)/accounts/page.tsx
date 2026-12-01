@@ -5,10 +5,12 @@ import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getAccounts } from '@/app/queries/getAccounts';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
 import { accountActivity } from '@/lib/budget/math';
+import { createAccount } from '@/app/mutations/accountMutations';
 import {
-  createAccount,
-  updateAccountBalance,
-} from '@/app/mutations/accountMutations';
+  AccountBalanceFigure,
+  AccountBalanceForm,
+  AccountBalanceProvider,
+} from './AccountBalance';
 import { ACCOUNT_PURPOSES, formatCurrency } from '@/lib/ledger/constants';
 import { withMonth } from '@/lib/budget/month';
 import { Icon } from '@/components/shell/Icon';
@@ -87,8 +89,16 @@ async function AccountsBody({ month }: { month: string | undefined }) {
               : withMonth('/transactions', budget.monthParam);
 
             return (
-              <div
+              <AccountBalanceProvider
                 key={account.id}
+                accountId={account.id}
+                balance={
+                  account.current_balance == null
+                    ? null
+                    : Number(account.current_balance)
+                }
+              >
+              <div
                 className='bb-card flex min-w-0 flex-col gap-[18px] p-4 sm:p-6'
               >
                 <div className='flex items-start gap-3'>
@@ -110,17 +120,9 @@ async function AccountsBody({ month }: { month: string | undefined }) {
                         .filter(Boolean)
                         .join(' · ')}
                     </div>
-                    <div className='mt-1 text-[22px] font-semibold tracking-[-0.03em] tabular-nums sm:hidden'>
-                      {account.current_balance == null
-                        ? '—'
-                        : formatCurrency(Number(account.current_balance))}
-                    </div>
+                    <AccountBalanceFigure className='mt-1 text-[22px] font-semibold tracking-[-0.03em] tabular-nums sm:hidden' />
                   </div>
-                  <div className='hidden text-[24px] font-semibold tracking-[-0.03em] tabular-nums sm:block'>
-                    {account.current_balance == null
-                      ? '—'
-                      : formatCurrency(Number(account.current_balance))}
-                  </div>
+                  <AccountBalanceFigure className='hidden text-[24px] font-semibold tracking-[-0.03em] tabular-nums sm:block' />
                 </div>
 
                 {budget.accountsLinked ? (
@@ -181,41 +183,10 @@ async function AccountsBody({ month }: { month: string | undefined }) {
                   >
                     View transactions
                   </Link>
-                  <form
-                    action={async (formData: FormData) => {
-                      'use server';
-                      await updateAccountBalance(formData);
-                    }}
-                    className='flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end'
-                  >
-                    <input
-                      type='hidden'
-                      name='account_id'
-                      value={account.id}
-                    />
-                    <label className='flex flex-col gap-1'>
-                      <span className='bb-kicker'>Balance</span>
-                      <input
-                        name='current_balance'
-                        type='number'
-                        step='0.01'
-                        defaultValue={
-                          account.current_balance != null
-                            ? String(account.current_balance)
-                            : ''
-                        }
-                        className='bb-field w-full bg-[var(--bb-surface-2)] sm:w-36'
-                      />
-                    </label>
-                    <button
-                      type='submit'
-                      className='bb-ghost'
-                    >
-                      Save
-                    </button>
-                  </form>
+                  <AccountBalanceForm />
                 </div>
               </div>
+              </AccountBalanceProvider>
             );
           })}
         </div>

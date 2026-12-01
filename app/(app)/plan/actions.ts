@@ -106,19 +106,23 @@ async function writeTransaction(
       .eq('id', id)
       .eq('household_id', row.household_id);
     if (error) {
-      return { error, message: 'Could not update that transaction.' };
+      return { error, message: 'Could not update that transaction.', id: null };
     }
-    return { error: null, message: '' };
+    return { error: null, message: '', id };
   }
 
-  const { error } = await supabase.from('transactions').insert({
-    ...row,
-    created_by: userId,
-  });
-  if (error) {
-    return { error, message: 'Could not add that transaction.' };
+  const { data, error } = await supabase
+    .from('transactions')
+    .insert({
+      ...row,
+      created_by: userId,
+    })
+    .select('id')
+    .single();
+  if (error || !data) {
+    return { error, message: 'Could not add that transaction.', id: null };
   }
-  return { error: null, message: '' };
+  return { error: null, message: '', id: data.id };
 }
 
 export async function addIncomeLine(input: {
@@ -135,18 +139,21 @@ export async function addIncomeLine(input: {
   const { monthNumber, yearNumber } = getMonthAndYearNumberFromDate(
     input.monthParam,
   );
-  const { error } = await supabase.from('income').insert({
-    name,
-    amount,
-    created_by: userId,
-    household_id: householdId,
-    month: monthNumber,
-    year: yearNumber,
-  });
+  const { data, error } = await supabase
+    .from('income')
+    .insert({
+      name,
+      amount,
+      created_by: userId,
+      household_id: householdId,
+      month: monthNumber,
+      year: yearNumber,
+    })
+    .select('id')
+    .single();
 
-  if (error) return { error: 'Could not add that income line.' };
-  revalidateBudget();
-  return { error: null };
+  if (error || !data) return { error: 'Could not add that income line.' };
+  return { error: null, id: data.id };
 }
 
 export async function saveIncomeLine(input: {
@@ -178,7 +185,6 @@ export async function saveIncomeLine(input: {
     .eq('household_id', householdId);
 
   if (error) return { error: 'Could not update that income line.' };
-  revalidateBudget();
   return { error: null };
 }
 
@@ -191,7 +197,6 @@ export async function removeIncomeLine(id: string) {
     .eq('household_id', householdId);
 
   if (error) return { error: 'Could not remove that income line.' };
-  revalidateBudget();
   return { error: null };
 }
 
@@ -211,7 +216,7 @@ export async function addGroup(input: { name: string; monthParam: string }) {
   );
   if (slots.error) return { error: slots.error };
 
-  const { error } = await insertCategory(supabase, {
+  const inserted = await insertCategory(supabase, {
     name,
     household_id: householdId,
     month: monthNumber,
@@ -219,9 +224,8 @@ export async function addGroup(input: { name: string; monthParam: string }) {
     color: nextCategoryColorKey(slots.rows),
   });
 
-  if (error) return { error: 'Could not add that group.' };
-  revalidateBudget();
-  return { error: null };
+  if (inserted.error || !inserted.data) return { error: 'Could not add that group.' };
+  return { error: null, id: inserted.data.id };
 }
 
 export async function renameGroup(input: { id: string; name: string }) {
@@ -236,7 +240,6 @@ export async function renameGroup(input: { id: string; name: string }) {
     .eq('household_id', householdId);
 
   if (error) return { error: 'Could not rename that group.' };
-  revalidateBudget();
   return { error: null };
 }
 
@@ -259,7 +262,6 @@ export async function setGroupColor(input: { id: string; color: string }) {
     return { error: 'Colors show up after the database update is applied.' };
   }
   if (error) return { error: 'Could not save that color.' };
-  revalidateBudget();
   return { error: null };
 }
 
@@ -272,7 +274,6 @@ export async function removeGroup(id: string) {
     .eq('household_id', householdId);
 
   if (error) return { error: 'Could not remove that group.' };
-  revalidateBudget();
   return { error: null };
 }
 
@@ -291,18 +292,21 @@ export async function addItem(input: {
   const { monthNumber, yearNumber } = getMonthAndYearNumberFromDate(
     input.monthParam,
   );
-  const { error } = await supabase.from('line_items').insert({
-    name,
-    category_id: input.categoryId,
-    created_by: userId,
-    planned_amount: 0,
-    month: monthNumber,
-    year: yearNumber,
-  });
+  const { data, error } = await supabase
+    .from('line_items')
+    .insert({
+      name,
+      category_id: input.categoryId,
+      created_by: userId,
+      planned_amount: 0,
+      month: monthNumber,
+      year: yearNumber,
+    })
+    .select('id')
+    .single();
 
-  if (error) return { error: 'Could not add that item.' };
-  revalidateBudget();
-  return { error: null };
+  if (error || !data) return { error: 'Could not add that item.' };
+  return { error: null, id: data.id };
 }
 
 export async function saveItem(input: {
@@ -333,7 +337,6 @@ export async function saveItem(input: {
     .eq('id', input.id);
 
   if (error) return { error: 'Could not update that item.' };
-  revalidateBudget();
   return { error: null };
 }
 
@@ -344,7 +347,6 @@ export async function removeItem(id: string) {
 
   const { error } = await supabase.from('line_items').delete().eq('id', id);
   if (error) return { error: 'Could not remove that item.' };
-  revalidateBudget();
   return { error: null };
 }
 
@@ -426,12 +428,11 @@ export async function saveTransaction(input: {
     delete row.account_id;
     const retry = await writeTransaction(supabase, row, userId, input.id);
     if (retry.error) return { error: retry.message };
-  } else if (saved.error) {
-    return { error: saved.message };
+    return { error: null, id: retry.id };
   }
+  if (saved.error) return { error: saved.message };
 
-  revalidateBudget();
-  return { error: null };
+  return { error: null, id: saved.id };
 }
 
 export async function removeTransaction(id: string) {
@@ -443,7 +444,6 @@ export async function removeTransaction(id: string) {
     .eq('household_id', householdId);
 
   if (error) return { error: 'Could not remove that transaction.' };
-  revalidateBudget();
   return { error: null };
 }
 
@@ -515,6 +515,5 @@ export async function moveCategoryOrder(input: {
     return { error: 'Order saves after the database update is applied.' };
   }
   if (error) return { error: 'Could not reorder that group.' };
-  revalidateBudget();
   return { error: null };
 }

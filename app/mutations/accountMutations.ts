@@ -47,15 +47,14 @@ export async function createAccount(formData: FormData) {
   return { error: null };
 }
 
-export async function updateAccountBalance(formData: FormData) {
+export async function saveAccountBalance(
+  accountId: string,
+  currentBalance: number | null,
+) {
   const { currentUser } = await getCurrentUser();
   if (!currentUser?.household_id) {
     return { error: 'You must be signed in.' };
   }
-
-  const accountId = String(formData.get('account_id') ?? '');
-  const balanceRaw = String(formData.get('current_balance') ?? '').trim();
-  const currentBalance = balanceRaw === '' ? null : Number(balanceRaw);
 
   if (!accountId) {
     return { error: 'Account id is required.' };
@@ -79,7 +78,5 @@ export async function updateAccountBalance(formData: FormData) {
     return { error: error.message };
   }
 
-  revalidatePath('/accounts');
-  revalidatePath('/');
   return { error: null };
 }

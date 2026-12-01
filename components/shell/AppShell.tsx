@@ -2,9 +2,7 @@ import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getAuthUser } from '@/app/queries/getAuthUser';
 import { avatarUrlFromMetadata, initialsFromName } from '@/lib/avatar';
-import { SideNav } from './SideNav';
-import { AppHeader } from './AppHeader';
-import { MobileNav } from './MobileNav';
+import { AppFrame, NavModeProvider } from './AppFrame';
 import { NAV_MODE_COOKIE, type NavMode } from './nav';
 
 export async function getNavMode(): Promise<NavMode> {
@@ -31,27 +29,13 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const imageUrl = avatarUrlFromMetadata(user.user_metadata);
 
   return (
-    <div
-      data-nav={mode}
-      className='flex min-h-dvh bg-[var(--bb-bg)] text-[var(--bb-text)]'
-    >
-      {mode === 'sidebar' && (
-        <SideNav
-          initial={initial}
-          imageUrl={imageUrl}
-        />
-      )}
-      <div className='flex min-w-0 flex-1 flex-col'>
-        <AppHeader
-          mode={mode}
-          initial={initial}
-          imageUrl={imageUrl}
-        />
-        <main className='bb-page flex flex-1 flex-col gap-[22px]'>
-          {children}
-        </main>
-        <MobileNav />
-      </div>
-    </div>
+    <NavModeProvider initial={mode}>
+      <AppFrame
+        initial={initial}
+        imageUrl={imageUrl}
+      >
+        {children}
+      </AppFrame>
+    </NavModeProvider>
   );
 }

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { toast } from 'sonner';
 import {
@@ -26,7 +25,11 @@ import type {
   BudgetTransaction,
   TransactionDraft,
 } from '@/lib/budget/types';
-import { removeTransaction, saveTransaction } from '../actions';
+import {
+  transactionFromDraft,
+  createTempId,
+  isTempId,
+} from '@/lib/budget/draft';
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
 import { resolveCategoryColor } from '@/lib/category-colors';
 
@@ -78,6 +81,11 @@ export function focusAmountField(event: Event) {
   content.querySelector<HTMLInputElement>('[data-field="amount"]')?.focus();
 }
 
+export type LiveTransactionCommit = (
+  txn: BudgetTransaction,
+  mode: 'upsert' | 'delete',
+) => Promise<boolean>;
+
 export function TransactionFormDialog({
   editor,
   groups,
@@ -85,6 +93,7 @@ export function TransactionFormDialog({
   accountsLinked,
   monthParam,
   onClose,
+  onCommitTransaction,
 }: {
   editor: TransactionEditor | null;
   groups: BudgetGroup[];
@@ -92,6 +101,7 @@ export function TransactionFormDialog({
   accountsLinked: boolean;
   monthParam: string;
   onClose: () => void;
+  onCommitTransaction: LiveTransactionCommit;
 }) {
   const isMobile = useMediaQuery('(max-width: 767px)');
   const form = editor ? (
@@ -103,6 +113,7 @@ export function TransactionFormDialog({
       accountsLinked={accountsLinked}
       monthParam={monthParam}
       onClose={onClose}
+      onCommitTransaction={onCommitTransaction}
       surface={isMobile ? 'drawer' : 'dialog'}
     />
   ) : null;
@@ -179,6 +190,7 @@ export function TransactionForm({
   monthParam,
   onClose,
   onViewDetails,
+  onCommitTransaction,
   surface = 'dialog',
 }: {
   initial: TransactionDraft;
@@ -187,55 +199,50 @@ export function TransactionForm({
   accountsLinked: boolean;
   monthParam: string;
   onClose: () => void;
-  onViewDetails?: (lineItemId: string) => void;
+  onViewDetails?: (lineItemId: string, draft: TransactionDraft) => void;
+  onCommitTransaction: LiveTransactionCommit;
   surface?: TransactionFormSurface;
 }) {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [form, setForm] = useState(initial);
-  const editing = Boolean(form.id);
+  const editing = Boolean(form.id) && !isTempId(form.id ?? '');
   const monthName = monthParam.replace('-', ' ');
+
+  function draftTxn() {
+    const id = form.id && !isTempId(form.id) ? form.id : createTempId();
+    return transactionFromDraft(
+      { groups, accounts },
+      { ...form, accountId: accountsLinked ? form.accountId : '' },
+      id,
+    );
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     const amount = money(form.amount.replace(/[$,\s]/g, ''));
-    setPending(true);
-    let accountId: string | null | undefined;
-    if (accountsLinked) {
-      accountId = form.accountId || null;
-    }
-    const result = await saveTransaction({
-      id: form.id,
-      amount,
-      description: form.description,
-      date: form.date,
-      lineItemId: form.lineItemId || null,
-      accountId,
-      kind: form.kind,
-      monthParam,
-    });
-    setPending(false);
-    if (result.error) {
-      toast.error(result.error);
+    if (amount <= 0) {
+      toast.error('Enter an amount greater than zero.');
       return;
     }
-    toast.success(editing ? 'Transaction updated' : 'Transaction added');
+    setPending(true);
+    const txn = draftTxn();
+    const saved = await onCommitTransaction(txn, 'upsert');
+    setPending(false);
+    if (!saved) return;
     onClose();
-    router.refresh();
   }
 
   async function onDelete() {
-    if (!form.id) return;
+    if (!form.id || isTempId(form.id)) return;
     setPending(true);
-    const result = await removeTransaction(form.id);
+    const txn = draftTxn();
+    const saved = await onCommitTransaction(
+      { ...txn, id: form.id },
+      'delete',
+    );
     setPending(false);
-    if (result.error) {
-      toast.error(result.error);
-      return;
-    }
-    toast.success('Transaction removed');
+    if (!saved) return;
     onClose();
-    router.refresh();
   }
 
   const title = editing ? 'Edit transaction' : 'Add transaction';
@@ -354,7 +361,7 @@ export function TransactionForm({
               <button
                 type='button'
                 className='inline-flex min-h-11 shrink-0 cursor-pointer items-center text-[13px] text-[var(--bb-text)] md:min-h-0'
-                onClick={() => onViewDetails(form.lineItemId)}
+                onClick={() => onViewDetails(form.lineItemId, form)}
               >
                 View details
               </button>
@@ -423,8 +430,9 @@ export function TransactionForm({
           {editing ? (
             <button
               type='button'
-              className='inline-flex min-h-11 cursor-pointer items-center text-[14px] text-[var(--bb-mg-text)] md:min-h-0 md:text-[13px]'
-              disabled={pending}
+              aria-busy={pending}
+              data-pending={pending ? 'true' : undefined}
+              className='inline-flex min-h-11 cursor-pointer items-center text-[14px] text-[var(--bb-mg-text)] data-[pending=true]:opacity-60 md:min-h-0 md:text-[13px]'
               onClick={() => {
                 void onDelete();
               }}
@@ -436,10 +444,11 @@ export function TransactionForm({
           )}
           <button
             type='submit'
-            className='bb-solid'
-            disabled={pending}
+            className='bb-solid data-[pending=true]:opacity-70'
+            aria-busy={pending}
+            data-pending={pending ? 'true' : undefined}
           >
-            {pending ? 'Saving…' : 'Save'}
+            Save
           </button>
         </div>
       </form>

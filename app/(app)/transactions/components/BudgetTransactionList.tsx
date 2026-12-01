@@ -10,6 +10,14 @@ import type {
   BudgetGroup,
   BudgetTransaction,
 } from '@/lib/budget/types';
+import { saveTransaction, removeTransaction } from '@/app/(app)/plan/actions';
+import { useLiveBudget } from '@/app/(app)/plan/components/useLiveBudget';
+import {
+  isTempId,
+  upsertTransaction,
+  withoutTransaction,
+} from '@/lib/budget/draft';
+import type { BudgetMonth } from '@/lib/budget/types';
 import { AddTransactionFab } from '@/app/(app)/plan/components/AddTransactionFab';
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
 import {
@@ -27,7 +35,6 @@ export function BudgetTransactionList({
   monthParam,
   track,
   accountId,
-  unassigned,
 }: {
   rows: BudgetTransaction[];
   groups: BudgetGroup[];
@@ -39,7 +46,54 @@ export function BudgetTransactionList({
   unassigned: number;
 }) {
   const [editor, setEditor] = useState<TransactionEditor | null>(null);
+  const shell: BudgetMonth = {
+    monthParam,
+    monthLabel: '',
+    previousMonthParam: '',
+    previousMonthLabel: '',
+    canCopyPrevious: false,
+    income: [],
+    groups,
+    transactions: rows,
+    accounts,
+    accountsLinked,
+    loadError: null,
+  };
+  const { budget, commit } = useLiveBudget(shell);
+
+  async function commitTransaction(
+    txn: BudgetMonth['transactions'][number],
+    mode: 'upsert' | 'delete',
+  ) {
+    if (mode === 'delete') {
+      return commit(() => removeTransaction(txn.id), {
+        success: 'Transaction removed',
+        apply: (current) => withoutTransaction(current, txn.id),
+      });
+    }
+    const temp = isTempId(txn.id);
+    return commit(
+      () =>
+        saveTransaction({
+          id: temp ? undefined : txn.id,
+          amount: txn.amount,
+          description: txn.description,
+          date: txn.date ?? '',
+          lineItemId: txn.lineItemId,
+          accountId: accountsLinked ? txn.accountId : undefined,
+          kind: txn.kind,
+          monthParam,
+        }),
+      {
+        success: temp ? 'Transaction added' : 'Transaction updated',
+        tempId: temp ? txn.id : undefined,
+        apply: (current) => upsertTransaction(current, txn),
+      },
+    );
+  }
+
   const openOnly = track === 'open';
+  const openCount = budget.transactions.filter((txn) => !txn.lineItemId).length;
   const account = accounts.find((row) => row.id === accountId);
 
   const allHref = withMonth(keepAccount('/transactions', accountId), monthParam);
@@ -49,7 +103,7 @@ export function BudgetTransactionList({
   );
   const clearAccountHref = withMonth('/transactions', monthParam);
 
-  const grouped = groupByDate(rows);
+  const grouped = groupByDate(budget.transactions);
   const adding = editor !== null && !editor.draft.id;
 
   function onAddOpenChange(next: boolean) {
@@ -75,7 +129,7 @@ export function BudgetTransactionList({
           {account
             ? ` Showing ${account.name}.`
             : ''}
-          {unassigned > 0 ? ` ${unassigned} still unassigned.` : ''}
+          {openCount > 0 ? ` ${openCount} still unassigned.` : ''}
         </p>
       </div>
 
@@ -101,13 +155,13 @@ export function BudgetTransactionList({
             className='bb-chip'
             data-on={openOnly}
           >
-            Unassigned{unassigned > 0 ? ` · ${unassigned}` : ''}
+            Unassigned{openCount > 0 ? ` · ${openCount}` : ''}
           </Link>
         </div>
       </div>
 
       <div className='bb-card px-4 pt-2 pb-4 sm:px-6'>
-        {rows.length === 0 ? (
+        {budget.transactions.length === 0 ? (
           <p className='py-10 text-center text-[13.5px] text-[var(--bb-sub)]'>
             {openOnly
               ? 'No unassigned transactions this month.'
@@ -167,6 +221,7 @@ export function BudgetTransactionList({
         accounts={accounts}
         accountsLinked={accountsLinked}
         monthParam={monthParam}
+        onCommitTransaction={commitTransaction}
       />
 
       <TransactionFormDialog
@@ -176,6 +231,7 @@ export function BudgetTransactionList({
         accountsLinked={accountsLinked}
         monthParam={monthParam}
         onClose={() => setEditor(null)}
+        onCommitTransaction={commitTransaction}
       />
     </>
   );

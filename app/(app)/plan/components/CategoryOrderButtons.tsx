@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import type { BudgetGroup } from '@/lib/budget/types';
 import { moveCategoryOrder } from '../actions';
@@ -20,57 +21,57 @@ function applyGroupOrder(server: BudgetGroup[], orderIds: string[] | null) {
   return ordered;
 }
 
-export function useCategoryOrder(
-  serverGroups: BudgetGroup[],
-  commit: (
-    action: () => Promise<{ error: string | null }>,
-  ) => Promise<boolean>,
-) {
+export function useCategoryOrder(serverGroups: BudgetGroup[]) {
   const serverIds = serverGroups.map((group) => group.id).join('|');
   const [orderState, setOrderState] = useState<{
     serverIds: string;
     orderIds: string[];
   } | null>(null);
-  const movingRef = useRef(false);
-  const [moving, setMoving] = useState(false);
+  const orderRef = useRef<string[] | null>(null);
+  const queue = useRef(Promise.resolve());
 
   const orderIds =
     orderState && orderState.serverIds === serverIds
       ? orderState.orderIds
       : null;
+  if (orderRef.current && orderState?.serverIds !== serverIds) {
+    orderRef.current = null;
+  }
   const groups = applyGroupOrder(serverGroups, orderIds);
 
-  async function moveGroup(index: number, direction: -1 | 1) {
-    if (movingRef.current) return;
+  function moveGroup(index: number, direction: -1 | 1) {
+    const currentIds = orderRef.current ?? serverGroups.map((group) => group.id);
+    const current = applyGroupOrder(serverGroups, currentIds);
     const target = index + direction;
-    if (target < 0 || target >= groups.length) return;
+    if (target < 0 || target >= current.length) return;
 
-    const neighbor = groups[target];
-    const next = groups.slice();
+    const neighbor = current[target];
+    const next = current.slice();
     const [moved] = next.splice(index, 1);
     if (!moved || !neighbor) return;
     next.splice(target, 0, moved);
 
-    movingRef.current = true;
-    setMoving(true);
-    setOrderState({
-      serverIds,
-      orderIds: next.map((group) => group.id),
-    });
+    const before = orderRef.current;
+    const nextIds = next.map((group) => group.id);
+    orderRef.current = nextIds;
+    setOrderState({ serverIds, orderIds: nextIds });
 
-    const saved = await commit(() =>
-      moveCategoryOrder({
+    queue.current = queue.current.then(async () => {
+      const result = await moveCategoryOrder({
         categoryId: moved.id,
         neighborId: neighbor.id,
-      }),
-    );
-
-    movingRef.current = false;
-    setMoving(false);
-    if (!saved) setOrderState(null);
+      });
+      if (!result.error) return;
+      toast.error(result.error);
+      if (orderRef.current !== nextIds) return;
+      orderRef.current = before;
+      setOrderState(
+        before ? { serverIds, orderIds: before } : null,
+      );
+    });
   }
 
-  return { groups, moving, moveGroup };
+  return { groups, moveGroup };
 }
 
 export function CategoryOrderButtons({

@@ -48,7 +48,8 @@ export function MoneyField({
       aria-label={label}
       inputMode='decimal'
       value={text}
-      disabled={saving}
+      aria-busy={saving}
+      data-pending={saving ? 'true' : undefined}
       onChange={(event) => setText(event.target.value)}
       onBlur={() => {
         void commit();
@@ -56,7 +57,7 @@ export function MoneyField({
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.currentTarget.blur();
       }}
-      className='h-11 w-[6.5rem] shrink-0 rounded-xl border border-[var(--bb-line)] bg-[var(--bb-surface-2)] px-2 text-right text-base font-semibold text-[var(--bb-text)] outline-none focus:border-[var(--bb-text)] md:h-8 md:w-[108px] md:text-sm'
+      className='h-11 w-[6.5rem] shrink-0 rounded-xl border border-[var(--bb-line)] bg-[var(--bb-surface-2)] px-2 text-right text-base font-semibold text-[var(--bb-text)] outline-none focus:border-[var(--bb-text)] data-[pending=true]:opacity-70 md:h-8 md:w-[108px] md:text-sm'
     />
   );
 }
@@ -95,7 +96,8 @@ export function NameField({
     <input
       aria-label={label}
       value={text}
-      disabled={saving}
+      aria-busy={saving}
+      data-pending={saving ? 'true' : undefined}
       onChange={(event) => setText(event.target.value)}
       onBlur={() => {
         void commit();
@@ -103,10 +105,10 @@ export function NameField({
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.currentTarget.blur();
       }}
-      className={
+      className={`${
         className ??
         'min-h-11 min-w-0 flex-1 bg-transparent text-base font-semibold text-[var(--bb-text)] outline-none md:min-h-0 md:text-[14.5px]'
-      }
+      } data-[pending=true]:opacity-70`}
     />
   );
 }
