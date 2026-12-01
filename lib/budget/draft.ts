@@ -315,6 +315,44 @@ export function withoutTransaction(budget: BudgetMonth, id: string) {
   };
 }
 
+/** A create that never received a real id must disappear, not come back through a later undo. */
+export function withoutUnsavedTransaction(
+  current: BudgetMonth,
+  tempId: string,
+  canonical: string,
+) {
+  let next = withoutTransaction(current, tempId);
+  if (canonical !== tempId) next = withoutTransaction(next, canonical);
+  return next;
+}
+
+/** undefined inserts a new row. null means do not call the server. A string updates or deletes that id. */
+export function transactionServerId(
+  mode: 'create' | 'upsert' | 'delete',
+  txnId: string,
+  resolved: string | null,
+) {
+  if (mode === 'create') return undefined;
+  if (isTempId(txnId)) return resolved;
+  return txnId;
+}
+
+export function undoTransactionChange(
+  current: BudgetMonth,
+  txn: BudgetTransaction,
+  prior: BudgetTransaction | null,
+  canonical: string,
+  creating: boolean,
+) {
+  if (creating || isTempId(canonical)) {
+    return withoutUnsavedTransaction(current, txn.id, canonical);
+  }
+  if (!prior) return withoutTransaction(current, canonical);
+  const now = current.transactions.find((row) => row.id === canonical);
+  if (now && !sameTransactionEdit(now, txn)) return current;
+  return upsertTransaction(current, { ...prior, id: canonical });
+}
+
 export function revertIncomePatch(
   current: BudgetMonth,
   id: string,

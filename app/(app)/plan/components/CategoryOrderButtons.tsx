@@ -7,15 +7,19 @@ export function CategoryOrderButtons({
   name,
   index,
   count,
+  upDisabled,
+  downDisabled,
   onMove,
 }: {
   name: string;
   index: number;
   count: number;
+  upDisabled?: boolean;
+  downDisabled?: boolean;
   onMove: (index: number, direction: -1 | 1) => void;
 }) {
-  const first = index === 0;
-  const last = index === count - 1;
+  const first = index === 0 || Boolean(upDisabled);
+  const last = index === count - 1 || Boolean(downDisabled);
 
   return (
     <div

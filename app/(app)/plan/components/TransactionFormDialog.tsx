@@ -84,7 +84,7 @@ export function focusAmountField(event: Event) {
 
 export type LiveTransactionCommit = (
   txn: BudgetTransaction,
-  mode: 'upsert' | 'delete',
+  mode: 'create' | 'upsert' | 'delete',
 ) => Promise<boolean>;
 
 export function TransactionFormDialog({
@@ -228,8 +228,13 @@ export function TransactionForm({
     }
     if (!claimSubmit(gate)) return;
     setPending(true);
-    const txn = draftTxn();
-    const saved = await onCommitTransaction(txn, 'upsert');
+    const creating = !form.id;
+    const txn = transactionFromDraft(
+      { groups, accounts },
+      { ...form, accountId: accountsLinked ? form.accountId : '' },
+      form.id ?? createTempId(),
+    );
+    const saved = await onCommitTransaction(txn, creating ? 'create' : 'upsert');
     releaseSubmit(gate);
     setPending(false);
     if (!saved) return;

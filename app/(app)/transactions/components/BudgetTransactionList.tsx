@@ -14,7 +14,8 @@ import { saveTransaction, removeTransaction } from '@/app/(app)/plan/actions';
 import { useLiveBudget } from '@/app/(app)/plan/components/useLiveBudget';
 import {
   isTempId,
-  sameTransactionEdit,
+  transactionServerId,
+  undoTransactionChange,
   upsertTransaction,
   withVisibleTransactions,
   withoutTransaction,
@@ -60,7 +61,7 @@ export function BudgetTransactionList({
     accountsLinked,
     loadError: null,
   };
-  const { budget, commit } = useLiveBudget(shell);
+  const { budget, commit, canonicalId } = useLiveBudget(shell);
 
   const listFilter = {
     accountId,
@@ -73,44 +74,50 @@ export function BudgetTransactionList({
 
   async function commitTransaction(
     txn: BudgetMonth['transactions'][number],
-    mode: 'upsert' | 'delete',
+    mode: 'create' | 'upsert' | 'delete',
   ) {
-    const prior = budget.transactions.find((row) => row.id === txn.id) ?? null;
+    const prior =
+      budget.transactions.find(
+        (row) => row.id === txn.id || row.id === canonicalId(txn.id),
+      ) ?? null;
+    const creating = mode === 'create';
     if (mode === 'delete') {
       return commit(
         async ({ resolveId }) => {
-          const id = await resolveId(txn.id);
-          if (!id) return { error: null, skipped: true };
-          return removeTransaction(id);
+          const resolved = isTempId(txn.id) ? await resolveId(txn.id) : txn.id;
+          const serverId = transactionServerId('delete', txn.id, resolved);
+          if (!serverId) return { error: null, skipped: true };
+          return removeTransaction(serverId);
         },
         {
           success: 'Transaction removed',
-          apply: (current, canonicalId) =>
-            withoutTransaction(current, canonicalId(txn.id)),
-          undo: (current, canonicalId) => {
-            const id = canonicalId(txn.id);
-            if (current.transactions.some((row) => row.id === id)) return current;
-            if (!prior) return current;
-            return showTransaction(upsertTransaction(current, { ...prior, id }));
-          },
+          apply: (current, idOf) =>
+            withoutTransaction(current, idOf(txn.id)),
+          undo: (current, idOf) =>
+            showTransaction(
+              undoTransactionChange(current, txn, prior, idOf(txn.id), false),
+            ),
         },
       );
     }
-    const creating = isTempId(txn.id) && !prior;
     return commit(
       async ({ resolveId }) => {
-        let id: string | null = null;
-        if (!creating) {
-          id = await resolveId(txn.id);
-          if (!id) return { error: null, skipped: true };
-        }
+        const resolved = !creating && isTempId(txn.id)
+          ? await resolveId(txn.id)
+          : txn.id;
+        const serverId = transactionServerId(
+          creating ? 'create' : 'upsert',
+          txn.id,
+          resolved,
+        );
+        if (serverId === null) return { error: null, skipped: true };
         let lineItemId = txn.lineItemId;
         if (lineItemId && isTempId(lineItemId)) {
           lineItemId = await resolveId(lineItemId);
           if (!lineItemId) return { error: null, skipped: true };
         }
         return saveTransaction({
-          id: creating ? undefined : id ?? undefined,
+          id: serverId,
           amount: txn.amount,
           description: txn.description,
           date: txn.date ?? '',
@@ -123,17 +130,14 @@ export function BudgetTransactionList({
       {
         success: creating ? 'Transaction added' : 'Transaction updated',
         tempId: creating ? txn.id : undefined,
-        apply: (current, canonicalId) =>
+        apply: (current, idOf) =>
           showTransaction(
-            upsertTransaction(current, { ...txn, id: canonicalId(txn.id) }),
+            upsertTransaction(current, { ...txn, id: idOf(txn.id) }),
           ),
-        undo: (current, canonicalId) => {
-          const id = canonicalId(txn.id);
-          if (!prior) return withoutTransaction(current, id);
-          const now = current.transactions.find((row) => row.id === id);
-          if (now && !sameTransactionEdit(now, txn)) return current;
-          return showTransaction(upsertTransaction(current, { ...prior, id }));
-        },
+        undo: (current, idOf) =>
+          showTransaction(
+            undoTransactionChange(current, txn, prior, idOf(txn.id), creating),
+          ),
       },
     );
   }

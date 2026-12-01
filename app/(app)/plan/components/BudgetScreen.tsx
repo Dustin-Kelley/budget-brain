@@ -35,7 +35,8 @@ import {
   revertGroupColor,
   revertGroupName,
   revertIncomePatch,
-  sameTransactionEdit,
+  transactionServerId,
+  undoTransactionChange,
   upsertTransaction,
   withoutTransaction,
   withGroup,
@@ -120,7 +121,7 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
     void commit(() => run, {
       apply: (current) => {
         const step = moveGroupAt(current.groups, index, direction);
-        if (!step) {
+        if (!step || isTempId(step.movedId) || isTempId(step.neighborId)) {
           skip = true;
           return current;
         }
@@ -168,43 +169,50 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
     setOpenItemId(lineItemId);
   }
 
-  async function commitTransaction(txn: BudgetTransaction, mode: 'upsert' | 'delete') {
-    const prior = budget.transactions.find((row) => row.id === txn.id) ?? null;
+  async function commitTransaction(
+    txn: BudgetTransaction,
+    mode: 'create' | 'upsert' | 'delete',
+  ) {
+    const prior =
+      budget.transactions.find(
+        (row) => row.id === txn.id || row.id === canonicalId(txn.id),
+      ) ?? null;
+    const creating = mode === 'create';
     if (mode === 'delete') {
       return commit(
         async ({ resolveId }) => {
-          const id = await resolveId(txn.id);
-          if (!id) return { error: null, skipped: true };
-          return removeTransaction(id);
+          const resolved = isTempId(txn.id) ? await resolveId(txn.id) : txn.id;
+          const serverId = transactionServerId('delete', txn.id, resolved);
+          if (!serverId) return { error: null, skipped: true };
+          return removeTransaction(serverId);
         },
         {
           success: 'Transaction removed',
-          apply: (current, canonicalId) =>
-            withoutTransaction(current, canonicalId(txn.id)),
-          undo: (current, canonicalId) => {
-            const id = canonicalId(txn.id);
-            if (current.transactions.some((row) => row.id === id)) return current;
-            if (!prior) return current;
-            return upsertTransaction(current, { ...prior, id });
-          },
+          apply: (current, idOf) =>
+            withoutTransaction(current, idOf(txn.id)),
+          undo: (current, idOf) =>
+            undoTransactionChange(current, txn, prior, idOf(txn.id), false),
         },
       );
     }
-    const creating = isTempId(txn.id) && !prior;
     return commit(
       async ({ resolveId }) => {
-        let id: string | null = null;
-        if (!creating) {
-          id = await resolveId(txn.id);
-          if (!id) return { error: null, skipped: true };
-        }
+        const resolved = !creating && isTempId(txn.id)
+          ? await resolveId(txn.id)
+          : txn.id;
+        const serverId = transactionServerId(
+          creating ? 'create' : 'upsert',
+          txn.id,
+          resolved,
+        );
+        if (serverId === null) return { error: null, skipped: true };
         let lineItemId = txn.lineItemId;
         if (lineItemId && isTempId(lineItemId)) {
           lineItemId = await resolveId(lineItemId);
           if (!lineItemId) return { error: null, skipped: true };
         }
         return saveTransaction({
-          id: creating ? undefined : id ?? undefined,
+          id: serverId,
           amount: txn.amount,
           description: txn.description,
           date: txn.date ?? '',
@@ -217,15 +225,10 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
       {
         success: creating ? 'Transaction added' : 'Transaction updated',
         tempId: creating ? txn.id : undefined,
-        apply: (current, canonicalId) =>
-          upsertTransaction(current, { ...txn, id: canonicalId(txn.id) }),
-        undo: (current, canonicalId) => {
-          const id = canonicalId(txn.id);
-          if (!prior) return withoutTransaction(current, id);
-          const now = current.transactions.find((row) => row.id === id);
-          if (now && !sameTransactionEdit(now, txn)) return current;
-          return upsertTransaction(current, { ...prior, id });
-        },
+        apply: (current, idOf) =>
+          upsertTransaction(current, { ...txn, id: idOf(txn.id) }),
+        undo: (current, idOf) =>
+          undoTransactionChange(current, txn, prior, idOf(txn.id), creating),
       },
     );
   }
@@ -349,6 +352,9 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
         figures.map((group, index) => {
           const source = budget.groups.find((row) => row.id === group.id);
           if (!source) return null;
+          const above = budget.groups[index - 1];
+          const below = budget.groups[index + 1];
+          const stillSaving = isTempId(source.id);
           return (
             <GroupCard
               key={group.id}
@@ -366,6 +372,8 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
               onCommit={commit}
               orderIndex={index}
               orderCount={budget.groups.length}
+              moveUpDisabled={stillSaving || Boolean(above && isTempId(above.id))}
+              moveDownDisabled={stillSaving || Boolean(below && isTempId(below.id))}
               onMove={moveGroup}
             />
           );
@@ -778,6 +786,8 @@ function GroupCard({
   onCommit,
   orderIndex,
   orderCount,
+  moveUpDisabled,
+  moveDownDisabled,
   onMove,
 }: {
   group: BudgetMonth['groups'][number];
@@ -794,6 +804,8 @@ function GroupCard({
   onCommit: Commit;
   orderIndex: number;
   orderCount: number;
+  moveUpDisabled: boolean;
+  moveDownDisabled: boolean;
   onMove: (index: number, direction: -1 | 1) => void;
 }) {
   const headline = figureFor(view, planned, spentTotal);
@@ -917,6 +929,8 @@ function GroupCard({
               name={group.name}
               index={orderIndex}
               count={orderCount}
+              upDisabled={moveUpDisabled}
+              downDisabled={moveDownDisabled}
               onMove={onMove}
             />
           </div>
