@@ -8,13 +8,12 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - manifest, service worker, icons, and the offline page
-     * Feel free to modify this pattern to include more paths.
+     * Match all request paths except:
+     * - _next (static files, image optimizer, and other Next internals)
+     * - favicon.ico
+     * - the web manifest, service worker, icons, and the offline page
+     * - public images and other static files
      */
-    '/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|offline|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/|favicon.ico|sw\\.js|manifest\\.webmanifest|offline|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|avif|webmanifest|txt|xml|woff2?)$).*)',
   ],
 }

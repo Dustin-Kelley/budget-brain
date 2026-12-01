@@ -43,17 +43,20 @@ export async function updateSession(request: NextRequest) {
   )
 
   // Do not run code between createServerClient and
-  // supabase.auth.getUser(). A simple mistake could make it very hard to debug
+  // supabase.auth.getClaims(). A simple mistake could make it very hard to debug
   // issues with users being randomly logged out.
 
-  // IMPORTANT: DO NOT REMOVE auth.getUser()
+  // IMPORTANT: Do not remove getClaims(). Calling it refreshes a session that
+  // is about to expire and writes the new cookies through setAll above.
+  // Asymmetric signing keys are verified locally. A legacy HS256 token falls
+  // back to the Auth server. This result is only used for redirects. Pages
+  // and actions that decide which data to load still call getUser().
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { data } = await supabase.auth.getClaims()
+  const claims = data?.claims
 
   if (
-    !user &&
+    !claims &&
     !request.nextUrl.pathname.startsWith('/login') &&
     !request.nextUrl.pathname.startsWith('/auth') &&
     !request.nextUrl.pathname.startsWith('/welcome') &&
@@ -63,10 +66,22 @@ export async function updateSession(request: NextRequest) {
     !request.nextUrl.pathname.startsWith('/privacy') &&
     !request.nextUrl.pathname.startsWith('/support')
   ) {
-    // no user, potentially respond by redirecting the user to the login page
+    // no session, potentially respond by redirecting the user to the welcome page
     const url = request.nextUrl.clone()
     url.pathname = '/welcome'
-    return NextResponse.redirect(url)
+    const redirectResponse = NextResponse.redirect(url)
+    // A failed refresh may have cleared the session cookies. Copy them onto
+    // the redirect or the browser keeps the stale cookie.
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie)
+    })
+    for (const header of ['cache-control', 'expires', 'pragma']) {
+      const value = supabaseResponse.headers.get(header)
+      if (value) {
+        redirectResponse.headers.set(header, value)
+      }
+    }
+    return redirectResponse
   }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is.
