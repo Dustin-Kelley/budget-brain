@@ -649,14 +649,14 @@ function AddIncomeForm({
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [pending, setPending] = useState(false);
-  const gate = useRef({ current: false });
+  const gate = useRef(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     const nextAmount = money(amount.replace(/[$,\s]/g, ''));
     const nextName = name.trim();
     if (!nextName) return;
-    if (!claimSubmit(gate.current)) return;
+    if (!claimSubmit(gate)) return;
     const tempId = createTempId();
     setPending(true);
     const saved = await onCommit(
@@ -679,7 +679,7 @@ function AddIncomeForm({
           withoutIncome(current, canonicalId(tempId)),
       },
     );
-    releaseSubmit(gate.current);
+    releaseSubmit(gate);
     setPending(false);
     if (saved) {
       setName('');
@@ -857,10 +857,11 @@ function GroupCard({
                       if (current.groups.some((entry) => entry.id === id)) {
                         return current;
                       }
-                      return {
-                        ...current,
-                        groups: [...current.groups, { ...group, id }],
-                      };
+                      const restored = { ...group, id };
+                      const groups = current.groups.slice();
+                      const at = Math.min(orderIndex, groups.length);
+                      groups.splice(at, 0, restored);
+                      return { ...current, groups };
                     },
                   },
                 )
@@ -910,7 +911,10 @@ function GroupCard({
                       entry.items.some((row) => row.id === id),
                     );
                     if (exists) return current;
-                    return withItem(current, group.id, { ...item, id });
+                    return withItem(current, canonicalId(group.id), {
+                      ...item,
+                      id,
+                    });
                   },
                 },
               )
@@ -1018,13 +1022,13 @@ function AddItemForm({
 }) {
   const [name, setName] = useState('');
   const [pending, setPending] = useState(false);
-  const gate = useRef({ current: false });
+  const gate = useRef(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     const nextName = name.trim();
     if (!nextName) return;
-    if (!claimSubmit(gate.current)) return;
+    if (!claimSubmit(gate)) return;
     const tempId = createTempId();
     setPending(true);
     const saved = await onCommit(
@@ -1046,7 +1050,7 @@ function AddItemForm({
           withoutItem(current, canonicalId(tempId)),
       },
     );
-    releaseSubmit(gate.current);
+    releaseSubmit(gate);
     setPending(false);
     if (saved) setName('');
   }
@@ -1086,13 +1090,13 @@ function AddGroupForm({
 }) {
   const [name, setName] = useState('');
   const [pending, setPending] = useState(false);
-  const gate = useRef({ current: false });
+  const gate = useRef(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     const nextName = name.trim();
     if (!nextName) return;
-    if (!claimSubmit(gate.current)) return;
+    if (!claimSubmit(gate)) return;
     const tempId = createTempId();
     setPending(true);
     const saved = await onCommit(
@@ -1105,7 +1109,7 @@ function AddGroupForm({
           withoutGroup(current, canonicalId(tempId)),
       },
     );
-    releaseSubmit(gate.current);
+    releaseSubmit(gate);
     setPending(false);
     if (saved) setName('');
   }

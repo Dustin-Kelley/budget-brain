@@ -205,7 +205,7 @@ export function TransactionForm({
   surface?: TransactionFormSurface;
 }) {
   const [pending, setPending] = useState(false);
-  const gate = useRef({ current: false });
+  const gate = useRef(false);
   const [form, setForm] = useState(initial);
   const editing = Boolean(form.id);
   const monthName = monthParam.replace('-', ' ');
@@ -226,11 +226,11 @@ export function TransactionForm({
       toast.error('Enter an amount greater than zero.');
       return;
     }
-    if (!claimSubmit(gate.current)) return;
+    if (!claimSubmit(gate)) return;
     setPending(true);
     const txn = draftTxn();
     const saved = await onCommitTransaction(txn, 'upsert');
-    releaseSubmit(gate.current);
+    releaseSubmit(gate);
     setPending(false);
     if (!saved) return;
     onClose();
@@ -238,14 +238,14 @@ export function TransactionForm({
 
   async function onDelete() {
     if (!form.id) return;
-    if (!claimSubmit(gate.current)) return;
+    if (!claimSubmit(gate)) return;
     setPending(true);
     const txn = draftTxn();
     const saved = await onCommitTransaction(
       { ...txn, id: form.id },
       'delete',
     );
-    releaseSubmit(gate.current);
+    releaseSubmit(gate);
     setPending(false);
     if (!saved) return;
     onClose();

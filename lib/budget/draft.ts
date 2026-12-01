@@ -1,5 +1,4 @@
 import { money } from '@/lib/budget/math';
-import { toMonthParam } from '@/lib/budget/month';
 import {
   nextCategoryColorKey,
   resolveCategoryColor,
@@ -30,20 +29,10 @@ export function releaseSubmit(gate: { current: boolean }) {
   gate.current = false;
 }
 
-export function dateInMonth(date: string | null, monthParam: string) {
-  if (!date) return false;
-  const [yearStr, monthStr] = date.split('-');
-  const year = Number(yearStr);
-  const month = Number(monthStr);
-  if (!year || !month) return false;
-  return toMonthParam(month, year) === monthParam;
-}
-
 export function transactionVisible(
   txn: BudgetTransaction,
-  filter: { monthParam: string; accountId?: string; track?: string },
+  filter: { accountId?: string; track?: string },
 ) {
-  if (!dateInMonth(txn.date, filter.monthParam)) return false;
   if (filter.accountId && txn.accountId !== filter.accountId) return false;
   if (filter.track === 'open' && txn.lineItemId) return false;
   return true;
@@ -51,7 +40,7 @@ export function transactionVisible(
 
 export function withVisibleTransactions(
   budget: BudgetMonth,
-  filter: { monthParam: string; accountId?: string; track?: string },
+  filter: { accountId?: string; track?: string },
 ) {
   return {
     ...budget,

@@ -41,7 +41,7 @@ export function AccountBalanceProvider({
   const [amount, setAmount] = useState(balance);
   const [text, setText] = useState(balanceText(balance));
   const [pending, setPending] = useState(false);
-  const gate = useRef({ current: false });
+  const gate = useRef(false);
   const [seen, setSeen] = useState(balance);
   const dirty = pending || text !== balanceText(amount);
   if (!dirty && seen !== balance) {
@@ -58,7 +58,7 @@ export function AccountBalanceProvider({
       toast.error('Balance must be a number.');
       return;
     }
-    if (!claimSubmit(gate.current)) return;
+    if (!claimSubmit(gate)) return;
     const previous = amount;
     setAmount(next);
     setText(balanceText(next));
@@ -73,7 +73,7 @@ export function AccountBalanceProvider({
         toast.error(result.error);
       }
     } finally {
-      releaseSubmit(gate.current);
+      releaseSubmit(gate);
       setPending(false);
     }
   }

@@ -63,7 +63,6 @@ export function BudgetTransactionList({
   const { budget, commit } = useLiveBudget(shell);
 
   const listFilter = {
-    monthParam,
     accountId,
     track,
   };

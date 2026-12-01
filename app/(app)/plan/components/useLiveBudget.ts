@@ -116,6 +116,7 @@ export function useLiveBudget(server: BudgetMonth) {
           setBudget(undone);
         }
         settle.current?.(null);
+        if (tempId) idWaits.current.delete(tempId);
         return true;
       }
 
@@ -137,8 +138,10 @@ export function useLiveBudget(server: BudgetMonth) {
         budgetRef.current = swapped;
         setBudget(swapped);
         settle.current?.(result.id);
+        idWaits.current.delete(tempId);
       } else {
         settle.current?.(null);
+        if (tempId) idWaits.current.delete(tempId);
       }
 
       if (options?.success) toast.success(options.success);
