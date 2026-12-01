@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
-import { ensureBudgetDefaults } from '@/app/mutations/ensureBudgetDefaults';
 import { unassignedCount } from '@/lib/budget/math';
 import { BudgetTransactionList } from './components/BudgetTransactionList';
 
@@ -48,7 +47,6 @@ async function BudgetTransactions({
   track: string | undefined;
   accountId: string | undefined;
 }) {
-  await ensureBudgetDefaults(month);
   const budget = await getBudgetMonth(month);
   const accountFilter = budget.accountsLinked ? accountId : undefined;
   const scoped = budget.transactions.filter((txn) => {

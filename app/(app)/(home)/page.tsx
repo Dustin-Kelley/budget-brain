@@ -2,7 +2,6 @@ import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
-import { ensureBudgetDefaults } from '@/app/mutations/ensureBudgetDefaults';
 import { Skeleton } from '@/components/ui/skeleton';
 import { HomeView } from '@/components/home/HomeView';
 
@@ -27,8 +26,7 @@ export default async function HomePage({
 }
 
 async function HomeBody({ month }: { month: string | undefined }) {
-  await ensureBudgetDefaults(month);
-  const budget = await getBudgetMonth(month);
+  const budget = await getBudgetMonth(month, 'summary');
 
   return <HomeView budget={budget} />;
 }

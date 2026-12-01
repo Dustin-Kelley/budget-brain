@@ -5,12 +5,11 @@ import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getMonthAndYearNumberFromDate } from '@/lib/utils';
 import { kindFromType, money } from '@/lib/budget/math';
 import { resolveCategoryColor } from '@/lib/category-colors';
-import { categoriesHaveColor } from '@/app/queries/categoryColors';
-import { categoriesHaveSortOrder } from '@/app/queries/categoryOrder';
+import { ensureBudgetDefaults } from '@/app/mutations/ensureBudgetDefaults';
 import { orderCategories } from '@/lib/budget/categoryOrder';
-import { transactionsHaveAccountLink } from '@/app/queries/budgetAccountLink';
 import {
   isMissingAccountColumn,
+  isMissingCategoryColor,
   isMissingCategorySortOrder,
 } from '@/lib/budget/schema';
 import {
@@ -54,8 +53,27 @@ function emptyMonth(
   };
 }
 
+/** Full pages need every transaction. Home only needs amounts for the summary. */
+export type BudgetLoadScope = 'full' | 'summary';
+
 export const getBudgetMonth = cache(async function getBudgetMonth(
   date: string | undefined,
+  scope: BudgetLoadScope = 'full',
+): Promise<BudgetMonth> {
+  const loaded = await loadBudgetMonth(date, scope);
+  if (loaded.loadError) return loaded;
+  // A household that already has groups, or that can copy last month, skips
+  // the "any categories yet?" read. Starter groups are only for a first plan.
+  if (loaded.groups.length > 0 || loaded.canCopyPrevious) return loaded;
+
+  const seeded = await ensureBudgetDefaults(date);
+  if (!seeded.seeded) return loaded;
+  return loadBudgetMonth(date, scope);
+});
+
+async function loadBudgetMonth(
+  date: string | undefined,
+  scope: BudgetLoadScope,
 ): Promise<BudgetMonth> {
   const { currentUser } = await getCurrentUser();
   if (!currentUser?.household_id) redirect('/welcome');
@@ -69,44 +87,54 @@ export const getBudgetMonth = cache(async function getBudgetMonth(
   const previousMonthParam = toMonthParam(previous.monthNumber, previous.year);
   const previousLabel = monthLabel(previous.monthNumber, previous.year);
 
-  const [linkedAtStart, colorLinked, sortLinked] = await Promise.all([
-    transactionsHaveAccountLink(),
-    categoriesHaveColor(),
-    categoriesHaveSortOrder(),
-  ]);
-
-  const [incomeRes, categoryRes, prevRes] = await Promise.all([
-    supabase
-      .from('income')
-      .select('id, name, amount, created_at')
+  let accountsQuery;
+  if (scope === 'full') {
+    accountsQuery = supabase
+      .from('accounts')
+      .select('id, name, institution')
       .eq('household_id', householdId)
-      .eq('month', monthNumber)
-      .eq('year', yearNumber)
-      .order('created_at', { ascending: true }),
-    loadMonthCategories(
+      .eq('is_active', true)
+      .order('name', { ascending: true });
+  } else {
+    accountsQuery = Promise.resolve({ data: [], error: null });
+  }
+
+  let transactionsQuery;
+  if (scope === 'summary') {
+    transactionsQuery = readSummaryTransactions(
       supabase,
       householdId,
       monthNumber,
       yearNumber,
-      colorLinked,
-      sortLinked,
-    ),
-    supabase
-      .from('categories')
-      .select('id', { count: 'exact', head: true })
-      .eq('household_id', householdId)
-      .eq('month', previous.monthNumber)
-      .eq('year', previous.year),
-  ]);
+    );
+  } else {
+    transactionsQuery = readTransactions(
+      supabase,
+      householdId,
+      monthNumber,
+      yearNumber,
+    );
+  }
 
-  const txnLoad = await loadMonthTransactions(
-    supabase,
-    householdId,
-    monthNumber,
-    yearNumber,
-    linkedAtStart,
-    colorLinked,
-  );
+  const [incomeRes, categoryRes, prevRes, txnLoad, accountRes] =
+    await Promise.all([
+      supabase
+        .from('income')
+        .select('id, name, amount, created_at')
+        .eq('household_id', householdId)
+        .eq('month', monthNumber)
+        .eq('year', yearNumber)
+        .order('created_at', { ascending: true }),
+      loadMonthCategories(supabase, householdId, monthNumber, yearNumber),
+      supabase
+        .from('categories')
+        .select('id', { count: 'exact', head: true })
+        .eq('household_id', householdId)
+        .eq('month', previous.monthNumber)
+        .eq('year', previous.year),
+      transactionsQuery,
+      accountsQuery,
+    ]);
 
   const failed = incomeRes.error ?? categoryRes.error ?? txnLoad.error;
   if (failed) {
@@ -142,8 +170,19 @@ export const getBudgetMonth = cache(async function getBudgetMonth(
     };
   });
 
+  let accounts: BudgetAccount[] = [];
+  if (txnLoad.linked && !accountRes.error) {
+    accounts = (accountRes.data ?? []).map((account) => ({
+      id: account.id,
+      name: account.name,
+      institution: account.institution,
+    }));
+  } else if (accountRes.error && txnLoad.linked) {
+    console.error(accountRes.error);
+  }
+
   const accountNames = new Map(
-    txnLoad.accounts.map((account) => [account.id, account.name]),
+    accounts.map((account) => [account.id, account.name]),
   );
 
   const transactions: BudgetTransaction[] = [...txnLoad.rows]
@@ -190,11 +229,11 @@ export const getBudgetMonth = cache(async function getBudgetMonth(
     income,
     groups,
     transactions,
-    accounts: txnLoad.accounts,
+    accounts,
     accountsLinked: txnLoad.linked,
     loadError: null,
   };
-});
+}
 
 type TxnRow = {
   id: string;
@@ -243,31 +282,29 @@ async function loadMonthCategories(
   householdId: string,
   monthNumber: number,
   yearNumber: number,
-  colorLinked: boolean,
-  sortLinked: boolean,
 ): Promise<{ data: CategoryRow[] | null; error: { message: string } | null }> {
-  if (colorLinked) {
-    const read = (useSort: boolean) =>
-      orderCategories(
-        supabase
-          .from('categories')
-          .select(
-            'id, name, color, created_at, line_items(id, name, planned_amount, created_at)',
-          )
-          .eq('household_id', householdId)
-          .eq('month', monthNumber)
-          .eq('year', yearNumber),
-        useSort,
-      );
+  const withColor = (useSort: boolean) =>
+    orderCategories(
+      supabase
+        .from('categories')
+        .select(
+          'id, name, color, created_at, line_items(id, name, planned_amount, created_at)',
+        )
+        .eq('household_id', householdId)
+        .eq('month', monthNumber)
+        .eq('year', yearNumber),
+      useSort,
+    );
 
-    let result = await read(sortLinked);
-    if (result.error && sortLinked && isMissingCategorySortOrder(result.error)) {
-      result = await read(false);
-    }
+  let result = await withColor(true);
+  if (result.error && isMissingCategorySortOrder(result.error)) {
+    result = await withColor(false);
+  }
+  if (!result.error || !isMissingCategoryColor(result.error)) {
     return { data: result.data, error: result.error };
   }
 
-  const readPlain = (useSort: boolean) =>
+  const plain = (useSort: boolean) =>
     orderCategories(
       supabase
         .from('categories')
@@ -280,59 +317,47 @@ async function loadMonthCategories(
       useSort,
     );
 
-  let plain = await readPlain(sortLinked);
-  if (plain.error && sortLinked && isMissingCategorySortOrder(plain.error)) {
-    plain = await readPlain(false);
+  let fallback = await plain(true);
+  if (fallback.error && isMissingCategorySortOrder(fallback.error)) {
+    fallback = await plain(false);
   }
-  const data = (plain.data ?? []).map((row) => ({
+  const data = (fallback.data ?? []).map((row) => ({
     ...row,
     color: null,
   }));
-  return { data, error: plain.error };
+  return { data, error: fallback.error };
 }
 
-async function loadMonthTransactions(
+async function readSummaryTransactions(
   supabase: Awaited<ReturnType<typeof createClient>>,
   householdId: string,
   monthNumber: number,
   yearNumber: number,
-  linked: boolean,
-  colorLinked: boolean,
-) {
-  const rows = await readTransactions(
-    supabase,
-    householdId,
-    monthNumber,
-    yearNumber,
-    linked,
-    colorLinked,
-  );
+): Promise<{ linked: false; error: { message: string } | null; rows: TxnRow[] }> {
+  const result = await supabase
+    .from('transactions')
+    .select('amount, line_item_id, type')
+    .eq('household_id', householdId)
+    .eq('month', monthNumber)
+    .eq('year', yearNumber);
 
-  let accounts: BudgetAccount[] = [];
-  if (rows.linked) {
-    const accountRes = await supabase
-      .from('accounts')
-      .select('id, name, institution')
-      .eq('household_id', householdId)
-      .eq('is_active', true)
-      .order('name', { ascending: true });
-    if (accountRes.error) {
-      console.error(accountRes.error);
-    } else {
-      accounts = (accountRes.data ?? []).map((account) => ({
-        id: account.id,
-        name: account.name,
-        institution: account.institution,
-      }));
-    }
+  if (result.error) {
+    return { linked: false, error: result.error, rows: [] };
   }
 
-  return {
-    linked: rows.linked,
-    error: rows.error,
-    rows: rows.rows,
-    accounts,
-  };
+  const rows = (result.data ?? []).map((row) => ({
+    id: '',
+    amount: row.amount,
+    date: null,
+    description: null,
+    line_item_id: row.line_item_id,
+    type: row.type,
+    created_at: '',
+    account_id: null,
+    line_items: null,
+  }));
+
+  return { linked: false, error: null, rows };
 }
 
 function asTxnRows(rows: unknown[], accountFallback: string | null | undefined) {
@@ -406,8 +431,8 @@ async function readTransactions(
   householdId: string,
   monthNumber: number,
   yearNumber: number,
-  linked: boolean,
-  colorLinked: boolean,
+  linked = true,
+  colorLinked = true,
 ): Promise<{ linked: boolean; error: { message: string } | null; rows: TxnRow[] }> {
   if (linked) {
     const withAccount = colorLinked
@@ -437,6 +462,16 @@ async function readTransactions(
         rows: asTxnRows(withAccount.data ?? [], undefined),
       };
     }
+    if (colorLinked && isMissingCategoryColor(withAccount.error)) {
+      return readTransactions(
+        supabase,
+        householdId,
+        monthNumber,
+        yearNumber,
+        true,
+        false,
+      );
+    }
     if (!isMissingAccountColumn(withAccount.error)) {
       return { linked: true, error: withAccount.error, rows: [] };
     }
@@ -461,6 +496,17 @@ async function readTransactions(
         .eq('month', monthNumber)
         .eq('year', yearNumber)
         .order('date', { ascending: false });
+
+  if (plain.error && colorLinked && isMissingCategoryColor(plain.error)) {
+    return readTransactions(
+      supabase,
+      householdId,
+      monthNumber,
+      yearNumber,
+      false,
+      false,
+    );
+  }
 
   return {
     linked: false,

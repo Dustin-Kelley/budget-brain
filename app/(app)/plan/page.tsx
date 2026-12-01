@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
-import { ensureBudgetDefaults } from '@/app/mutations/ensureBudgetDefaults';
 import { withMonth } from '@/lib/budget/month';
 import { Icon } from '@/components/shell/Icon';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -32,7 +31,6 @@ export default async function PlanPage({
 }
 
 async function BudgetBody({ month }: { month: string | undefined }) {
-  await ensureBudgetDefaults(month);
   const budget = await getBudgetMonth(month);
 
   return (
