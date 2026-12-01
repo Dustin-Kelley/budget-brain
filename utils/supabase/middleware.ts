@@ -52,8 +52,16 @@ export async function updateSession(request: NextRequest) {
   // back to the Auth server. This result is only used for redirects. Pages
   // and actions that decide which data to load still call getUser().
 
-  const { data } = await supabase.auth.getClaims()
-  const claims = data?.claims
+  // A hand-edited cookie can throw (missing exp, or a payload that is not
+  // JSON) instead of returning an auth error. Treat that as signed out so
+  // the welcome redirect still runs.
+  let claims = null
+  try {
+    const { data } = await supabase.auth.getClaims()
+    claims = data?.claims ?? null
+  } catch {
+    claims = null
+  }
 
   if (
     !claims &&
@@ -75,12 +83,6 @@ export async function updateSession(request: NextRequest) {
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie)
     })
-    for (const header of ['cache-control', 'expires', 'pragma']) {
-      const value = supabaseResponse.headers.get(header)
-      if (value) {
-        redirectResponse.headers.set(header, value)
-      }
-    }
     return redirectResponse
   }
 
