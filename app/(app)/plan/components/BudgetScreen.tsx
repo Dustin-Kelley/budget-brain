@@ -28,6 +28,7 @@ import type {
 } from '@/lib/budget/types';
 import {
   claimSubmit,
+  moveGroupAt,
   createTempId,
   isTempId,
   releaseSubmit,
@@ -53,6 +54,7 @@ import {
   addIncomeLine,
   addItem,
   copyPreviousBudget,
+  moveCategoryOrder,
   removeTransaction,
   saveTransaction,
   removeGroup,
@@ -68,10 +70,7 @@ import {
 } from '@/components/bb/CategoryColorPicker';
 import { SpendBar } from '@/components/bb/SpendBar';
 import { MoneyField, NameField } from './BudgetFields';
-import {
-  CategoryOrderButtons,
-  useCategoryOrder,
-} from './CategoryOrderButtons';
+import { CategoryOrderButtons } from './CategoryOrderButtons';
 import { AddTransactionFab } from './AddTransactionFab';
 import { LineItemDetail } from './LineItemDetail';
 import {
@@ -100,9 +99,52 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
   const totals = budgetTotals(budget);
   const spent = spentByItemId(budget.transactions);
   const zero = isZeroBased(totals.left);
-  const { groups, moveGroup } = useCategoryOrder(budget.groups);
-  const screenBudget = { ...budget, groups };
-  const figures = groupFigures(screenBudget);
+  const moveQueue = useRef(Promise.resolve());
+  const figures = groupFigures(budget);
+
+  function moveGroup(index: number, direction: -1 | 1) {
+    let movedId = '';
+    let neighborId = '';
+    let skip = false;
+    const run = moveQueue.current.then(() => {
+      if (skip || !movedId || !neighborId) return { error: null, skipped: true };
+      return moveCategoryOrder({
+        categoryId: movedId,
+        neighborId,
+      });
+    });
+    moveQueue.current = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    void commit(() => run, {
+      apply: (current) => {
+        const step = moveGroupAt(current.groups, index, direction);
+        if (!step) {
+          skip = true;
+          return current;
+        }
+        movedId = step.movedId;
+        neighborId = step.neighborId;
+        return { ...current, groups: step.groups };
+      },
+      undo: (current, canonicalId) => {
+        const left = canonicalId(movedId);
+        const right = canonicalId(neighborId);
+        const ids = current.groups.map((group) => group.id);
+        const leftAt = ids.indexOf(left);
+        const rightAt = ids.indexOf(right);
+        if (leftAt < 0 || rightAt < 0 || Math.abs(leftAt - rightAt) !== 1) {
+          return current;
+        }
+        const groups = current.groups.slice();
+        const swap = groups[leftAt];
+        groups[leftAt] = groups[rightAt];
+        groups[rightAt] = swap;
+        return { ...current, groups };
+      },
+    });
+  }
 
   function openNew(lineItemId?: string) {
     setEditor({
@@ -214,7 +256,7 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
 
   const adding = editor !== null && !editor.draft.id;
   const openItem = findOpenItem(
-    screenBudget,
+    budget,
     openItemId ? canonicalId(openItemId) : null,
     spent,
   );
@@ -305,7 +347,7 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
         />
       ) : (
         figures.map((group, index) => {
-          const source = groups.find((row) => row.id === group.id);
+          const source = budget.groups.find((row) => row.id === group.id);
           if (!source) return null;
           return (
             <GroupCard
@@ -323,7 +365,7 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
               onOpenItem={onLineItemOpen}
               onCommit={commit}
               orderIndex={index}
-              orderCount={groups.length}
+              orderCount={budget.groups.length}
               onMove={moveGroup}
             />
           );
@@ -344,7 +386,7 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
         onClose={() => setEditor(null)}
         onViewDetails={showItemDetails}
         onCommitTransaction={commitTransaction}
-        groups={groups}
+        groups={budget.groups}
         accounts={budget.accounts}
         accountsLinked={budget.accountsLinked}
         monthParam={budget.monthParam}
@@ -352,7 +394,7 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
 
       <TransactionFormDialog
         editor={editor?.draft.id ? editor : null}
-        groups={groups}
+        groups={budget.groups}
         accounts={budget.accounts}
         accountsLinked={budget.accountsLinked}
         monthParam={budget.monthParam}

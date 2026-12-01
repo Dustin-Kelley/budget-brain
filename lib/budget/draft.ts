@@ -119,6 +119,22 @@ export function withoutIncome(budget: BudgetMonth, id: string) {
   };
 }
 
+export function moveGroupAt(
+  groups: BudgetGroup[],
+  index: number,
+  direction: -1 | 1,
+) {
+  const target = index + direction;
+  if (target < 0 || target >= groups.length) return null;
+  const moved = groups[index];
+  const neighbor = groups[target];
+  if (!moved || !neighbor) return null;
+  const next = groups.slice();
+  next[index] = neighbor;
+  next[target] = moved;
+  return { groups: next, movedId: moved.id, neighborId: neighbor.id };
+}
+
 export function withGroup(budget: BudgetMonth, name: string, id: string) {
   const colorKey = nextCategoryColorKey(
     budget.groups.map((group) => ({ color: group.colorKey })),
