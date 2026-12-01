@@ -13,6 +13,11 @@ type BalanceState = {
   onSubmit: (event: React.FormEvent) => void;
 };
 
+function balanceText(balance: number | null) {
+  if (balance == null) return '';
+  return String(balance);
+}
+
 const BalanceContext = createContext<BalanceState | null>(null);
 
 function useBalance() {
@@ -33,8 +38,15 @@ export function AccountBalanceProvider({
   children: React.ReactNode;
 }) {
   const [amount, setAmount] = useState(balance);
-  const [text, setText] = useState(balance == null ? '' : String(balance));
+  const [text, setText] = useState(balanceText(balance));
   const [pending, setPending] = useState(false);
+  const [seen, setSeen] = useState(balance);
+  const dirty = pending || text !== balanceText(amount);
+  if (!dirty && seen !== balance) {
+    setSeen(balance);
+    setAmount(balance);
+    setText(balanceText(balance));
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -46,12 +58,13 @@ export function AccountBalanceProvider({
     }
     const previous = amount;
     setAmount(next);
+    setText(balanceText(next));
     setPending(true);
     const result = await saveAccountBalance(accountId, next);
     setPending(false);
     if (result.error) {
       setAmount(previous);
-      setText(previous == null ? '' : String(previous));
+      setText(balanceText(previous));
       toast.error(result.error);
     }
   }

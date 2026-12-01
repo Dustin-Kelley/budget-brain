@@ -1,4 +1,5 @@
 import { money } from '@/lib/budget/math';
+import { toMonthParam } from '@/lib/budget/month';
 import {
   nextCategoryColorKey,
   resolveCategoryColor,
@@ -15,7 +16,50 @@ import type {
 export type SaveResult = {
   error: string | null;
   id?: string | null;
+  /** The row went away before this save, so there is nothing to store or announce. */
+  skipped?: boolean;
 };
+
+export function claimSubmit(gate: { current: boolean }) {
+  if (gate.current) return false;
+  gate.current = true;
+  return true;
+}
+
+export function releaseSubmit(gate: { current: boolean }) {
+  gate.current = false;
+}
+
+export function dateInMonth(date: string | null, monthParam: string) {
+  if (!date) return false;
+  const [yearStr, monthStr] = date.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  if (!year || !month) return false;
+  return toMonthParam(month, year) === monthParam;
+}
+
+export function transactionVisible(
+  txn: BudgetTransaction,
+  filter: { monthParam: string; accountId?: string; track?: string },
+) {
+  if (!dateInMonth(txn.date, filter.monthParam)) return false;
+  if (filter.accountId && txn.accountId !== filter.accountId) return false;
+  if (filter.track === 'open' && txn.lineItemId) return false;
+  return true;
+}
+
+export function withVisibleTransactions(
+  budget: BudgetMonth,
+  filter: { monthParam: string; accountId?: string; track?: string },
+) {
+  return {
+    ...budget,
+    transactions: budget.transactions.filter((txn) =>
+      transactionVisible(txn, filter),
+    ),
+  };
+}
 
 export function createTempId() {
   return `tmp_${crypto.randomUUID()}`;
@@ -109,7 +153,7 @@ export function withGroupName(budget: BudgetMonth, id: string, name: string) {
 export function withGroupColor(
   budget: BudgetMonth,
   id: string,
-  colorKey: string,
+  colorKey: string | null,
 ) {
   const index = budget.groups.findIndex((group) => group.id === id);
   const color = resolveCategoryColor(colorKey, index < 0 ? 0 : index);
@@ -235,6 +279,20 @@ export function transactionFromDraft(
   };
 }
 
+export function sameTransactionEdit(
+  now: BudgetTransaction,
+  written: BudgetTransaction,
+) {
+  return (
+    now.amount === written.amount &&
+    now.description === written.description &&
+    now.date === written.date &&
+    now.lineItemId === written.lineItemId &&
+    now.accountId === written.accountId &&
+    now.kind === written.kind
+  );
+}
+
 export function upsertTransaction(budget: BudgetMonth, txn: BudgetTransaction) {
   const rest = budget.transactions.filter((row) => row.id !== txn.id);
   const transactions = [txn, ...rest].sort((a, b) =>
@@ -248,6 +306,73 @@ export function withoutTransaction(budget: BudgetMonth, id: string) {
     ...budget,
     transactions: budget.transactions.filter((row) => row.id !== id),
   };
+}
+
+export function revertIncomePatch(
+  current: BudgetMonth,
+  id: string,
+  written: { name?: string; amount?: number },
+  prior: { name?: string; amount?: number },
+) {
+  const row = current.income.find((item) => item.id === id);
+  if (!row) return current;
+  const patch: { name?: string; amount?: number } = {};
+  if (written.name !== undefined && row.name === written.name) {
+    patch.name = prior.name;
+  }
+  if (written.amount !== undefined && row.amount === written.amount) {
+    patch.amount = prior.amount;
+  }
+  if (patch.name === undefined && patch.amount === undefined) return current;
+  return withIncomePatch(current, id, patch);
+}
+
+export function revertItemPatch(
+  current: BudgetMonth,
+  id: string,
+  written: { name?: string; planned?: number },
+  prior: { name?: string; planned?: number },
+) {
+  let row: { name: string; planned: number } | null = null;
+  for (const group of current.groups) {
+    const item = group.items.find((entry) => entry.id === id);
+    if (item) {
+      row = item;
+      break;
+    }
+  }
+  if (!row) return current;
+  const patch: { name?: string; planned?: number } = {};
+  if (written.name !== undefined && row.name === written.name) {
+    patch.name = prior.name;
+  }
+  if (written.planned !== undefined && row.planned === written.planned) {
+    patch.planned = prior.planned;
+  }
+  if (patch.name === undefined && patch.planned === undefined) return current;
+  return withItemPatch(current, id, patch);
+}
+
+export function revertGroupName(
+  current: BudgetMonth,
+  id: string,
+  written: string,
+  prior: string,
+) {
+  const group = current.groups.find((entry) => entry.id === id);
+  if (!group || group.name !== written) return current;
+  return withGroupName(current, id, prior);
+}
+
+export function revertGroupColor(
+  current: BudgetMonth,
+  id: string,
+  written: string,
+  prior: string | null,
+) {
+  const group = current.groups.find((entry) => entry.id === id);
+  if (!group || group.colorKey !== written) return current;
+  return withGroupColor(current, id, prior);
 }
 
 function groupItemIds(budget: BudgetMonth, groupId: string) {

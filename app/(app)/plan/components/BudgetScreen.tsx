@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -27,8 +27,14 @@ import type {
   TransactionDraft,
 } from '@/lib/budget/types';
 import {
+  claimSubmit,
   createTempId,
   isTempId,
+  releaseSubmit,
+  revertGroupColor,
+  revertGroupName,
+  revertIncomePatch,
+  sameTransactionEdit,
   upsertTransaction,
   withoutTransaction,
   withGroup,
@@ -121,17 +127,37 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
   }
 
   async function commitTransaction(txn: BudgetTransaction, mode: 'upsert' | 'delete') {
+    const prior = budget.transactions.find((row) => row.id === txn.id) ?? null;
     if (mode === 'delete') {
-      return commit(() => removeTransaction(txn.id), {
-        success: 'Transaction removed',
-        apply: (current) => withoutTransaction(current, txn.id),
-      });
+      return commit(
+        async ({ resolveId }) => {
+          const id = await resolveId(txn.id);
+          if (!id) return { error: null, skipped: true };
+          return removeTransaction(id);
+        },
+        {
+          success: 'Transaction removed',
+          apply: (current, canonicalId) =>
+            withoutTransaction(current, canonicalId(txn.id)),
+          undo: (current, canonicalId) => {
+            const id = canonicalId(txn.id);
+            if (current.transactions.some((row) => row.id === id)) return current;
+            if (!prior) return current;
+            return upsertTransaction(current, { ...prior, id });
+          },
+        },
+      );
     }
     const temp = isTempId(txn.id);
     return commit(
-      () =>
-        saveTransaction({
-          id: temp ? undefined : txn.id,
+      async ({ resolveId }) => {
+        let id: string | null = null;
+        if (!temp) {
+          id = await resolveId(txn.id);
+          if (!id) return { error: null, skipped: true };
+        }
+        return saveTransaction({
+          id: temp ? undefined : id ?? undefined,
           amount: txn.amount,
           description: txn.description,
           date: txn.date ?? '',
@@ -139,11 +165,20 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
           accountId: budget.accountsLinked ? txn.accountId : undefined,
           kind: txn.kind,
           monthParam: budget.monthParam,
-        }),
+        });
+      },
       {
         success: temp ? 'Transaction added' : 'Transaction updated',
         tempId: temp ? txn.id : undefined,
-        apply: (current) => upsertTransaction(current, txn),
+        apply: (current, canonicalId) =>
+          upsertTransaction(current, { ...txn, id: canonicalId(txn.id) }),
+        undo: (current, canonicalId) => {
+          const id = canonicalId(txn.id);
+          if (!prior) return withoutTransaction(current, id);
+          const now = current.transactions.find((row) => row.id === id);
+          if (now && !sameTransactionEdit(now, txn)) return current;
+          return upsertTransaction(current, { ...prior, id });
+        },
       },
     );
   }
@@ -280,7 +315,6 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
               onCommit={commit}
               orderIndex={index}
               orderCount={groups.length}
-              orderPending={false}
               onMove={moveGroup}
             />
           );
@@ -526,27 +560,70 @@ function IncomeRow({
         value={row.name}
         label={`Income name ${row.name}`}
         onSave={(name) =>
-          onCommit(() => saveIncomeLine({ id: row.id, name }), {
-            apply: (current) => withIncomePatch(current, row.id, { name }),
-          })
+          onCommit(
+            async ({ resolveId }) => {
+              const id = await resolveId(row.id);
+              if (!id) return { error: null, skipped: true };
+              return saveIncomeLine({ id, name });
+            },
+            {
+              apply: (current, canonicalId) =>
+                withIncomePatch(current, canonicalId(row.id), { name }),
+              undo: (current, canonicalId) =>
+                revertIncomePatch(
+                  current,
+                  canonicalId(row.id),
+                  { name },
+                  { name: row.name },
+                ),
+            },
+          )
         }
       />
       <MoneyField
         value={row.amount}
         label={`Planned amount for ${row.name}`}
         onSave={(amount) =>
-          onCommit(() => saveIncomeLine({ id: row.id, amount }), {
-            apply: (current) => withIncomePatch(current, row.id, { amount }),
-          })
+          onCommit(
+            async ({ resolveId }) => {
+              const id = await resolveId(row.id);
+              if (!id) return { error: null, skipped: true };
+              return saveIncomeLine({ id, amount });
+            },
+            {
+              apply: (current, canonicalId) =>
+                withIncomePatch(current, canonicalId(row.id), { amount }),
+              undo: (current, canonicalId) =>
+                revertIncomePatch(
+                  current,
+                  canonicalId(row.id),
+                  { amount },
+                  { amount: row.amount },
+                ),
+            },
+          )
         }
       />
       <RemoveButton
         label={`Remove ${row.name}`}
         onRemove={() =>
-          onCommit(() => removeIncomeLine(row.id), {
-            success: 'Income removed',
-            apply: (current) => withoutIncome(current, row.id),
-          })
+          onCommit(
+            async ({ resolveId }) => {
+              const id = await resolveId(row.id);
+              if (!id) return { error: null, skipped: true };
+              return removeIncomeLine(id);
+            },
+            {
+              success: 'Income removed',
+              apply: (current, canonicalId) =>
+                withoutIncome(current, canonicalId(row.id)),
+              undo: (current, canonicalId) => {
+                const id = canonicalId(row.id);
+                if (current.income.some((item) => item.id === id)) return current;
+                return withIncome(current, { ...row, id });
+              },
+            },
+          )
         }
       />
     </li>
@@ -563,13 +640,15 @@ function AddIncomeForm({
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [pending, setPending] = useState(false);
+  const gate = useRef({ current: false });
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const tempId = createTempId();
     const nextAmount = money(amount.replace(/[$,\s]/g, ''));
     const nextName = name.trim();
     if (!nextName) return;
+    if (!claimSubmit(gate.current)) return;
+    const tempId = createTempId();
     setPending(true);
     const saved = await onCommit(
       () =>
@@ -587,8 +666,11 @@ function AddIncomeForm({
             name: nextName,
             amount: nextAmount,
           }),
+        undo: (current, canonicalId) =>
+          withoutIncome(current, canonicalId(tempId)),
       },
     );
+    releaseSubmit(gate.current);
     setPending(false);
     if (saved) {
       setName('');
@@ -620,9 +702,9 @@ function AddIncomeForm({
       />
       <button
         type='submit'
+        disabled={pending}
         aria-busy={pending}
-        data-pending={pending ? 'true' : undefined}
-        className='bb-ghost data-[pending=true]:opacity-70'
+        className='bb-ghost disabled:opacity-60'
       >
         Add income
       </button>
@@ -645,7 +727,6 @@ function GroupCard({
   onCommit,
   orderIndex,
   orderCount,
-  orderPending,
   onMove,
 }: {
   group: BudgetMonth['groups'][number];
@@ -662,7 +743,6 @@ function GroupCard({
   onCommit: Commit;
   orderIndex: number;
   orderCount: number;
-  orderPending: boolean;
   onMove: (index: number, direction: -1 | 1) => void;
 }) {
   const headline = figureFor(view, planned, spentTotal);
@@ -684,9 +764,24 @@ function GroupCard({
               color={color}
               colorKey={colorKey}
               onPick={(key) =>
-                onCommit(() => setGroupColor({ id: group.id, color: key }), {
-                  apply: (current) => withGroupColor(current, group.id, key),
-                })
+                onCommit(
+                  async ({ resolveId }) => {
+                    const id = await resolveId(group.id);
+                    if (!id) return { error: null, skipped: true };
+                    return setGroupColor({ id, color: key });
+                  },
+                  {
+                    apply: (current, canonicalId) =>
+                      withGroupColor(current, canonicalId(group.id), key),
+                    undo: (current, canonicalId) =>
+                      revertGroupColor(
+                        current,
+                        canonicalId(group.id),
+                        key,
+                        group.colorKey,
+                      ),
+                  },
+                )
               }
             />
           ) : (
@@ -702,9 +797,24 @@ function GroupCard({
               value={group.name}
               label={`Group name ${group.name}`}
               onSave={(name) =>
-                onCommit(() => renameGroup({ id: group.id, name }), {
-                  apply: (current) => withGroupName(current, group.id, name),
-                })
+                onCommit(
+                  async ({ resolveId }) => {
+                    const id = await resolveId(group.id);
+                    if (!id) return { error: null, skipped: true };
+                    return renameGroup({ id, name });
+                  },
+                  {
+                    apply: (current, canonicalId) =>
+                      withGroupName(current, canonicalId(group.id), name),
+                    undo: (current, canonicalId) =>
+                      revertGroupName(
+                        current,
+                        canonicalId(group.id),
+                        name,
+                        group.name,
+                      ),
+                  },
+                )
               }
               className='min-h-11 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none md:min-h-0'
             />
@@ -723,10 +833,28 @@ function GroupCard({
             <RemoveCategoryButton
               name={group.name}
               onRemove={() =>
-                onCommit(() => removeGroup(group.id), {
-                  success: 'Category removed',
-                  apply: (current) => withoutGroup(current, group.id),
-                })
+                onCommit(
+                  async ({ resolveId }) => {
+                    const id = await resolveId(group.id);
+                    if (!id) return { error: null, skipped: true };
+                    return removeGroup(id);
+                  },
+                  {
+                    success: 'Category removed',
+                    apply: (current, canonicalId) =>
+                      withoutGroup(current, canonicalId(group.id)),
+                    undo: (current, canonicalId) => {
+                      const id = canonicalId(group.id);
+                      if (current.groups.some((entry) => entry.id === id)) {
+                        return current;
+                      }
+                      return {
+                        ...current,
+                        groups: [...current.groups, { ...group, id }],
+                      };
+                    },
+                  },
+                )
               }
             />
           ) : null}
@@ -737,7 +865,6 @@ function GroupCard({
               name={group.name}
               index={orderIndex}
               count={orderCount}
-              pending={orderPending}
               onMove={onMove}
             />
           </div>
@@ -758,10 +885,26 @@ function GroupCard({
             editing={editing}
             onOpen={() => onOpenItem(item.id)}
             onRemove={() =>
-              onCommit(() => removeItem(item.id), {
-                success: 'Item removed',
-                apply: (current) => withoutItem(current, item.id),
-              })
+              onCommit(
+                async ({ resolveId }) => {
+                  const id = await resolveId(item.id);
+                  if (!id) return { error: null, skipped: true };
+                  return removeItem(id);
+                },
+                {
+                  success: 'Item removed',
+                  apply: (current, canonicalId) =>
+                    withoutItem(current, canonicalId(item.id)),
+                  undo: (current, canonicalId) => {
+                    const id = canonicalId(item.id);
+                    const exists = current.groups.some((entry) =>
+                      entry.items.some((row) => row.id === id),
+                    );
+                    if (exists) return current;
+                    return withItem(current, group.id, { ...item, id });
+                  },
+                },
+              )
             }
           />
         ))}
@@ -866,26 +1009,35 @@ function AddItemForm({
 }) {
   const [name, setName] = useState('');
   const [pending, setPending] = useState(false);
+  const gate = useRef({ current: false });
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     const nextName = name.trim();
     if (!nextName) return;
+    if (!claimSubmit(gate.current)) return;
     const tempId = createTempId();
     setPending(true);
     const saved = await onCommit(
-      () => addItem({ categoryId, name: nextName, monthParam }),
+      async ({ resolveId }) => {
+        const groupId = await resolveId(categoryId);
+        if (!groupId) return { error: null, skipped: true };
+        return addItem({ categoryId: groupId, name: nextName, monthParam });
+      },
       {
         success: 'Item added',
         tempId,
-        apply: (current) =>
-          withItem(current, categoryId, {
+        apply: (current, canonicalId) =>
+          withItem(current, canonicalId(categoryId), {
             id: tempId,
             name: nextName,
             planned: 0,
           }),
+        undo: (current, canonicalId) =>
+          withoutItem(current, canonicalId(tempId)),
       },
     );
+    releaseSubmit(gate.current);
     setPending(false);
     if (saved) setName('');
   }
@@ -906,9 +1058,9 @@ function AddItemForm({
       />
       <button
         type='submit'
+        disabled={pending}
         aria-busy={pending}
-        data-pending={pending ? 'true' : undefined}
-        className='bb-ghost data-[pending=true]:opacity-70'
+        className='bb-ghost disabled:opacity-60'
       >
         Add item
       </button>
@@ -925,11 +1077,13 @@ function AddGroupForm({
 }) {
   const [name, setName] = useState('');
   const [pending, setPending] = useState(false);
+  const gate = useRef({ current: false });
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     const nextName = name.trim();
     if (!nextName) return;
+    if (!claimSubmit(gate.current)) return;
     const tempId = createTempId();
     setPending(true);
     const saved = await onCommit(
@@ -938,8 +1092,11 @@ function AddGroupForm({
         success: 'Group added',
         tempId,
         apply: (current) => withGroup(current, nextName, tempId),
+        undo: (current, canonicalId) =>
+          withoutGroup(current, canonicalId(tempId)),
       },
     );
+    releaseSubmit(gate.current);
     setPending(false);
     if (saved) setName('');
   }
@@ -960,9 +1117,9 @@ function AddGroupForm({
       />
       <button
         type='submit'
+        disabled={pending}
         aria-busy={pending}
-        data-pending={pending ? 'true' : undefined}
-        className='bb-ghost data-[pending=true]:opacity-70'
+        className='bb-ghost disabled:opacity-60'
       >
         Add group
       </button>

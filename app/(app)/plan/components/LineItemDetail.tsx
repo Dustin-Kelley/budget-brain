@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/drawer';
 import { parseMoneyInput } from './BudgetFields';
 import { saveItem } from '../actions';
-import { withItemPatch } from '@/lib/budget/draft';
+import { revertItemPatch, withItemPatch } from '@/lib/budget/draft';
 import type { Commit } from './useLiveBudget';
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
 import { SpendBar } from '@/components/bb/SpendBar';
@@ -143,14 +143,25 @@ function LineItemBody({
     }
     setPending(true);
     const saved = await onCommit(
-      () => saveItem({ id: item.id, name: nextName, planned: nextAmount }),
+      async ({ resolveId }) => {
+        const id = await resolveId(item.id);
+        if (!id) return { error: null, skipped: true };
+        return saveItem({ id, name: nextName, planned: nextAmount });
+      },
       {
         success: 'Item updated',
-        apply: (current) =>
-          withItemPatch(current, item.id, {
+        apply: (current, canonicalId) =>
+          withItemPatch(current, canonicalId(item.id), {
             name: nextName,
             planned: nextAmount,
           }),
+        undo: (current, canonicalId) =>
+          revertItemPatch(
+            current,
+            canonicalId(item.id),
+            { name: nextName, planned: nextAmount },
+            { name: item.name, planned: item.planned },
+          ),
       },
     );
     setPending(false);

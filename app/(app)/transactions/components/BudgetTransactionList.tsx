@@ -14,7 +14,9 @@ import { saveTransaction, removeTransaction } from '@/app/(app)/plan/actions';
 import { useLiveBudget } from '@/app/(app)/plan/components/useLiveBudget';
 import {
   isTempId,
+  sameTransactionEdit,
   upsertTransaction,
+  withVisibleTransactions,
   withoutTransaction,
 } from '@/lib/budget/draft';
 import type { BudgetMonth } from '@/lib/budget/types';
@@ -43,7 +45,6 @@ export function BudgetTransactionList({
   monthParam: string;
   track?: string;
   accountId?: string;
-  unassigned: number;
 }) {
   const [editor, setEditor] = useState<TransactionEditor | null>(null);
   const shell: BudgetMonth = {
@@ -61,21 +62,51 @@ export function BudgetTransactionList({
   };
   const { budget, commit } = useLiveBudget(shell);
 
+  const listFilter = {
+    monthParam,
+    accountId,
+    track,
+  };
+
+  function showTransaction(current: BudgetMonth) {
+    return withVisibleTransactions(current, listFilter);
+  }
+
   async function commitTransaction(
     txn: BudgetMonth['transactions'][number],
     mode: 'upsert' | 'delete',
   ) {
+    const prior = budget.transactions.find((row) => row.id === txn.id) ?? null;
     if (mode === 'delete') {
-      return commit(() => removeTransaction(txn.id), {
-        success: 'Transaction removed',
-        apply: (current) => withoutTransaction(current, txn.id),
-      });
+      return commit(
+        async ({ resolveId }) => {
+          const id = await resolveId(txn.id);
+          if (!id) return { error: null, skipped: true };
+          return removeTransaction(id);
+        },
+        {
+          success: 'Transaction removed',
+          apply: (current, canonicalId) =>
+            withoutTransaction(current, canonicalId(txn.id)),
+          undo: (current, canonicalId) => {
+            const id = canonicalId(txn.id);
+            if (current.transactions.some((row) => row.id === id)) return current;
+            if (!prior) return current;
+            return showTransaction(upsertTransaction(current, { ...prior, id }));
+          },
+        },
+      );
     }
     const temp = isTempId(txn.id);
     return commit(
-      () =>
-        saveTransaction({
-          id: temp ? undefined : txn.id,
+      async ({ resolveId }) => {
+        let id: string | null = null;
+        if (!temp) {
+          id = await resolveId(txn.id);
+          if (!id) return { error: null, skipped: true };
+        }
+        return saveTransaction({
+          id: temp ? undefined : id ?? undefined,
           amount: txn.amount,
           description: txn.description,
           date: txn.date ?? '',
@@ -83,11 +114,22 @@ export function BudgetTransactionList({
           accountId: accountsLinked ? txn.accountId : undefined,
           kind: txn.kind,
           monthParam,
-        }),
+        });
+      },
       {
         success: temp ? 'Transaction added' : 'Transaction updated',
         tempId: temp ? txn.id : undefined,
-        apply: (current) => upsertTransaction(current, txn),
+        apply: (current, canonicalId) =>
+          showTransaction(
+            upsertTransaction(current, { ...txn, id: canonicalId(txn.id) }),
+          ),
+        undo: (current, canonicalId) => {
+          const id = canonicalId(txn.id);
+          if (!prior) return withoutTransaction(current, id);
+          const now = current.transactions.find((row) => row.id === id);
+          if (now && !sameTransactionEdit(now, txn)) return current;
+          return showTransaction(upsertTransaction(current, { ...prior, id }));
+        },
       },
     );
   }

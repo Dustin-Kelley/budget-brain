@@ -78,13 +78,11 @@ export function CategoryOrderButtons({
   name,
   index,
   count,
-  pending,
   onMove,
 }: {
   name: string;
   index: number;
   count: number;
-  pending: boolean;
   onMove: (index: number, direction: -1 | 1) => void;
 }) {
   const first = index === 0;
@@ -101,7 +99,7 @@ export function CategoryOrderButtons({
         variant='ghost'
         size='icon'
         aria-label={`Move ${name} up`}
-        disabled={pending || first}
+        disabled={first}
         onClick={() => onMove(index, -1)}
       >
         <ChevronUp aria-hidden />
@@ -111,7 +109,7 @@ export function CategoryOrderButtons({
         variant='ghost'
         size='icon'
         aria-label={`Move ${name} down`}
-        disabled={pending || last}
+        disabled={last}
         onClick={() => onMove(index, 1)}
       >
         <ChevronDown aria-hidden />

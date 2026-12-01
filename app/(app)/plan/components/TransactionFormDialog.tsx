@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { toast } from 'sonner';
 import {
@@ -26,9 +26,11 @@ import type {
   TransactionDraft,
 } from '@/lib/budget/types';
 import {
-  transactionFromDraft,
+  claimSubmit,
   createTempId,
   isTempId,
+  releaseSubmit,
+  transactionFromDraft,
 } from '@/lib/budget/draft';
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
 import { resolveCategoryColor } from '@/lib/category-colors';
@@ -204,6 +206,7 @@ export function TransactionForm({
   surface?: TransactionFormSurface;
 }) {
   const [pending, setPending] = useState(false);
+  const gate = useRef({ current: false });
   const [form, setForm] = useState(initial);
   const editing = Boolean(form.id) && !isTempId(form.id ?? '');
   const monthName = monthParam.replace('-', ' ');
@@ -224,9 +227,11 @@ export function TransactionForm({
       toast.error('Enter an amount greater than zero.');
       return;
     }
+    if (!claimSubmit(gate.current)) return;
     setPending(true);
     const txn = draftTxn();
     const saved = await onCommitTransaction(txn, 'upsert');
+    releaseSubmit(gate.current);
     setPending(false);
     if (!saved) return;
     onClose();
@@ -234,12 +239,14 @@ export function TransactionForm({
 
   async function onDelete() {
     if (!form.id || isTempId(form.id)) return;
+    if (!claimSubmit(gate.current)) return;
     setPending(true);
     const txn = draftTxn();
     const saved = await onCommitTransaction(
       { ...txn, id: form.id },
       'delete',
     );
+    releaseSubmit(gate.current);
     setPending(false);
     if (!saved) return;
     onClose();
@@ -430,9 +437,9 @@ export function TransactionForm({
           {editing ? (
             <button
               type='button'
+              disabled={pending}
               aria-busy={pending}
-              data-pending={pending ? 'true' : undefined}
-              className='inline-flex min-h-11 cursor-pointer items-center text-[14px] text-[var(--bb-mg-text)] data-[pending=true]:opacity-60 md:min-h-0 md:text-[13px]'
+              className='inline-flex min-h-11 cursor-pointer items-center text-[14px] text-[var(--bb-mg-text)] disabled:opacity-60 md:min-h-0 md:text-[13px]'
               onClick={() => {
                 void onDelete();
               }}
@@ -444,9 +451,9 @@ export function TransactionForm({
           )}
           <button
             type='submit'
-            className='bb-solid data-[pending=true]:opacity-70'
+            className='bb-solid disabled:opacity-60'
+            disabled={pending}
             aria-busy={pending}
-            data-pending={pending ? 'true' : undefined}
           >
             Save
           </button>
