@@ -17,8 +17,10 @@ import { cn } from '@/lib/utils';
 import {
   TransactionForm,
   focusAmountField,
+  type LiveTransactionCommit,
   type TransactionEditor,
 } from './TransactionFormDialog';
+import type { TransactionDraft } from '@/lib/budget/types';
 import type {
   BudgetAccount,
   BudgetGroup,
@@ -30,6 +32,7 @@ export function AddTransactionFab({
   onOpenChange,
   onClose,
   onViewDetails,
+  onCommitTransaction,
   groups,
   accounts,
   accountsLinked,
@@ -39,7 +42,8 @@ export function AddTransactionFab({
   editor: TransactionEditor | null;
   onOpenChange: (open: boolean) => void;
   onClose: () => void;
-  onViewDetails?: (lineItemId: string) => void;
+  onViewDetails?: (lineItemId: string, draft: TransactionDraft) => void;
+  onCommitTransaction: LiveTransactionCommit;
   groups: BudgetGroup[];
   accounts: BudgetAccount[];
   accountsLinked: boolean;
@@ -60,6 +64,7 @@ export function AddTransactionFab({
       monthParam={monthParam}
       onClose={onClose}
       onViewDetails={onViewDetails}
+      onCommitTransaction={onCommitTransaction}
       surface={isMobile ? 'drawer' : 'dialog'}
     />
   ) : null;

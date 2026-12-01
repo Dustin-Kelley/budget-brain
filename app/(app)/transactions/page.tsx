@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
-import { unassignedCount } from '@/lib/budget/math';
 import { BudgetTransactionList } from './components/BudgetTransactionList';
 
 type Params = {
@@ -53,7 +52,6 @@ async function BudgetTransactions({
     if (!accountFilter) return true;
     return txn.accountId === accountFilter;
   });
-  const openCount = unassignedCount(scoped);
   const rows = scoped.filter((txn) => {
     if (track === 'open' && txn.lineItemId) return false;
     return true;
@@ -68,7 +66,6 @@ async function BudgetTransactions({
       monthParam={budget.monthParam}
       track={track}
       accountId={accountFilter}
-      unassigned={openCount}
     />
   );
 }

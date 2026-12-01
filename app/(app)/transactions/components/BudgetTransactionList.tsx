@@ -10,6 +10,17 @@ import type {
   BudgetGroup,
   BudgetTransaction,
 } from '@/lib/budget/types';
+import { saveTransaction, removeTransaction } from '@/app/(app)/plan/actions';
+import { useLiveBudget } from '@/app/(app)/plan/components/useLiveBudget';
+import {
+  isTempId,
+  transactionServerId,
+  undoTransactionChange,
+  upsertTransaction,
+  withVisibleTransactions,
+  withoutTransaction,
+} from '@/lib/budget/draft';
+import type { BudgetMonth } from '@/lib/budget/types';
 import { AddTransactionFab } from '@/app/(app)/plan/components/AddTransactionFab';
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
 import {
@@ -27,7 +38,6 @@ export function BudgetTransactionList({
   monthParam,
   track,
   accountId,
-  unassigned,
 }: {
   rows: BudgetTransaction[];
   groups: BudgetGroup[];
@@ -36,10 +46,104 @@ export function BudgetTransactionList({
   monthParam: string;
   track?: string;
   accountId?: string;
-  unassigned: number;
 }) {
   const [editor, setEditor] = useState<TransactionEditor | null>(null);
+  const shell: BudgetMonth = {
+    monthParam,
+    monthLabel: '',
+    previousMonthParam: '',
+    previousMonthLabel: '',
+    canCopyPrevious: false,
+    income: [],
+    groups,
+    transactions: rows,
+    accounts,
+    accountsLinked,
+    loadError: null,
+  };
+  const { budget, commit, canonicalId } = useLiveBudget(shell);
+
+  const listFilter = {
+    accountId,
+    track,
+  };
+
+  function showTransaction(current: BudgetMonth) {
+    return withVisibleTransactions(current, listFilter);
+  }
+
+  async function commitTransaction(
+    txn: BudgetMonth['transactions'][number],
+    mode: 'create' | 'upsert' | 'delete',
+  ) {
+    const prior =
+      budget.transactions.find(
+        (row) => row.id === txn.id || row.id === canonicalId(txn.id),
+      ) ?? null;
+    const creating = mode === 'create';
+    if (mode === 'delete') {
+      return commit(
+        async ({ resolveId }) => {
+          const resolved = isTempId(txn.id) ? await resolveId(txn.id) : txn.id;
+          const serverId = transactionServerId('delete', txn.id, resolved);
+          if (!serverId) return { error: null, skipped: true };
+          return removeTransaction(serverId);
+        },
+        {
+          success: 'Transaction removed',
+          apply: (current, idOf) =>
+            withoutTransaction(current, idOf(txn.id)),
+          undo: (current, idOf) =>
+            showTransaction(
+              undoTransactionChange(current, txn, prior, idOf(txn.id), false),
+            ),
+        },
+      );
+    }
+    return commit(
+      async ({ resolveId }) => {
+        const resolved = !creating && isTempId(txn.id)
+          ? await resolveId(txn.id)
+          : txn.id;
+        const serverId = transactionServerId(
+          creating ? 'create' : 'upsert',
+          txn.id,
+          resolved,
+        );
+        if (serverId === null) return { error: null, skipped: true };
+        let lineItemId = txn.lineItemId;
+        if (lineItemId && isTempId(lineItemId)) {
+          lineItemId = await resolveId(lineItemId);
+          if (!lineItemId) return { error: null, skipped: true };
+        }
+        return saveTransaction({
+          id: serverId,
+          amount: txn.amount,
+          description: txn.description,
+          date: txn.date ?? '',
+          lineItemId,
+          accountId: accountsLinked ? txn.accountId : undefined,
+          kind: txn.kind,
+          monthParam,
+        });
+      },
+      {
+        success: creating ? 'Transaction added' : 'Transaction updated',
+        tempId: creating ? txn.id : undefined,
+        apply: (current, idOf) =>
+          showTransaction(
+            upsertTransaction(current, { ...txn, id: idOf(txn.id) }),
+          ),
+        undo: (current, idOf) =>
+          showTransaction(
+            undoTransactionChange(current, txn, prior, idOf(txn.id), creating),
+          ),
+      },
+    );
+  }
+
   const openOnly = track === 'open';
+  const openCount = budget.transactions.filter((txn) => !txn.lineItemId).length;
   const account = accounts.find((row) => row.id === accountId);
 
   const allHref = withMonth(keepAccount('/transactions', accountId), monthParam);
@@ -49,7 +153,7 @@ export function BudgetTransactionList({
   );
   const clearAccountHref = withMonth('/transactions', monthParam);
 
-  const grouped = groupByDate(rows);
+  const grouped = groupByDate(budget.transactions);
   const adding = editor !== null && !editor.draft.id;
 
   function onAddOpenChange(next: boolean) {
@@ -75,7 +179,7 @@ export function BudgetTransactionList({
           {account
             ? ` Showing ${account.name}.`
             : ''}
-          {unassigned > 0 ? ` ${unassigned} still unassigned.` : ''}
+          {openCount > 0 ? ` ${openCount} still unassigned.` : ''}
         </p>
       </div>
 
@@ -101,13 +205,13 @@ export function BudgetTransactionList({
             className='bb-chip'
             data-on={openOnly}
           >
-            Unassigned{unassigned > 0 ? ` · ${unassigned}` : ''}
+            Unassigned{openCount > 0 ? ` · ${openCount}` : ''}
           </Link>
         </div>
       </div>
 
       <div className='bb-card px-4 pt-2 pb-4 sm:px-6'>
-        {rows.length === 0 ? (
+        {budget.transactions.length === 0 ? (
           <p className='py-10 text-center text-[13.5px] text-[var(--bb-sub)]'>
             {openOnly
               ? 'No unassigned transactions this month.'
@@ -167,6 +271,7 @@ export function BudgetTransactionList({
         accounts={accounts}
         accountsLinked={accountsLinked}
         monthParam={monthParam}
+        onCommitTransaction={commitTransaction}
       />
 
       <TransactionFormDialog
@@ -176,6 +281,7 @@ export function BudgetTransactionList({
         accountsLinked={accountsLinked}
         monthParam={monthParam}
         onClose={() => setEditor(null)}
+        onCommitTransaction={commitTransaction}
       />
     </>
   );

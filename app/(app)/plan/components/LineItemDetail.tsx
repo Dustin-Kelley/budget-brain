@@ -26,13 +26,10 @@ import {
 } from '@/components/ui/drawer';
 import { parseMoneyInput } from './BudgetFields';
 import { saveItem } from '../actions';
+import { revertItemPatch, withItemPatch } from '@/lib/budget/draft';
+import type { Commit } from './useLiveBudget';
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
 import { SpendBar } from '@/components/bb/SpendBar';
-
-type Commit = (
-  action: () => Promise<{ error: string | null }>,
-  success?: string,
-) => Promise<boolean>;
 
 export function LineItemDetail({
   item,
@@ -146,8 +143,26 @@ function LineItemBody({
     }
     setPending(true);
     const saved = await onCommit(
-      () => saveItem({ id: item.id, name: nextName, planned: nextAmount }),
-      'Item updated',
+      async ({ resolveId }) => {
+        const id = await resolveId(item.id);
+        if (!id) return { error: null, skipped: true };
+        return saveItem({ id, name: nextName, planned: nextAmount });
+      },
+      {
+        success: 'Item updated',
+        apply: (current, canonicalId) =>
+          withItemPatch(current, canonicalId(item.id), {
+            name: nextName,
+            planned: nextAmount,
+          }),
+        undo: (current, canonicalId) =>
+          revertItemPatch(
+            current,
+            canonicalId(item.id),
+            { name: nextName, planned: nextAmount },
+            { name: item.name, planned: item.planned },
+          ),
+      },
     );
     setPending(false);
     if (saved) onClose();
@@ -227,10 +242,11 @@ function LineItemBody({
         <div className='mt-1 flex justify-end'>
           <button
             type='submit'
-            className='bb-solid'
-            disabled={pending}
+            className='bb-solid data-[pending=true]:opacity-70'
+            aria-busy={pending}
+            data-pending={pending ? 'true' : undefined}
           >
-            {pending ? 'Saving…' : 'Save'}
+            Save
           </button>
         </div>
       </form>

@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
-import { useRouter } from 'next/navigation';
-import { setNavMode } from '@/components/shell/navModeAction';
+import { useNavMode, writeNavModeCookie } from '@/components/shell/AppFrame';
 import type { NavMode } from '@/components/shell/nav';
 
 export function AppearanceSettings({ navMode }: { navMode: NavMode }) {
@@ -79,16 +78,12 @@ function ThemePicker() {
 }
 
 function NavPicker({ current }: { current: NavMode }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [optimistic, setOptimistic] = useState(current);
+  const { mode, setMode } = useNavMode();
+  const selected = mode || current;
 
-  const choose = (mode: NavMode) => {
-    setOptimistic(mode);
-    startTransition(async () => {
-      await setNavMode(mode);
-      router.refresh();
-    });
+  const choose = (next: NavMode) => {
+    setMode(next);
+    writeNavModeCookie(next);
   };
 
   return (
@@ -96,8 +91,7 @@ function NavPicker({ current }: { current: NavMode }) {
       <div className='bb-kicker mb-3'>Navigation</div>
       <div className='grid max-w-[560px] gap-3.5 sm:grid-cols-2'>
         <Option
-          selected={optimistic === 'sidebar'}
-          disabled={pending}
+          selected={selected === 'sidebar'}
           onSelect={() => choose('sidebar')}
           title='Sidebar'
           blurb='Every section visible on the left'
@@ -117,8 +111,7 @@ function NavPicker({ current }: { current: NavMode }) {
           }
         />
         <Option
-          selected={optimistic === 'top'}
-          disabled={pending}
+          selected={selected === 'top'}
           onSelect={() => choose('top')}
           title='Top bar'
           blurb='Home, Budget, Transactions, and Accounts'
