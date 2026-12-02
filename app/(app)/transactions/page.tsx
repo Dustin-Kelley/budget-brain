@@ -22,9 +22,9 @@ export default async function TransactionsPage({
   if (!currentUser) redirect('/welcome');
 
   return (
-    <div className='flex flex-col gap-[18px] pb-[calc(5rem+env(safe-area-inset-bottom,0px))]'>
+    <div className='flex flex-col gap-[18px] md:pb-[calc(5rem+env(safe-area-inset-bottom,0px))]'>
       <Suspense
-        key={`${params.month ?? ''}:${params.track ?? ''}:${params.account ?? ''}`}
+        key={`${params.month ?? ''}:${params.account ?? ''}`}
         fallback={<TransactionsSkeleton />}
       >
         <BudgetTransactions
@@ -52,14 +52,10 @@ async function BudgetTransactions({
     if (!accountFilter) return true;
     return txn.accountId === accountFilter;
   });
-  const rows = scoped.filter((txn) => {
-    if (track === 'open' && txn.lineItemId) return false;
-    return true;
-  });
 
   return (
     <BudgetTransactionList
-      rows={rows}
+      rows={scoped}
       groups={budget.groups}
       accounts={budget.accounts}
       accountsLinked={budget.accountsLinked}

@@ -34,6 +34,11 @@ import {
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
 import { resolveCategoryColor } from '@/lib/category-colors';
 import { MoneyInput } from '@/components/ui/money-input';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Combobox, type ComboboxGroup } from '@/components/ui/combobox';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+const KINDS: BudgetKind[] = ['expense', 'income'];
 
 export type TransactionEditor = {
   token: number;
@@ -277,6 +282,33 @@ export function TransactionForm({
     if (selectedItem) selectedItemName = selectedItem.name;
   }
 
+  const itemGroups: ComboboxGroup[] = [
+    { options: [{ value: '', label: 'Unassigned' }] },
+    ...groups.map((group, index) => ({
+      label: group.name,
+      color: resolveCategoryColor(group.colorKey, index),
+      options: group.items.map((item) => ({
+        value: item.id,
+        label: item.name,
+      })),
+    })),
+  ];
+
+  const accountOptions = accounts.map((account) => {
+    let label = account.name;
+    if (account.institution) label = `${account.name} · ${account.institution}`;
+    return { value: account.id, label };
+  });
+  if (
+    form.accountId &&
+    !accounts.some((account) => account.id === form.accountId)
+  ) {
+    accountOptions.push({ value: form.accountId, label: 'Saved account' });
+  }
+  const accountGroups: ComboboxGroup[] = [
+    { options: [{ value: '', label: 'No account' }, ...accountOptions] },
+  ];
+
   let description = `Record spending or income for ${monthName}. Expenses count against the budget item you assign.`;
   if (!editing && selectedItemName && selectedGroupName) {
     description = `For ${selectedItemName} in ${selectedGroupName}. Enter the amount, merchant, and date.`;
@@ -297,14 +329,9 @@ export function TransactionForm({
       >
         <label className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
           Date
-          <input
-            required
-            type='date'
+          <DatePicker
             value={form.date}
-            onChange={(event) =>
-              setForm({ ...form, date: event.target.value })
-            }
-            className='bb-field'
+            onChange={(date) => setForm({ ...form, date })}
           />
         </label>
         <label className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
@@ -332,24 +359,28 @@ export function TransactionForm({
         </label>
         <div className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
           Type
-          <div
-            className='bb-segments'
-            role='group'
-            aria-label='Transaction type'
+          <Tabs
+            value={form.kind}
+            onValueChange={(value) => {
+              const kind = KINDS.find((option) => option === value);
+              if (kind) setForm({ ...form, kind });
+            }}
           >
-            {(['expense', 'income'] as BudgetKind[]).map((kind) => (
-              <button
-                key={kind}
-                type='button'
-                className='bb-chip capitalize'
-                data-on={form.kind === kind}
-                aria-pressed={form.kind === kind}
-                onClick={() => setForm({ ...form, kind })}
-              >
-                {kind}
-              </button>
-            ))}
-          </div>
+            <TabsList
+              aria-label='Transaction type'
+              className='w-full'
+            >
+              {KINDS.map((kind) => (
+                <TabsTrigger
+                  key={kind}
+                  value={kind}
+                  className='capitalize'
+                >
+                  {kind}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
         <div className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
           <span className='flex items-center justify-between gap-2'>
@@ -377,58 +408,27 @@ export function TransactionForm({
               </button>
             ) : null}
           </span>
-          <select
+          <Combobox
             aria-label='Budget item'
             value={form.lineItemId}
-            onChange={(event) =>
-              setForm({ ...form, lineItemId: event.target.value })
-            }
-            className='bb-field'
-          >
-            <option value=''>Unassigned</option>
-            {groups.map((group) => (
-              <optgroup
-                key={group.id}
-                label={group.name}
-              >
-                {group.items.map((item) => (
-                  <option
-                    key={item.id}
-                    value={item.id}
-                  >
-                    {item.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+            onChange={(lineItemId) => setForm({ ...form, lineItemId })}
+            groups={itemGroups}
+            searchPlaceholder='Search budget items…'
+            emptyText='No matching items.'
+          />
         </div>
         {accountsLinked ? (
           <label className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
             Account
-            <select
+            <Combobox
+              aria-label='Account'
               value={form.accountId}
-              onChange={(event) =>
-                setForm({ ...form, accountId: event.target.value })
-              }
-              className='bb-field'
-            >
-              <option value=''>No account</option>
-              {accounts.map((account) => (
-                <option
-                  key={account.id}
-                  value={account.id}
-                >
-                  {account.institution
-                    ? `${account.name} · ${account.institution}`
-                    : account.name}
-                </option>
-              ))}
-              {form.accountId &&
-              !accounts.some((account) => account.id === form.accountId) ? (
-                <option value={form.accountId}>Saved account</option>
-              ) : null}
-            </select>
+              onChange={(accountId) => setForm({ ...form, accountId })}
+              groups={accountGroups}
+              searchable={accountOptions.length > 6}
+              searchPlaceholder='Search accounts…'
+              emptyText='No matching accounts.'
+            />
             {accounts.length === 0 ? (
               <span className='text-[12px] text-[var(--bb-dim)]'>
                 Add an account if you want this tied to a balance.

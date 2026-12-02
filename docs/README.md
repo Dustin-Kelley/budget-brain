@@ -4,6 +4,7 @@
 
 - [Overhaul plan](./OVERHAUL_PLAN.md) — product north star, workstreams, success criteria
 - [Research: Crew, Buddy, Wealthfront](./research/crew-buddy-wealthfront.md)
+- [Research: Liquid Glass tab bar](./research/liquid-glass.md)
 - [Production ledger migration](./PRODUCTION_LEDGER_MIGRATION.md) — run on hosted Supabase before/at merge to `main`
 
 ### Architecture Decision Records

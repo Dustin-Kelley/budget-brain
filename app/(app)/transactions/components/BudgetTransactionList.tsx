@@ -23,6 +23,7 @@ import {
 import type { BudgetMonth } from '@/lib/budget/types';
 import { AddTransactionFab } from '@/app/(app)/plan/components/AddTransactionFab';
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   TransactionFormDialog,
   draftForEdit,
@@ -48,6 +49,7 @@ export function BudgetTransactionList({
   accountId?: string;
 }) {
   const [editor, setEditor] = useState<TransactionEditor | null>(null);
+  const [openOnly, setOpenOnly] = useState(track === 'open');
   const shell: BudgetMonth = {
     monthParam,
     monthLabel: '',
@@ -63,10 +65,9 @@ export function BudgetTransactionList({
   };
   const { budget, commit, canonicalId } = useLiveBudget(shell);
 
-  const listFilter = {
-    accountId,
-    track,
-  };
+  // Only the account scopes what gets stored. The Unassigned tab is a view
+  // over the same rows, so switching tabs never drops a transaction.
+  const listFilter = { accountId };
 
   function showTransaction(current: BudgetMonth) {
     return withVisibleTransactions(current, listFilter);
@@ -142,7 +143,6 @@ export function BudgetTransactionList({
     );
   }
 
-  const openOnly = track === 'open';
   const openCount = budget.transactions.filter((txn) => !txn.lineItemId).length;
   const account = accounts.find((row) => row.id === accountId);
 
@@ -153,7 +153,10 @@ export function BudgetTransactionList({
   );
   const clearAccountHref = withMonth('/transactions', monthParam);
 
-  const grouped = groupByDate(budget.transactions);
+  const visible = openOnly
+    ? budget.transactions.filter((txn) => !txn.lineItemId)
+    : budget.transactions;
+  const grouped = groupByDate(visible);
   const adding = editor !== null && !editor.draft.id;
 
   function onAddOpenChange(next: boolean) {
@@ -192,26 +195,30 @@ export function BudgetTransactionList({
             All accounts
           </Link>
         ) : null}
-        <div className='bb-segments'>
-          <Link
-            href={allHref}
-            className='bb-chip'
-            data-on={!openOnly}
-          >
-            All
-          </Link>
-          <Link
-            href={openHref}
-            className='bb-chip'
-            data-on={openOnly}
-          >
-            Unassigned{openCount > 0 ? ` · ${openCount}` : ''}
-          </Link>
-        </div>
+        <Tabs
+          value={openOnly ? 'open' : 'all'}
+          onValueChange={(value) => {
+            const next = value === 'open';
+            setOpenOnly(next);
+            // Update the address without a server round trip, so the list stays put.
+            window.history.replaceState(
+              window.history.state,
+              '',
+              next ? openHref : allHref,
+            );
+          }}
+        >
+          <TabsList aria-label='Transaction filter'>
+            <TabsTrigger value='all'>All</TabsTrigger>
+            <TabsTrigger value='open'>
+              Unassigned{openCount > 0 ? ` · ${openCount}` : ''}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
 
       <div className='bb-card px-4 pt-2 pb-4 sm:px-6'>
-        {budget.transactions.length === 0 ? (
+        {visible.length === 0 ? (
           <p className='py-10 text-center text-[13.5px] text-[var(--bb-sub)]'>
             {openOnly
               ? 'No unassigned transactions this month.'
