@@ -209,7 +209,7 @@ export function withItem(
 export function withItemPatch(
   budget: BudgetMonth,
   id: string,
-  patch: { name?: string; planned?: number },
+  patch: { name?: string; planned?: number; debtId?: string | null },
 ) {
   return {
     ...budget,
@@ -375,10 +375,11 @@ export function revertIncomePatch(
 export function revertItemPatch(
   current: BudgetMonth,
   id: string,
-  written: { name?: string; planned?: number },
-  prior: { name?: string; planned?: number },
+  written: { name?: string; planned?: number; debtId?: string | null },
+  prior: { name?: string; planned?: number; debtId?: string | null },
 ) {
-  let row: { name: string; planned: number } | null = null;
+  let row: { name: string; planned: number; debtId: string | null } | null =
+    null;
   for (const group of current.groups) {
     const item = group.items.find((entry) => entry.id === id);
     if (item) {
@@ -387,14 +388,24 @@ export function revertItemPatch(
     }
   }
   if (!row) return current;
-  const patch: { name?: string; planned?: number } = {};
+  const patch: { name?: string; planned?: number; debtId?: string | null } =
+    {};
   if (written.name !== undefined && row.name === written.name) {
     patch.name = prior.name;
   }
   if (written.planned !== undefined && row.planned === written.planned) {
     patch.planned = prior.planned;
   }
-  if (patch.name === undefined && patch.planned === undefined) return current;
+  if (written.debtId !== undefined && row.debtId === written.debtId) {
+    patch.debtId = prior.debtId;
+  }
+  if (
+    patch.name === undefined &&
+    patch.planned === undefined &&
+    patch.debtId === undefined
+  ) {
+    return current;
+  }
   return withItemPatch(current, id, patch);
 }
 

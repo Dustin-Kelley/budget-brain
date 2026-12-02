@@ -49,3 +49,31 @@ export function isMissingCategorySortOrder(error: {
   if (message.includes('could not find the function')) return true;
   return false;
 }
+
+/** True when the debts table is not on this database yet. */
+export function isMissingDebtsTable(error: {
+  code?: string;
+  message?: string;
+} | null) {
+  if (!error) return false;
+  const message = (error.message ?? '').toLowerCase();
+  if (!message.includes('debts')) return false;
+  if (error.code === 'PGRST205' || error.code === '42P01') return true;
+  if (message.includes('does not exist')) return true;
+  if (message.includes('schema cache')) return true;
+  return false;
+}
+
+/** True when line_items.debt_id is not on this database yet. */
+export function isMissingDebtLink(error: {
+  code?: string;
+  message?: string;
+} | null) {
+  if (!error) return false;
+  const message = (error.message ?? '').toLowerCase();
+  if (!message.includes('debt_id')) return false;
+  if (error.code === '42703' || error.code === 'PGRST204') return true;
+  if (message.includes('does not exist')) return true;
+  if (message.includes('schema cache')) return true;
+  return false;
+}

@@ -10,6 +10,7 @@ import {
   isMissingAccountColumn,
   isMissingCategoryColor,
   isMissingCategorySortOrder,
+  isMissingDebtLink,
 } from '@/lib/budget/schema';
 import { insertCategory } from '@/lib/budget/writeCategory';
 import { isCategoryColorKey, nextCategoryColorKey } from '@/lib/category-colors';
@@ -23,6 +24,7 @@ function revalidateBudget() {
   revalidatePath('/plan');
   revalidatePath('/transactions');
   revalidatePath('/accounts');
+  revalidatePath('/debts');
 }
 
 async function context() {
@@ -313,12 +315,17 @@ export async function saveItem(input: {
   id: string;
   name?: string;
   planned?: number;
+  debtId?: string | null;
 }) {
   const { supabase, householdId } = await context();
   const owned = await lineItemOwned(supabase, input.id, householdId);
   if (!owned) return { error: 'That item is not in this household.' };
 
-  const patch: { name?: string; planned_amount?: number } = {};
+  const patch: {
+    name?: string;
+    planned_amount?: number;
+    debt_id?: string | null;
+  } = {};
   if (input.name !== undefined) {
     const name = cleanName(input.name);
     if (!name) return { error: 'Name the item.' };
@@ -329,6 +336,20 @@ export async function saveItem(input: {
     if (planned < 0) return { error: 'Planned amount cannot be negative.' };
     patch.planned_amount = planned;
   }
+  if (input.debtId !== undefined) {
+    if (input.debtId === null) {
+      patch.debt_id = null;
+    } else {
+      const { data: debt } = await supabase
+        .from('debts')
+        .select('id')
+        .eq('id', input.debtId)
+        .eq('household_id', householdId)
+        .maybeSingle();
+      if (!debt) return { error: 'That debt is not in this household.' };
+      patch.debt_id = input.debtId;
+    }
+  }
   if (Object.keys(patch).length === 0) return { error: null };
 
   const { error } = await supabase
@@ -336,7 +357,11 @@ export async function saveItem(input: {
     .update(patch)
     .eq('id', input.id);
 
+  if (error && isMissingDebtLink(error)) {
+    return { error: 'Linking a debt waits for the database update.' };
+  }
   if (error) return { error: 'Could not update that item.' };
+  revalidatePath('/debts');
   return { error: null };
 }
 

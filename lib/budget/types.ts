@@ -12,6 +12,8 @@ export type BudgetItem = {
   id: string;
   name: string;
   planned: number;
+  /** Debt this item pays, or null when it is not linked. */
+  debtId: string | null;
 };
 
 export type BudgetGroup = {

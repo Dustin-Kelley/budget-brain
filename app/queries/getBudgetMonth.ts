@@ -11,6 +11,7 @@ import {
   isMissingAccountColumn,
   isMissingCategoryColor,
   isMissingCategorySortOrder,
+  isMissingDebtLink,
 } from '@/lib/budget/schema';
 import {
   monthLabel,
@@ -166,6 +167,7 @@ async function loadBudgetMonth(
         id: item.id,
         name: item.name?.trim() || 'Item',
         planned: money(item.planned_amount),
+        debtId: debtIdOf(item),
       })),
     };
   });
@@ -274,22 +276,35 @@ type CategoryRow = {
         name: string | null;
         planned_amount: number | null;
         created_at: string;
+        debt_id?: string | null;
       }[]
     | null;
 };
+
+function debtIdOf(item: { debt_id?: string | null }) {
+  if (!item.debt_id) return null;
+  return item.debt_id;
+}
+
+function lineItemColumns(withDebt: boolean) {
+  if (withDebt) return 'id, name, planned_amount, created_at, debt_id';
+  return 'id, name, planned_amount, created_at';
+}
 
 async function loadMonthCategories(
   supabase: Awaited<ReturnType<typeof createClient>>,
   householdId: string,
   monthNumber: number,
   yearNumber: number,
+  withDebt = true,
 ): Promise<{ data: CategoryRow[] | null; error: { message: string } | null }> {
+  const items = lineItemColumns(withDebt);
   const withColor = (useSort: boolean) =>
     orderCategories(
       supabase
         .from('categories')
         .select(
-          'id, name, color, created_at, line_items(id, name, planned_amount, created_at)',
+          `id, name, color, created_at, line_items(${items})`,
         )
         .eq('household_id', householdId)
         .eq('month', monthNumber)
@@ -298,8 +313,26 @@ async function loadMonthCategories(
     );
 
   let result = await withColor(true);
+  if (result.error && withDebt && isMissingDebtLink(result.error)) {
+    return loadMonthCategories(
+      supabase,
+      householdId,
+      monthNumber,
+      yearNumber,
+      false,
+    );
+  }
   if (result.error && isMissingCategorySortOrder(result.error)) {
     result = await withColor(false);
+  }
+  if (result.error && withDebt && isMissingDebtLink(result.error)) {
+    return loadMonthCategories(
+      supabase,
+      householdId,
+      monthNumber,
+      yearNumber,
+      false,
+    );
   }
   if (!result.error || !isMissingCategoryColor(result.error)) {
     return { data: result.data, error: result.error };
@@ -310,7 +343,7 @@ async function loadMonthCategories(
       supabase
         .from('categories')
         .select(
-          'id, name, created_at, line_items(id, name, planned_amount, created_at)',
+          `id, name, created_at, line_items(${items})`,
         )
         .eq('household_id', householdId)
         .eq('month', monthNumber)
@@ -319,8 +352,26 @@ async function loadMonthCategories(
     );
 
   let fallback = await plain(true);
+  if (fallback.error && withDebt && isMissingDebtLink(fallback.error)) {
+    return loadMonthCategories(
+      supabase,
+      householdId,
+      monthNumber,
+      yearNumber,
+      false,
+    );
+  }
   if (fallback.error && isMissingCategorySortOrder(fallback.error)) {
     fallback = await plain(false);
+  }
+  if (fallback.error && withDebt && isMissingDebtLink(fallback.error)) {
+    return loadMonthCategories(
+      supabase,
+      householdId,
+      monthNumber,
+      yearNumber,
+      false,
+    );
   }
   const data = (fallback.data ?? []).map((row) => ({
     ...row,
