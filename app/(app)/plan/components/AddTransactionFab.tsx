@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Icon } from '@/components/shell/Icon';
 import {
   Dialog,
@@ -108,20 +108,34 @@ export function AddTransactionFab({
 
 function FabButton({
   className,
+  onClick,
   ...props
 }: React.ComponentProps<'button'>) {
+  const [spinning, setSpinning] = useState(false);
+
   return (
     <button
       {...props}
       type='button'
       aria-label='Add transaction'
       className={cn('bb-fab', className)}
+      onClick={(event) => {
+        onClick?.(event);
+        setSpinning(true);
+      }}
     >
-      <Icon
-        name='plus'
-        size={22}
-        aria-hidden
-      />
+      <span
+        className='bb-fab-icon'
+        data-spinning={spinning}
+        onAnimationEnd={() => setSpinning(false)}
+      >
+        <Icon
+          name='plus'
+          weight='bold'
+          size={22}
+          aria-hidden
+        />
+      </span>
     </button>
   );
 }

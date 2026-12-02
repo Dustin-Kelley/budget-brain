@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
-import { Skeleton } from '@/components/ui/skeleton';
+import { HomeSkeleton } from '@/components/skeletons/HomeSkeleton';
 import { HomeView } from '@/components/home/HomeView';
 
 export default async function HomePage({
@@ -29,12 +29,4 @@ async function HomeBody({ month }: { month: string | undefined }) {
   const budget = await getBudgetMonth(month, 'summary');
 
   return <HomeView budget={budget} />;
-}
-
-function HomeSkeleton() {
-  return (
-    <div className='flex flex-col gap-[18px]'>
-      <Skeleton className='h-[280px] rounded-2xl' />
-    </div>
-  );
 }

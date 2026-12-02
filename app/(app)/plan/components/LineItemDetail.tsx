@@ -30,6 +30,7 @@ import { revertItemPatch, withItemPatch } from '@/lib/budget/draft';
 import type { Commit } from './useLiveBudget';
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
 import { SpendBar } from '@/components/bb/SpendBar';
+import { MoneyInput } from '@/components/ui/money-input';
 
 export function LineItemDetail({
   item,
@@ -193,13 +194,11 @@ function LineItemBody({
         </label>
         <label className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
           Planned amount
-          <input
+          <MoneyInput
             required
-            inputMode='decimal'
             value={amount}
             aria-label='Planned amount'
             onChange={(event) => setAmount(event.target.value)}
-            className='bb-field'
           />
         </label>
         <div className='flex items-center justify-between gap-3 py-1 text-[14px]'>

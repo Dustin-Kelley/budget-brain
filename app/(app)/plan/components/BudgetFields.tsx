@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { money } from '@/lib/budget/math';
+import { MoneyInput } from '@/components/ui/money-input';
 
 export function parseMoneyInput(text: string) {
   const cleaned = text.replace(/[$,\s]/g, '');
@@ -44,9 +45,8 @@ export function MoneyField({
   }
 
   return (
-    <input
+    <MoneyInput
       aria-label={label}
-      inputMode='decimal'
       value={text}
       aria-busy={saving}
       data-pending={saving ? 'true' : undefined}
@@ -57,7 +57,8 @@ export function MoneyField({
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.currentTarget.blur();
       }}
-      className='h-11 w-[6.5rem] shrink-0 rounded-full border border-transparent bg-[var(--bb-surface-2)] px-3 text-right text-base font-semibold text-[var(--bb-text)] outline-none focus:border-[var(--bb-text)] data-[pending=true]:opacity-70 md:h-8 md:w-[108px] md:text-sm'
+      wrapperClassName='w-[7rem] shrink-0 md:w-[116px]'
+      className='h-11 min-h-0 pl-6 text-right font-semibold data-[pending=true]:opacity-70 md:h-8'
     />
   );
 }
