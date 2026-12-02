@@ -10,6 +10,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      position="top-center"
+      style={{ "--border-radius": "2rem" } as React.CSSProperties}
       toastOptions={{
 				classNames: {
 					actionButton:

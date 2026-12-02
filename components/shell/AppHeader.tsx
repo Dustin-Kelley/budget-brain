@@ -35,7 +35,7 @@ export function AppHeader({
             className='flex min-w-0 items-center gap-2.5 text-[var(--bb-text)] hover:text-[var(--bb-text)]'
           >
             <Logo
-              size={25}
+              size={32}
               className='flex-none text-[var(--bb-text)]'
             />
             <span className='hidden truncate text-[15.5px] font-semibold tracking-[-0.01em] sm:inline'>

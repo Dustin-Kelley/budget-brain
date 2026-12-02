@@ -270,7 +270,7 @@
   .bb-card {
     background: var(--bb-surface);
     border: 1px solid var(--bb-line);
-    border-radius: 16px;
+    border-radius: 24px;
     box-shadow: var(--bb-shadow);
   }
   .bb-card-accent {
@@ -354,6 +354,7 @@
 
   .bb-segments {
     display: inline-flex;
+    align-self: flex-start;
     align-items: center;
     gap: 2px;
     padding: 3px;
@@ -390,10 +391,10 @@
     align-items: center;
     justify-content: center;
     gap: 9px;
-    padding: 9px 16px;
+    padding: 9px 18px;
     background: var(--bb-accent);
     border: none;
-    border-radius: 12px;
+    border-radius: 999px;
     font-size: 14px;
     font-family: inherit;
     color: var(--bb-accent-contrast);
@@ -409,10 +410,10 @@
     align-items: center;
     justify-content: center;
     gap: 9px;
-    padding: 9px 14px;
+    padding: 9px 16px;
     background: transparent;
     border: 1px solid var(--bb-line);
-    border-radius: 12px;
+    border-radius: 999px;
     font-size: 14px;
     font-family: inherit;
     color: var(--bb-text);
@@ -560,9 +561,9 @@
   .bb-field {
     width: 100%;
     min-height: 44px;
-    border-radius: 12px;
-    border: 1px solid var(--bb-line);
-    background: var(--bb-surface);
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: var(--bb-surface-2);
     padding: 10px 12px;
     color: var(--bb-text);
     font-size: 16px;

@@ -1,10 +1,7 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
-import { withMonth } from '@/lib/budget/month';
-import { Icon } from '@/components/shell/Icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BudgetScreen } from './components/BudgetScreen';
 
@@ -43,16 +40,6 @@ async function BudgetBody({ month }: { month: string | undefined }) {
             you spend.
           </p>
         </div>
-        <Link
-          href={withMonth('/transactions', budget.monthParam)}
-          className='bb-ghost'
-        >
-          <Icon
-            name='arrows-left-right'
-            size={15}
-          />
-          Transactions
-        </Link>
       </div>
       <BudgetScreen budget={budget} />
     </>

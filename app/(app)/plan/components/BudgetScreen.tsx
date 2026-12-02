@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Icon } from '@/components/shell/Icon';
 import { formatCurrency } from '@/lib/ledger/constants';
 import {
   budgetTotals,
@@ -285,17 +286,6 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
 
   return (
     <div className='flex flex-col gap-4 pb-[calc(5rem+env(safe-area-inset-bottom,0px))]'>
-      <div className='flex justify-end'>
-        <button
-          type='button'
-          className={editClass}
-          aria-pressed={editing}
-          onClick={() => setEditing((current) => !current)}
-        >
-          {editing ? 'Done' : 'Edit'}
-        </button>
-      </div>
-
       {budget.loadError ? (
         <p className='rounded-[14px] border border-[var(--bb-mg)] bg-[var(--bb-mg-tint)] px-4 py-3 text-[13.5px] text-[var(--bb-mg-text)]'>
           {budget.loadError}
@@ -310,24 +300,38 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
         zero={zero}
       />
 
-      <div
-        className='bb-segments'
-        role='radiogroup'
-        aria-label='Budget view'
-      >
-        {VIEWS.map((option) => (
-          <button
-            key={option.id}
-            type='button'
-            role='radio'
-            aria-checked={view === option.id}
-            className='bb-chip'
-            data-on={view === option.id}
-            onClick={() => setView(option.id)}
-          >
-            {option.label}
-          </button>
-        ))}
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <div
+          className='bb-segments'
+          role='radiogroup'
+          aria-label='Budget view'
+        >
+          {VIEWS.map((option) => (
+            <button
+              key={option.id}
+              type='button'
+              role='radio'
+              aria-checked={view === option.id}
+              className='bb-chip'
+              data-on={view === option.id}
+              onClick={() => setView(option.id)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type='button'
+          className={`${editClass} ml-auto`}
+          aria-pressed={editing}
+          onClick={() => setEditing((current) => !current)}
+        >
+          <Icon
+            name='pencil-simple'
+            size={15}
+          />
+          {editing ? 'Done' : 'Edit'}
+        </button>
       </div>
 
       <IncomeSection
@@ -1271,9 +1275,9 @@ function RemoveCategoryButton({
     <>
       <Button
         type='button'
-        variant='ghost'
+        variant='destructive'
         size='icon'
-        className='size-11 min-h-11 min-w-11 text-[var(--bb-dim)] hover:text-foreground md:hidden'
+        className='size-11 min-h-11 min-w-11 md:hidden'
         aria-label='Remove category'
         onClick={() => setOpen(true)}
       >
@@ -1281,9 +1285,9 @@ function RemoveCategoryButton({
       </Button>
       <Button
         type='button'
-        variant='ghost'
+        variant='destructive'
         size='sm'
-        className='hidden text-[var(--bb-dim)] hover:text-foreground md:inline-flex'
+        className='hidden md:inline-flex'
         onClick={() => setOpen(true)}
       >
         Remove
@@ -1320,35 +1324,41 @@ function RemoveButton({
 
   if (!armed) {
     return (
-      <button
+      <Button
         type='button'
-        className='inline-flex min-h-11 cursor-pointer items-center px-1 text-[13px] text-[var(--bb-dim)] md:min-h-0 md:px-0 md:text-[12px]'
+        variant='destructive-ghost'
+        size='sm'
+        className='md:text-xs'
         aria-label={label}
         onClick={() => setArmed(true)}
       >
         Remove
-      </button>
+      </Button>
     );
   }
 
   return (
-    <span className='flex items-center gap-1 text-[13px] md:text-[12px]'>
-      <button
+    <span className='flex items-center gap-1'>
+      <Button
         type='button'
-        className='inline-flex min-h-11 cursor-pointer items-center px-1 text-[var(--bb-mg-text)] md:min-h-0'
+        variant='destructive'
+        size='sm'
+        className='md:text-xs'
         onClick={() => {
           void onRemove();
         }}
       >
         Confirm
-      </button>
-      <button
+      </Button>
+      <Button
         type='button'
-        className='inline-flex min-h-11 cursor-pointer items-center px-1 text-[var(--bb-dim)] md:min-h-0'
+        variant='ghost'
+        size='sm'
+        className='md:text-xs'
         onClick={() => setArmed(false)}
       >
         Keep
-      </button>
+      </Button>
     </span>
   );
 }
