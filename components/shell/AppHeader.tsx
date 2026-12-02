@@ -6,7 +6,8 @@ import { usePathname } from 'next/navigation';
 import { Logo } from '@/components/ui/logo';
 import { MonthStepper } from './MonthStepper';
 import { UserAvatar } from './UserAvatar';
-import { NAV_ITEMS, isNavActive, screenTitle, type NavMode } from './nav';
+import { screenTitle, type NavMode } from './nav';
+import { TopNav } from './TopNav';
 
 /**
  * Sticky app header. In top-bar mode it carries the brand and, from the md
@@ -24,10 +25,9 @@ export function AppHeader({
 }) {
   const pathname = usePathname();
   const isTop = mode === 'top';
-  const tabs = [...NAV_ITEMS];
 
   return (
-    <header className='bb-header sticky top-0 z-20 flex min-h-14 flex-none flex-nowrap items-center gap-2 border-b border-[var(--bb-line)] bg-[var(--bb-surface)]'>
+    <header className='bb-header sticky top-0 z-20 flex min-h-14 flex-none flex-nowrap items-center gap-2 bg-[var(--bb-bg)]'>
       {isTop ? (
         <div className='flex min-w-0 flex-1 items-center gap-3 md:gap-[18px]'>
           <Link
@@ -42,18 +42,7 @@ export function AppHeader({
               Budget Brain
             </span>
           </Link>
-          <nav className='hidden gap-5 md:flex'>
-            {tabs.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className='bb-tab'
-                data-on={isNavActive(item.href, pathname)}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+          <TopNav />
         </div>
       ) : (
         <span className='min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.01em]'>
