@@ -15,7 +15,7 @@
  * so white type on the gradient stays readable.
  *
  * Keep the hex values in sync with the `[data-color-theme]` blocks in
- * `app/globals.css`.
+ * `app/globals.css`. Those blocks also retint the category swatches.
  */
 
 export const COLOR_THEME_STORAGE_KEY = 'bb-color-theme';
