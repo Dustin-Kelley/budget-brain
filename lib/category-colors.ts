@@ -1,16 +1,21 @@
 /**
  * Category identity colors. Stored on `categories.color` as a key, never a hex.
  *
- * Warm and purple only: honey, sand, clay, mustard, copper, rose, orchid,
- * violet, plum, mauve, taupe, and graphite. No blue, no green, and no true
- * red, so these tags stay clear of the under-budget green and over-budget
- * red. Honey, sand, clay, and mustard are separated in this list and use
- * different lightness so they do not blur together. Light and dark hexes
- * live in `app/globals.css` as `--bb-cat-<key>`.
+ * One palette for every category. No blue, no green, and no true red, so
+ * these tags stay clear of the under-budget green, the over-budget red, and
+ * the white or near-black page. The same keys are retinted in
+ * `app/globals.css` for each Settings theme, in light and dark, as
+ * `--bb-cat-<key>`.
+ *
+ * The key is the stable id. The name is the hue people see. Keys are not
+ * renamed, so the existing `categories_color_palette` check still accepts a
+ * saved choice: clay is Orange, sand is Peach, rose is Pink, orchid is
+ * Purple, copper is Brown, taupe is Tan, and graphite is Stone.
  *
  * This array is the app's source of truth, and its order is the default
  * sequence. A group with no saved color uses its place in the month
  * (`sort_order`, then `created_at`, then `id`). The first group gets Honey.
+ * A stored value that is not one of these keys uses that same place.
  *
  * The SQL check constraint in
  * `supabase/migrations/20261125160000_category_color.sql` repeats these keys
@@ -21,16 +26,16 @@
 export const CATEGORY_COLORS = [
   { key: 'honey', name: 'Honey', cssVar: '--bb-cat-honey' },
   { key: 'violet', name: 'Violet', cssVar: '--bb-cat-violet' },
-  { key: 'sand', name: 'Sand', cssVar: '--bb-cat-sand' },
+  { key: 'sand', name: 'Peach', cssVar: '--bb-cat-sand' },
   { key: 'plum', name: 'Plum', cssVar: '--bb-cat-plum' },
-  { key: 'clay', name: 'Clay', cssVar: '--bb-cat-clay' },
-  { key: 'rose', name: 'Rose', cssVar: '--bb-cat-rose' },
+  { key: 'clay', name: 'Orange', cssVar: '--bb-cat-clay' },
+  { key: 'rose', name: 'Pink', cssVar: '--bb-cat-rose' },
   { key: 'mustard', name: 'Mustard', cssVar: '--bb-cat-mustard' },
-  { key: 'orchid', name: 'Orchid', cssVar: '--bb-cat-orchid' },
-  { key: 'copper', name: 'Copper', cssVar: '--bb-cat-copper' },
+  { key: 'orchid', name: 'Purple', cssVar: '--bb-cat-orchid' },
+  { key: 'copper', name: 'Brown', cssVar: '--bb-cat-copper' },
   { key: 'mauve', name: 'Mauve', cssVar: '--bb-cat-mauve' },
-  { key: 'taupe', name: 'Taupe', cssVar: '--bb-cat-taupe' },
-  { key: 'graphite', name: 'Graphite', cssVar: '--bb-cat-graphite' },
+  { key: 'taupe', name: 'Tan', cssVar: '--bb-cat-taupe' },
+  { key: 'graphite', name: 'Stone', cssVar: '--bb-cat-graphite' },
 ] as const;
 
 export type CategoryColorKey = (typeof CATEGORY_COLORS)[number]['key'];

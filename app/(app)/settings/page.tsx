@@ -12,6 +12,8 @@ import {
 } from '@/components/skeletons/SettingsSkeleton';
 import LogoutButton from '@/components/app/LogoutButton';
 import { ResetBudgetButton } from '@/app/components/ResetBudgetButton';
+import { readColorThemeCookie } from '@/app/queries/colorThemeCookie';
+import { themeFromAccountRow } from '@/app/queries/getColorTheme';
 import { AppearanceSettings } from './components/AppearanceSettings';
 import { HouseHold } from './components/HouseHold';
 import { Profile } from './components/Profile';
@@ -22,12 +24,16 @@ export default async function SettingsPage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const { month } = await searchParams;
-  const [{ currentUser }, navMode] = await Promise.all([
+  const [{ currentUser }, navMode, cookieTheme] = await Promise.all([
     getCurrentUser(),
     getNavMode(),
+    readColorThemeCookie(),
   ]);
 
   if (!currentUser) redirect('/welcome');
+
+  const accountTheme = themeFromAccountRow(currentUser);
+  const colorTheme = accountTheme ?? cookieTheme;
 
   return (
     <div className='flex max-w-[820px] flex-col gap-[30px]'>
@@ -35,12 +41,17 @@ export default async function SettingsPage({
         <span className='bb-kicker'>Settings</span>
         <h1 className='bb-title mt-1.5'>Appearance</h1>
         <p className='mt-1.5 text-[14px] text-[var(--bb-sub)]'>
-          Pick a theme, and choose whether the app navigates from a sidebar or a
-          top bar. Both apply the moment you tap them.
+          Pick a color theme and a light or dark mode. Choose whether the app
+          navigates from a sidebar or a top bar. Each one applies the moment
+          you tap it.
         </p>
       </div>
 
-      <AppearanceSettings navMode={navMode} />
+      <AppearanceSettings
+        navMode={navMode}
+        colorTheme={colorTheme}
+        accountTheme={accountTheme ?? null}
+      />
 
       <section>
         <div className='bb-kicker mb-3'>Connections</div>
@@ -94,7 +105,8 @@ export default async function SettingsPage({
 
       <div className='flex items-center gap-3.5 border-t border-[var(--bb-line)] pt-4'>
         <span className='text-[12.5px] text-[var(--bb-dim)]'>
-          Appearance changes apply immediately on this device.
+          Color themes are saved to your account. Light, dark, and navigation
+          stay on this device.
         </span>
       </div>
     </div>

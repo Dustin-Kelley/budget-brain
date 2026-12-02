@@ -267,6 +267,7 @@ export type Database = {
       }
       users: {
         Row: {
+          color_theme: string | null
           created_at: string
           email: string | null
           first_name: string | null
@@ -275,6 +276,7 @@ export type Database = {
           last_name: string | null
         }
         Insert: {
+          color_theme?: string | null
           created_at?: string
           email?: string | null
           first_name?: string | null
@@ -283,6 +285,7 @@ export type Database = {
           last_name?: string | null
         }
         Update: {
+          color_theme?: string | null
           created_at?: string
           email?: string | null
           first_name?: string | null
