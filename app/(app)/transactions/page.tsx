@@ -1,14 +1,20 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
-import { TransactionsSkeleton } from '@/components/skeletons/TransactionsSkeleton';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
+import { readTransactionListQuery } from '@/lib/budget/transactionList';
+import { TransactionsSkeleton } from '@/components/skeletons/TransactionsSkeleton';
 import { BudgetTransactionList } from './components/BudgetTransactionList';
 
 type Params = {
   month?: string;
   account?: string;
   track?: string;
+  q?: string;
+  kind?: string;
+  group?: string;
+  item?: string;
+  sort?: string;
 };
 
 export default async function TransactionsPage({
@@ -27,41 +33,22 @@ export default async function TransactionsPage({
         key={`${params.month ?? ''}:${params.account ?? ''}`}
         fallback={<TransactionsSkeleton />}
       >
-        <BudgetTransactions
-          month={params.month}
-          track={params.track}
-          accountId={params.account}
-        />
+        <BudgetTransactions params={params} />
       </Suspense>
     </div>
   );
 }
 
-async function BudgetTransactions({
-  month,
-  track,
-  accountId,
-}: {
-  month: string | undefined;
-  track: string | undefined;
-  accountId: string | undefined;
-}) {
-  const budget = await getBudgetMonth(month);
-  const accountFilter = budget.accountsLinked ? accountId : undefined;
-  const scoped = budget.transactions.filter((txn) => {
-    if (!accountFilter) return true;
-    return txn.accountId === accountFilter;
-  });
+async function BudgetTransactions({ params }: { params: Params }) {
+  // Filed under the budget month (household, year, month), never by calendar date.
+  const budget = await getBudgetMonth(params.month);
+  const initialQuery = readTransactionListQuery(params);
+  if (!budget.accountsLinked) initialQuery.accountId = undefined;
 
   return (
     <BudgetTransactionList
-      rows={scoped}
-      groups={budget.groups}
-      accounts={budget.accounts}
-      accountsLinked={budget.accountsLinked}
-      monthParam={budget.monthParam}
-      track={track}
-      accountId={accountFilter}
+      budget={budget}
+      initialQuery={initialQuery}
     />
   );
 }

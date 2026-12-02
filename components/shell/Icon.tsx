@@ -8,6 +8,7 @@ import {
   ChartDonut,
   CheckCircle,
   CreditCard,
+  DotsThree,
   Flag,
   Gear,
   House,
@@ -26,6 +27,7 @@ import {
   User,
   Wallet,
   Warning,
+  X,
 } from '@phosphor-icons/react/dist/ssr';
 
 /** Derived from a concrete icon so it tracks the package's own prop shape. */
@@ -45,6 +47,7 @@ const ICONS = {
   'chart-donut': ChartDonut,
   'check-circle': CheckCircle,
   'credit-card': CreditCard,
+  'dots-three': DotsThree,
   flag: Flag,
   gear: Gear,
   house: House,
@@ -63,6 +66,7 @@ const ICONS = {
   user: User,
   wallet: Wallet,
   warning: Warning,
+  x: X,
 } as const;
 
 export type IconName = keyof typeof ICONS;

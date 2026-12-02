@@ -215,6 +215,7 @@ async function loadBudgetMonth(
         accountId,
         accountName: accountId ? (accountNames.get(accountId) ?? null) : null,
         kind: kindFromType(row.type),
+        createdAt: row.created_at,
       };
     });
 

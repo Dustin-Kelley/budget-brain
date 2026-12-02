@@ -1,80 +1,88 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { formatCurrency } from '@/lib/ledger/constants';
+import { useMemo, useState } from 'react';
 import { transactionTitle } from '@/lib/budget/math';
-import { withMonth } from '@/lib/budget/month';
-import type {
-  BudgetAccount,
-  BudgetGroup,
-  BudgetTransaction,
-} from '@/lib/budget/types';
-import { saveTransaction, removeTransaction } from '@/app/(app)/plan/actions';
-import { useLiveBudget } from '@/app/(app)/plan/components/useLiveBudget';
+import {
+  accountScopedTransactions,
+  activitySummary,
+  emptyTransactionQuery,
+  hasDateOutsideMonth,
+  sectionTransactions,
+  signedTransactionAmount,
+  visibleTransactions,
+  type TransactionListQuery,
+} from '@/lib/budget/transactionList';
 import {
   isTempId,
   transactionServerId,
   undoTransactionChange,
   upsertTransaction,
-  withVisibleTransactions,
   withoutTransaction,
 } from '@/lib/budget/draft';
-import type { BudgetMonth } from '@/lib/budget/types';
+import type { BudgetMonth, BudgetTransaction } from '@/lib/budget/types';
+import { saveTransaction, removeTransaction } from '@/app/(app)/plan/actions';
+import { useLiveBudget } from '@/app/(app)/plan/components/useLiveBudget';
 import { AddTransactionFab } from '@/app/(app)/plan/components/AddTransactionFab';
-import { CategoryDot } from '@/components/bb/CategoryColorPicker';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   TransactionFormDialog,
   draftForEdit,
   draftForNew,
   type TransactionEditor,
 } from '@/app/(app)/plan/components/TransactionFormDialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { TransactionFilters } from './TransactionFilters';
+import { TransactionSections } from './TransactionRows';
+import { TransactionSummary } from './TransactionSummary';
+import { useTransactionQuery } from './useTransactionQuery';
 
 export function BudgetTransactionList({
-  rows,
-  groups,
-  accounts,
-  accountsLinked,
-  monthParam,
-  track,
-  accountId,
+  budget: serverBudget,
+  initialQuery,
 }: {
-  rows: BudgetTransaction[];
-  groups: BudgetGroup[];
-  accounts: BudgetAccount[];
-  accountsLinked: boolean;
-  monthParam: string;
-  track?: string;
-  accountId?: string;
+  budget: BudgetMonth;
+  initialQuery: TransactionListQuery;
 }) {
+  const { budget, commit, canonicalId } = useLiveBudget(serverBudget);
+  const { query, update, setSearch } = useTransactionQuery(
+    initialQuery,
+    budget.monthParam,
+  );
   const [editor, setEditor] = useState<TransactionEditor | null>(null);
-  const [openOnly, setOpenOnly] = useState(track === 'open');
-  const shell: BudgetMonth = {
-    monthParam,
-    monthLabel: '',
-    previousMonthParam: '',
-    previousMonthLabel: '',
-    canCopyPrevious: false,
-    income: [],
-    groups,
-    transactions: rows,
-    accounts,
-    accountsLinked,
-    loadError: null,
-  };
-  const { budget, commit, canonicalId } = useLiveBudget(shell);
+  const [pendingDelete, setPendingDelete] = useState<BudgetTransaction | null>(
+    null,
+  );
 
-  // Only the account scopes what gets stored. The Unassigned tab is a view
-  // over the same rows, so switching tabs never drops a transaction.
-  const listFilter = { accountId };
-
-  function showTransaction(current: BudgetMonth) {
-    return withVisibleTransactions(current, listFilter);
-  }
+  const scoped = useMemo(
+    () =>
+      accountScopedTransactions(
+        budget.transactions,
+        query.accountId,
+        budget.accountsLinked,
+      ),
+    [budget.transactions, budget.accountsLinked, query.accountId],
+  );
+  const visible = useMemo(
+    () =>
+      visibleTransactions(
+        budget.transactions,
+        budget.groups,
+        query,
+        budget.accountsLinked,
+      ),
+    [budget.transactions, budget.groups, budget.accountsLinked, query],
+  );
+  const sections = useMemo(
+    () => sectionTransactions(visible, query.sort, budget.monthParam),
+    [visible, query.sort, budget.monthParam],
+  );
+  const summary = useMemo(() => activitySummary(scoped), [scoped]);
+  const outside = hasDateOutsideMonth(visible, budget.monthParam);
+  const accountName = budget.accounts.find(
+    (account) => account.id === query.accountId,
+  )?.name;
 
   async function commitTransaction(
-    txn: BudgetMonth['transactions'][number],
+    txn: BudgetTransaction,
     mode: 'create' | 'upsert' | 'delete',
   ) {
     const prior =
@@ -92,20 +100,16 @@ export function BudgetTransactionList({
         },
         {
           success: 'Transaction removed',
-          apply: (current, idOf) =>
-            withoutTransaction(current, idOf(txn.id)),
+          apply: (current, idOf) => withoutTransaction(current, idOf(txn.id)),
           undo: (current, idOf) =>
-            showTransaction(
-              undoTransactionChange(current, txn, prior, idOf(txn.id), false),
-            ),
+            undoTransactionChange(current, txn, prior, idOf(txn.id), false),
         },
       );
     }
     return commit(
       async ({ resolveId }) => {
-        const resolved = !creating && isTempId(txn.id)
-          ? await resolveId(txn.id)
-          : txn.id;
+        const resolved =
+          !creating && isTempId(txn.id) ? await resolveId(txn.id) : txn.id;
         const serverId = transactionServerId(
           creating ? 'create' : 'upsert',
           txn.id,
@@ -123,47 +127,37 @@ export function BudgetTransactionList({
           description: txn.description,
           date: txn.date ?? '',
           lineItemId,
-          accountId: accountsLinked ? txn.accountId : undefined,
+          accountId: budget.accountsLinked ? txn.accountId : undefined,
           kind: txn.kind,
-          monthParam,
+          monthParam: budget.monthParam,
         });
       },
       {
         success: creating ? 'Transaction added' : 'Transaction updated',
         tempId: creating ? txn.id : undefined,
         apply: (current, idOf) =>
-          showTransaction(
-            upsertTransaction(current, { ...txn, id: idOf(txn.id) }),
-          ),
+          upsertTransaction(current, {
+            ...txn,
+            id: idOf(txn.id),
+            createdAt: prior?.createdAt ?? new Date().toISOString(),
+          }),
         undo: (current, idOf) =>
-          showTransaction(
-            undoTransactionChange(current, txn, prior, idOf(txn.id), creating),
-          ),
+          undoTransactionChange(current, txn, prior, idOf(txn.id), creating),
       },
     );
   }
 
-  const openCount = budget.transactions.filter((txn) => !txn.lineItemId).length;
-  const account = accounts.find((row) => row.id === accountId);
-
-  const allHref = withMonth(keepAccount('/transactions', accountId), monthParam);
-  const openHref = withMonth(
-    keepAccount('/transactions?track=open', accountId),
-    monthParam,
-  );
-  const clearAccountHref = withMonth('/transactions', monthParam);
-
-  const visible = openOnly
-    ? budget.transactions.filter((txn) => !txn.lineItemId)
-    : budget.transactions;
-  const grouped = groupByDate(visible);
   const adding = editor !== null && !editor.draft.id;
 
   function onAddOpenChange(next: boolean) {
     if (next) {
       setEditor({
         token: Date.now(),
-        draft: draftForNew(monthParam, undefined, accountId),
+        draft: draftForNew(
+          budget.monthParam,
+          undefined,
+          query.accountId,
+        ),
       });
       return;
     }
@@ -173,170 +167,163 @@ export function BudgetTransactionList({
     });
   }
 
+  function showUnassigned() {
+    if (query.unassigned) {
+      update({ unassigned: false });
+      return;
+    }
+    update({
+      unassigned: true,
+      q: '',
+      kind: 'all',
+      groupId: undefined,
+      itemId: undefined,
+    });
+  }
+
+  function clearFilters() {
+    const cleared = emptyTransactionQuery();
+    update({
+      ...cleared,
+      accountId: undefined,
+      groupId: undefined,
+      itemId: undefined,
+    });
+  }
+
+  let intro = `Everything filed in ${budget.monthLabel}.`;
+  if (accountName) intro = `${intro} Showing ${accountName}.`;
+
+  let emptyTitle = `Nothing is filed in ${budget.monthLabel} yet.`;
+  let emptyBody = 'Use the add button to record income or spending.';
+  if (accountName && scoped.length === 0) {
+    emptyTitle = `Nothing from ${accountName} is filed in ${budget.monthLabel}.`;
+  }
+  const filteredEmpty = scoped.length > 0 && visible.length === 0;
+  if (filteredEmpty) {
+    emptyTitle = 'No transactions match.';
+    emptyBody = 'Clear the search or filters to see the rest of this month.';
+  }
+
+  const deleteTitle = pendingDelete
+    ? transactionTitle(pendingDelete.description)
+    : 'this transaction';
+  const deleteAmount = pendingDelete
+    ? signedTransactionAmount(pendingDelete)
+    : '';
+
   return (
     <>
       <div>
         <h1 className='bb-title'>Transactions</h1>
-        <p className='mt-1.5 text-[14px] text-[var(--bb-sub)]'>
-          Spending and income recorded on this month&apos;s budget.
-          {account
-            ? ` Showing ${account.name}.`
-            : ''}
-          {openCount > 0 ? ` ${openCount} still unassigned.` : ''}
+        <p className='mt-1.5 text-[14px] text-[var(--bb-sub)]'>{intro}</p>
+      </div>
+
+      {budget.loadError ? (
+        <p className='rounded-[14px] border border-[var(--bb-mg)] bg-[var(--bb-mg-tint)] px-4 py-3 text-[13.5px] text-[var(--bb-mg-text)]'>
+          {budget.loadError}
         </p>
-      </div>
+      ) : (
+        <>
+          <TransactionSummary
+            summary={summary}
+            monthLabel={budget.monthLabel}
+            unassignedOn={query.unassigned}
+            onUnassigned={showUnassigned}
+          />
 
-      <div className='flex flex-wrap items-center gap-2'>
-        {accountId ? (
-          <Link
-            href={clearAccountHref}
-            className='bb-chip'
-          >
-            All accounts
-          </Link>
-        ) : null}
-        <Tabs
-          value={openOnly ? 'open' : 'all'}
-          onValueChange={(value) => {
-            const next = value === 'open';
-            setOpenOnly(next);
-            // Update the address without a server round trip, so the list stays put.
-            window.history.replaceState(
-              window.history.state,
-              '',
-              next ? openHref : allHref,
-            );
-          }}
-        >
-          <TabsList aria-label='Transaction filter'>
-            <TabsTrigger value='all'>All</TabsTrigger>
-            <TabsTrigger value='open'>
-              Unassigned{openCount > 0 ? ` · ${openCount}` : ''}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
+          {outside ? (
+            <p className='text-[13.5px] text-[var(--bb-sub)]'>
+              Some of these dates fall outside {budget.monthLabel}. They stay
+              here because they were filed in this budget month.
+            </p>
+          ) : null}
 
-      <div className='bb-card px-4 pt-2 pb-4 sm:px-6'>
-        {visible.length === 0 ? (
-          <p className='py-10 text-center text-[13.5px] text-[var(--bb-sub)]'>
-            {openOnly
-              ? 'No unassigned transactions this month.'
-              : 'No transactions this month yet. Add one and assign it to a budget item.'}
-          </p>
-        ) : (
-          grouped.map((day) => (
-            <div key={day.date}>
-              <div className='pt-4 pb-1 text-[12.5px] font-semibold tracking-[0.04em] text-[var(--bb-dim)] uppercase'>
-                {day.label}
-              </div>
-              {day.rows.map((txn) => (
-                <button
-                  key={txn.id}
-                  type='button'
-                  className='bb-row w-full cursor-pointer text-left'
-                  onClick={() =>
-                    setEditor({
-                      token: Date.now(),
-                      draft: draftForEdit(txn, monthParam),
-                    })
-                  }
-                >
-                  <span className='min-w-0 flex-1'>
-                    <span className='block truncate font-semibold'>
-                      {transactionTitle(txn.description)}
-                    </span>
-                    <span className='flex min-w-0 items-center gap-1.5 text-[12.5px] text-[var(--bb-dim)]'>
-                      {txn.groupColor ? (
-                        <CategoryDot
-                          color={txn.groupColor}
-                          className='size-2'
-                        />
-                      ) : null}
-                      <span className='truncate'>{transactionDetail(txn)}</span>
-                    </span>
-                  </span>
-                  <span
-                    className='bb-amount shrink-0 text-right font-semibold tabular-nums'
-                    data-income={txn.kind === 'income'}
+          <TransactionFilters
+            query={query}
+            groups={budget.groups}
+            accounts={budget.accounts}
+            accountsLinked={budget.accountsLinked}
+            shown={visible.length}
+            total={scoped.length}
+            onSearch={setSearch}
+            onUpdate={update}
+            onClear={clearFilters}
+          />
+
+          <div className='bb-card px-4 sm:px-6'>
+            {visible.length === 0 ? (
+              <div className='py-10 text-center'>
+                <p className='text-[15px] font-semibold'>{emptyTitle}</p>
+                <p className='mt-1 text-[13.5px] text-[var(--bb-sub)]'>
+                  {emptyBody}
+                </p>
+                {filteredEmpty ? (
+                  <button
+                    type='button'
+                    className='bb-ghost mt-4'
+                    onClick={clearFilters}
                   >
-                    {formatCurrency(txn.amount)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ))
-        )}
-      </div>
+                    Clear filters
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <TransactionSections
+                sections={sections}
+                showDates={query.sort === 'amount'}
+                monthParam={budget.monthParam}
+                groups={budget.groups}
+                onEdit={(txn) =>
+                  setEditor({
+                    token: Date.now(),
+                    draft: draftForEdit(txn, budget.monthParam),
+                  })
+                }
+                onDelete={setPendingDelete}
+                onAssign={(txn) => commitTransaction(txn, 'upsert')}
+              />
+            )}
+          </div>
 
-      <AddTransactionFab
-        open={adding}
-        editor={adding ? editor : null}
-        onOpenChange={onAddOpenChange}
-        onClose={() => setEditor(null)}
-        groups={groups}
-        accounts={accounts}
-        accountsLinked={accountsLinked}
-        monthParam={monthParam}
-        onCommitTransaction={commitTransaction}
-      />
+          <AddTransactionFab
+            open={adding}
+            editor={adding ? editor : null}
+            onOpenChange={onAddOpenChange}
+            onClose={() => setEditor(null)}
+            groups={budget.groups}
+            accounts={budget.accounts}
+            accountsLinked={budget.accountsLinked}
+            monthParam={budget.monthParam}
+            onCommitTransaction={commitTransaction}
+          />
+        </>
+      )}
 
       <TransactionFormDialog
         editor={editor?.draft.id ? editor : null}
-        groups={groups}
-        accounts={accounts}
-        accountsLinked={accountsLinked}
-        monthParam={monthParam}
+        groups={budget.groups}
+        accounts={budget.accounts}
+        accountsLinked={budget.accountsLinked}
+        monthParam={budget.monthParam}
         onClose={() => setEditor(null)}
         onCommitTransaction={commitTransaction}
       />
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title='Delete this transaction?'
+        description={`Remove ${deleteTitle} (${deleteAmount}) from ${budget.monthLabel}.`}
+        confirmLabel='Delete'
+        pendingLabel='Deleting'
+        onConfirm={async () => {
+          if (!pendingDelete) return false;
+          return commitTransaction(pendingDelete, 'delete');
+        }}
+      />
     </>
   );
-}
-
-function keepAccount(path: string, accountId: string | undefined) {
-  if (!accountId) return path;
-  const [pathname, query] = path.split('?');
-  const params = new URLSearchParams(query ?? '');
-  params.set('account', accountId);
-  return `${pathname}?${params.toString()}`;
-}
-
-function transactionDetail(txn: BudgetTransaction) {
-  let detail = 'Unassigned';
-  if (txn.lineItemName) {
-    detail = txn.lineItemName;
-    if (txn.groupName) detail = `${txn.groupName} · ${detail}`;
-  }
-  if (txn.accountName) detail = `${detail} · ${txn.accountName}`;
-  if (txn.kind === 'income') detail = `${detail} · Income`;
-  return detail;
-}
-
-function groupByDate(rows: BudgetTransaction[]) {
-  const groups: { date: string; label: string; rows: BudgetTransaction[] }[] =
-    [];
-  for (const row of rows) {
-    const key = row.date ?? 'unknown';
-    const last = groups[groups.length - 1];
-    if (last && last.date === key) {
-      last.rows.push(row);
-      continue;
-    }
-    groups.push({
-      date: key,
-      label: key === 'unknown' ? 'No date' : longDate(key),
-      rows: [row],
-    });
-  }
-  return groups;
-}
-
-function longDate(iso: string) {
-  const date = new Date(`${iso}T00:00:00`);
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
 }

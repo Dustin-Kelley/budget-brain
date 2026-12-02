@@ -70,7 +70,7 @@ export function MonthStepper() {
       nextIndex = 0;
       nextYear += 1;
     }
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(window.location.search);
     next.set('month', `${MONTHS[nextIndex]}-${nextYear}`);
     router.push(`${pathname}?${next.toString()}`);
   };
