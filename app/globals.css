@@ -50,13 +50,15 @@
   --radius-2xl: 1rem;
 }
 
-/* Neutral monochrome. Color is reserved for under-budget (green) and
-   over-budget (red). Accent is black in light mode and white in dark mode. */
+/* Default theme is neutral monochrome. Color themes recolor accent, the
+   header gradient, and the chart ramp only. Under-budget green and
+   over-budget red stay on --bb-good* and --bb-bad*, and category colors
+   stay on --bb-cat-*. */
 
 :root {
   --radius: 0.75rem;
   color-scheme: light;
-  accent-color: #0a0a0a;
+  accent-color: var(--bb-accent);
 
   --bb-bg: #ffffff;
   --bb-surface: #ffffff;
@@ -74,6 +76,10 @@
 
   --bb-accent: #0a0a0a;
   --bb-accent-contrast: #ffffff;
+  --bb-grad-from: #0a0a0a;
+  --bb-grad-to: #0a0a0a;
+  --bb-header-bg: var(--bb-surface);
+  --bb-header-fg: var(--bb-text);
 
   --bb-good: #1f7a4d;
   --bb-good-text: #14663c;
@@ -166,7 +172,7 @@
 
 .dark {
   color-scheme: dark;
-  accent-color: #fafafa;
+  accent-color: var(--bb-accent);
 
   --bb-bg: #0a0a0a;
   --bb-surface: #141414;
@@ -213,6 +219,177 @@
   --bb-g6: #3a3a3a;
   --bb-g7: #2a2a2a;
   --bb-g8: #1c1c1c;
+}
+
+/* Color themes. Light values sit on the attribute. Dark mode overrides accent
+   and the chart ramp so buttons and charts stay readable on near-black.
+   Header gradient stops are shared. Status and category colors are not set. */
+
+[data-color-theme='ocean'] {
+  --bb-accent: #1d4ed8;
+  --bb-accent-contrast: #ffffff;
+  --bb-grad-from: #0369a1;
+  --bb-grad-to: #4338ca;
+  --bb-header-fg: #ffffff;
+  --bb-header-bg: linear-gradient(100deg, var(--bb-grad-from), var(--bb-grad-to));
+  --bb-g1: #1e3a8a;
+  --bb-g2: #1d4ed8;
+  --bb-g3: #0369a1;
+  --bb-g4: #4338ca;
+  --bb-g5: #6366f1;
+  --bb-g6: #38bdf8;
+}
+.dark[data-color-theme='ocean'] {
+  --bb-accent: #7dd3fc;
+  --bb-accent-contrast: #082f49;
+  --bb-g1: #e0f2fe;
+  --bb-g2: #7dd3fc;
+  --bb-g3: #38bdf8;
+  --bb-g4: #a5b4fc;
+  --bb-g5: #818cf8;
+  --bb-g6: #312e81;
+}
+
+[data-color-theme='sunset'] {
+  --bb-accent: #be185d;
+  --bb-accent-contrast: #ffffff;
+  --bb-grad-from: #c2410c;
+  --bb-grad-to: #9d174d;
+  --bb-header-fg: #ffffff;
+  --bb-header-bg: linear-gradient(100deg, var(--bb-grad-from), var(--bb-grad-to));
+  --bb-g1: #9a3412;
+  --bb-g2: #c2410c;
+  --bb-g3: #9d174d;
+  --bb-g4: #be185d;
+  --bb-g5: #ea580c;
+  --bb-g6: #db2777;
+}
+.dark[data-color-theme='sunset'] {
+  --bb-accent: #f472b6;
+  --bb-accent-contrast: #500724;
+  --bb-g1: #ffedd5;
+  --bb-g2: #fdba74;
+  --bb-g3: #fb923c;
+  --bb-g4: #f9a8d4;
+  --bb-g5: #f472b6;
+  --bb-g6: #9d174d;
+}
+
+[data-color-theme='forest'] {
+  --bb-accent: #0f766e;
+  --bb-accent-contrast: #ffffff;
+  --bb-grad-from: #0f766e;
+  --bb-grad-to: #0e7490;
+  --bb-header-fg: #ffffff;
+  --bb-header-bg: linear-gradient(100deg, var(--bb-grad-from), var(--bb-grad-to));
+  --bb-g1: #134e4a;
+  --bb-g2: #0f766e;
+  --bb-g3: #115e59;
+  --bb-g4: #0e7490;
+  --bb-g5: #0d9488;
+  --bb-g6: #0891b2;
+}
+.dark[data-color-theme='forest'] {
+  --bb-accent: #22d3ee;
+  --bb-accent-contrast: #083344;
+  --bb-g1: #ccfbf1;
+  --bb-g2: #5eead4;
+  --bb-g3: #2dd4bf;
+  --bb-g4: #a5f3fc;
+  --bb-g5: #22d3ee;
+  --bb-g6: #155e75;
+}
+
+[data-color-theme='berry'] {
+  --bb-accent: #7e22ce;
+  --bb-accent-contrast: #ffffff;
+  --bb-g1: #581c87;
+  --bb-g2: #6d28d9;
+  --bb-g3: #7e22ce;
+  --bb-g4: #a21caf;
+  --bb-g5: #7c3aed;
+  --bb-g6: #c026d3;
+  --bb-grad-from: #6d28d9;
+  --bb-grad-to: #a21caf;
+  --bb-header-fg: #ffffff;
+  --bb-header-bg: linear-gradient(100deg, var(--bb-grad-from), var(--bb-grad-to));
+}
+.dark[data-color-theme='berry'] {
+  --bb-accent: #d8b4fe;
+  --bb-accent-contrast: #3b0764;
+  --bb-g1: #f3e8ff;
+  --bb-g2: #d8b4fe;
+  --bb-g3: #c084fc;
+  --bb-g4: #f0abfc;
+  --bb-g5: #e879f9;
+  --bb-g6: #701a75;
+}
+
+[data-color-theme='midnight'] {
+  --bb-accent: #1e293b;
+  --bb-accent-contrast: #ffffff;
+  --bb-grad-from: #1e293b;
+  --bb-grad-to: #334155;
+  --bb-header-fg: #ffffff;
+  --bb-header-bg: linear-gradient(100deg, var(--bb-grad-from), var(--bb-grad-to));
+  --bb-g1: #0f172a;
+  --bb-g2: #1e293b;
+  --bb-g3: #334155;
+  --bb-g4: #475569;
+  --bb-g5: #64748b;
+  --bb-g6: #94a3b8;
+}
+.dark[data-color-theme='midnight'] {
+  --bb-accent: #e2e8f0;
+  --bb-accent-contrast: #0f172a;
+  --bb-g1: #f8fafc;
+  --bb-g2: #e2e8f0;
+  --bb-g3: #cbd5e1;
+  --bb-g4: #94a3b8;
+  --bb-g5: #64748b;
+  --bb-g6: #334155;
+}
+
+[data-color-theme='coral'] {
+  --bb-accent: #b45309;
+  --bb-accent-contrast: #ffffff;
+  --bb-grad-from: #9a3412;
+  --bb-grad-to: #b45309;
+  --bb-header-fg: #ffffff;
+  --bb-header-bg: linear-gradient(100deg, var(--bb-grad-from), var(--bb-grad-to));
+  --bb-g1: #7c2d12;
+  --bb-g2: #9a3412;
+  --bb-g3: #c2410c;
+  --bb-g4: #b45309;
+  --bb-g5: #d97706;
+  --bb-g6: #ea580c;
+}
+.dark[data-color-theme='coral'] {
+  --bb-accent: #fdba74;
+  --bb-accent-contrast: #431407;
+  --bb-g1: #ffedd5;
+  --bb-g2: #fed7aa;
+  --bb-g3: #fdba74;
+  --bb-g4: #fcd34d;
+  --bb-g5: #fb923c;
+  --bb-g6: #9a3412;
+}
+
+[data-color-theme='ocean'],
+[data-color-theme='sunset'],
+[data-color-theme='forest'],
+[data-color-theme='berry'],
+[data-color-theme='midnight'],
+[data-color-theme='coral'] {
+  --bb-track: color-mix(in srgb, var(--bb-accent) 16%, #ececec);
+}
+.dark[data-color-theme='ocean'],
+.dark[data-color-theme='sunset'],
+.dark[data-color-theme='forest'],
+.dark[data-color-theme='berry'],
+.dark[data-color-theme='midnight'],
+.dark[data-color-theme='coral'] {
+  --bb-track: color-mix(in srgb, var(--bb-accent) 28%, #262626);
 }
 
 @layer base {
@@ -493,6 +670,8 @@
   }
 
   .bb-header {
+    background: var(--bb-header-bg);
+    color: var(--bb-header-fg);
     --bb-pad-x: calc(1rem + env(safe-area-inset-left, 0px));
     --bb-pad-r: calc(1rem + env(safe-area-inset-right, 0px));
     padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
@@ -510,6 +689,20 @@
     [data-nav='sidebar'] .bb-header {
       --bb-pad-x: 1.5rem;
     }
+  }
+  [data-color-theme='ocean'] .bb-header,
+  [data-color-theme='sunset'] .bb-header,
+  [data-color-theme='forest'] .bb-header,
+  [data-color-theme='berry'] .bb-header,
+  [data-color-theme='midnight'] .bb-header,
+  [data-color-theme='coral'] .bb-header {
+    --bb-text: var(--bb-header-fg);
+    --bb-sub: color-mix(in srgb, var(--bb-header-fg) 80%, transparent);
+    --bb-dim: color-mix(in srgb, var(--bb-header-fg) 64%, transparent);
+    --bb-line: color-mix(in srgb, var(--bb-header-fg) 32%, transparent);
+    --bb-line-2: color-mix(in srgb, var(--bb-header-fg) 18%, transparent);
+    --bb-surface-2: color-mix(in srgb, var(--bb-header-fg) 16%, transparent);
+    --bb-bg: #0a0a0a;
   }
   .bb-tabbar {
     position: fixed;
@@ -553,6 +746,15 @@
   .bb-tabbar-item[data-on='true'] {
     background: var(--bb-surface-2);
     color: var(--bb-text);
+  }
+  [data-color-theme='ocean'] .bb-tabbar-item[data-on='true'],
+  [data-color-theme='sunset'] .bb-tabbar-item[data-on='true'],
+  [data-color-theme='forest'] .bb-tabbar-item[data-on='true'],
+  [data-color-theme='berry'] .bb-tabbar-item[data-on='true'],
+  [data-color-theme='midnight'] .bb-tabbar-item[data-on='true'],
+  [data-color-theme='coral'] .bb-tabbar-item[data-on='true'] {
+    background: var(--bb-accent);
+    color: var(--bb-accent-contrast);
   }
   body:has([data-slot='drawer-content'][data-state='open']) .bb-tabbar,
   body:has([data-slot='drawer-overlay'][data-state='open']) .bb-tabbar {

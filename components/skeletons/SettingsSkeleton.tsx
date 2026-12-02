@@ -123,6 +123,16 @@ export function SettingsSkeleton() {
 
       <section>
         <SectionLabel />
+        <div className='grid grid-cols-2 gap-3.5 lg:grid-cols-3'>
+          <OptionSkeleton />
+          <OptionSkeleton />
+          <OptionSkeleton />
+          <OptionSkeleton />
+        </div>
+      </section>
+
+      <section>
+        <SectionLabel />
         <div className='grid max-w-[560px] gap-3.5 sm:grid-cols-2'>
           <OptionSkeleton />
           <OptionSkeleton />

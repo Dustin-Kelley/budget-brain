@@ -1,20 +1,36 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTheme } from 'next-themes';
+import { toast } from 'sonner';
 import { useNavMode, writeNavModeCookie } from '@/components/shell/AppFrame';
 import type { NavMode } from '@/components/shell/nav';
+import { updateColorTheme } from '@/app/mutations/updateColorTheme';
+import {
+  applyColorTheme,
+  COLOR_THEMES,
+  isColorThemeId,
+  readStoredColorTheme,
+  type ColorThemeId,
+} from '@/lib/color-themes';
 
-export function AppearanceSettings({ navMode }: { navMode: NavMode }) {
+export function AppearanceSettings({
+  navMode,
+  colorTheme,
+}: {
+  navMode: NavMode;
+  colorTheme: string | null;
+}) {
   return (
     <>
-      <ThemePicker />
+      <ModePicker />
+      <ColorThemePicker saved={colorTheme} />
       <NavPicker current={navMode} />
     </>
   );
 }
 
-function ThemePicker() {
+function ModePicker() {
   const { theme, setTheme, systemTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -26,7 +42,7 @@ function ThemePicker() {
 
   return (
     <section>
-      <div className='bb-kicker mb-3'>Theme</div>
+      <div className='bb-kicker mb-3'>Mode</div>
       <div className='grid gap-3.5 sm:grid-cols-3'>
         <Option
           selected={active === 'light'}
@@ -74,6 +90,163 @@ function ThemePicker() {
         />
       </div>
     </section>
+  );
+}
+
+function ColorThemePicker({ saved }: { saved: string | null }) {
+  const initial = isColorThemeId(saved) ? saved : null;
+  const [selected, setSelected] = useState<ColorThemeId | null>(initial);
+  const committed = useRef<ColorThemeId>(initial ?? 'default');
+  const desired = useRef<ColorThemeId | null>(initial);
+  const saving = useRef(false);
+
+  useLayoutEffect(() => {
+    if (initial) {
+      committed.current = initial;
+      desired.current = initial;
+      setSelected(initial);
+      return;
+    }
+    const stored = readStoredColorTheme();
+    if (stored) {
+      committed.current = stored;
+      desired.current = stored;
+      setSelected(stored);
+      return;
+    }
+    setSelected('default');
+  }, [initial]);
+
+  const persist = async () => {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      while (desired.current && desired.current !== committed.current) {
+        const next = desired.current;
+        let ok = false;
+        try {
+          const result = await updateColorTheme(next);
+          ok = result.ok;
+        } catch {
+          ok = false;
+        }
+        if (ok) {
+          committed.current = next;
+        }
+        if (desired.current !== next) continue;
+        if (!ok) {
+          setSelected(committed.current);
+          applyColorTheme(committed.current);
+          desired.current = committed.current;
+          toast.error('Could not save your theme. It was changed back.');
+          break;
+        }
+      }
+    } finally {
+      saving.current = false;
+      if (desired.current && desired.current !== committed.current) {
+        void persist();
+      }
+    }
+  };
+
+  const choose = (id: ColorThemeId) => {
+    if (id === selected) return;
+    setSelected(id);
+    applyColorTheme(id);
+    desired.current = id;
+    void persist();
+  };
+
+  return (
+    <section>
+      <div className='bb-kicker mb-3'>Theme</div>
+      <div className='grid grid-cols-2 gap-3.5 lg:grid-cols-3'>
+        {COLOR_THEMES.map((theme) => {
+          const on = selected === theme.id;
+          return (
+            <Option
+              key={theme.id}
+              selected={on}
+              onSelect={() => choose(theme.id)}
+              title={theme.label}
+              blurb={theme.blurb}
+              accent={on && theme.id !== 'default' ? theme.from : undefined}
+              preview={
+                theme.id === 'default' ? (
+                  <DefaultSwatch selected={on} />
+                ) : (
+                  <GradientSwatch
+                    from={theme.from}
+                    to={theme.to}
+                    selected={on}
+                  />
+                )
+              }
+            />
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function DefaultSwatch({ selected }: { selected: boolean }) {
+  return (
+    <div className='relative'>
+      <div className='flex h-[74px] overflow-hidden rounded-xl border border-[var(--bb-line)]'>
+        <div className='flex w-1/2 items-center justify-center bg-white'>
+          <span className='size-[22px] rounded-full bg-[#0a0a0a]' />
+        </div>
+        <div className='flex w-1/2 items-center justify-center bg-[#0a0a0a]'>
+          <span className='size-[22px] rounded-full bg-[#fafafa]' />
+        </div>
+      </div>
+      {selected ? <ThemeCheck /> : null}
+    </div>
+  );
+}
+
+function GradientSwatch({
+  from,
+  to,
+  selected,
+}: {
+  from: string;
+  to: string;
+  selected: boolean;
+}) {
+  return (
+    <div className='relative'>
+      <div
+        className='h-[74px] rounded-xl border border-black/10'
+        style={{
+          backgroundImage: `linear-gradient(100deg, ${from}, ${to})`,
+        }}
+      />
+      {selected ? <ThemeCheck /> : null}
+    </div>
+  );
+}
+
+function ThemeCheck() {
+  return (
+    <span className='absolute top-2 right-2 flex size-5 items-center justify-center rounded-full bg-white shadow-sm'>
+      <svg
+        viewBox='0 0 16 16'
+        className='size-3.5'
+        aria-hidden='true'
+      >
+        <path
+          d='M3.2 8.4 6.4 11.6 12.8 4.4'
+          fill='none'
+          stroke='#0a0a0a'
+          strokeWidth='2'
+          strokeLinecap='round'
+          strokeLinejoin='round'
+        />
+      </svg>
+    </span>
   );
 }
 
@@ -142,6 +315,7 @@ function Option({
   title,
   blurb,
   preview,
+  accent,
 }: {
   selected: boolean;
   disabled?: boolean;
@@ -149,7 +323,16 @@ function Option({
   title: string;
   blurb: string;
   preview: React.ReactNode;
+  accent?: string;
 }) {
+  let ring: React.CSSProperties | undefined;
+  if (selected && accent) {
+    ring = {
+      borderColor: accent,
+      boxShadow: `0 0 0 3px ${accent}33, var(--bb-shadow)`,
+    };
+  }
+
   return (
     <button
       type='button'
@@ -160,6 +343,7 @@ function Option({
       // The visible label sits inside a preview-heavy card; name the control
       // explicitly so it does not read as an unlabelled button.
       aria-label={title}
+      style={ring}
       onClick={onSelect}
     >
       {preview}

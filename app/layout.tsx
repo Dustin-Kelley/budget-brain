@@ -3,8 +3,11 @@ import { Geist, Geist_Mono } from 'next/font/google';
 
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
+import { ColorThemeBootstrap } from '@/components/color-theme-bootstrap';
 import { RegisterServiceWorker } from '@/components/pwa/RegisterServiceWorker';
 import { Toaster } from 'sonner';
+import { COLOR_THEME_BOOT_SCRIPT } from '@/lib/color-themes';
+import { getSavedColorTheme } from '@/app/queries/getColorTheme';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -69,14 +72,23 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const colorTheme = await getSavedColorTheme();
+
   return (
     <html
       lang='en'
       suppressHydrationWarning
+      data-color-theme={colorTheme ?? undefined}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: COLOR_THEME_BOOT_SCRIPT }}
+        />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        <ColorThemeBootstrap saved={colorTheme} />
         <ThemeProvider
           attribute='class'
           defaultTheme='system'
