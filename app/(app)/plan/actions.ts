@@ -6,10 +6,12 @@ import { createClient } from '@/utils/supabase/server';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getMonthAndYearNumberFromDate } from '@/lib/utils';
 import { money } from '@/lib/budget/math';
+import { acceptedDueDay } from '@/lib/budget/dueDay';
 import {
   isMissingAccountColumn,
   isMissingCategoryColor,
   isMissingCategorySortOrder,
+  isMissingLineItemDueDay,
 } from '@/lib/budget/schema';
 import { insertCategory } from '@/lib/budget/writeCategory';
 import { isCategoryColorKey, nextCategoryColorKey } from '@/lib/category-colors';
@@ -281,10 +283,16 @@ export async function addItem(input: {
   categoryId: string;
   name: string;
   monthParam: string;
+  dueDay?: number | null;
 }) {
   const { supabase, userId, householdId } = await context();
   const name = cleanName(input.name);
   if (!name) return { error: 'Name the item.' };
+
+  const due = acceptedDueDay(input.dueDay ?? null);
+  if (!due.ok || due.dueDay === undefined) {
+    return { error: 'Pick a day from 1 to 31.' };
+  }
 
   const owned = await categoryOwned(supabase, input.categoryId, householdId);
   if (!owned) return { error: 'That group is not in this household.' };
@@ -292,19 +300,33 @@ export async function addItem(input: {
   const { monthNumber, yearNumber } = getMonthAndYearNumberFromDate(
     input.monthParam,
   );
+  const row: {
+    name: string;
+    category_id: string;
+    created_by: string;
+    planned_amount: number;
+    month: number;
+    year: number;
+    due_day?: number;
+  } = {
+    name,
+    category_id: input.categoryId,
+    created_by: userId,
+    planned_amount: 0,
+    month: monthNumber,
+    year: yearNumber,
+  };
+  if (due.dueDay !== null) row.due_day = due.dueDay;
+
   const { data, error } = await supabase
     .from('line_items')
-    .insert({
-      name,
-      category_id: input.categoryId,
-      created_by: userId,
-      planned_amount: 0,
-      month: monthNumber,
-      year: yearNumber,
-    })
+    .insert(row)
     .select('id')
     .single();
 
+  if (error && isMissingLineItemDueDay(error)) {
+    return { error: 'Due dates show up after the database update is applied.' };
+  }
   if (error || !data) return { error: 'Could not add that item.' };
   return { error: null, id: data.id };
 }
@@ -313,12 +335,17 @@ export async function saveItem(input: {
   id: string;
   name?: string;
   planned?: number;
+  dueDay?: number | null;
 }) {
   const { supabase, householdId } = await context();
   const owned = await lineItemOwned(supabase, input.id, householdId);
   if (!owned) return { error: 'That item is not in this household.' };
 
-  const patch: { name?: string; planned_amount?: number } = {};
+  const patch: {
+    name?: string;
+    planned_amount?: number;
+    due_day?: number | null;
+  } = {};
   if (input.name !== undefined) {
     const name = cleanName(input.name);
     if (!name) return { error: 'Name the item.' };
@@ -329,6 +356,13 @@ export async function saveItem(input: {
     if (planned < 0) return { error: 'Planned amount cannot be negative.' };
     patch.planned_amount = planned;
   }
+  if (input.dueDay !== undefined) {
+    const due = acceptedDueDay(input.dueDay);
+    if (!due.ok || due.dueDay === undefined) {
+      return { error: 'Pick a day from 1 to 31.' };
+    }
+    patch.due_day = due.dueDay;
+  }
   if (Object.keys(patch).length === 0) return { error: null };
 
   const { error } = await supabase
@@ -336,6 +370,19 @@ export async function saveItem(input: {
     .update(patch)
     .eq('id', input.id);
 
+  if (error && isMissingLineItemDueDay(error)) {
+    if (patch.due_day != null) {
+      return {
+        error: 'Due dates show up after the database update is applied.',
+      };
+    }
+    const rest = { ...patch };
+    delete rest.due_day;
+    if (Object.keys(rest).length === 0) return { error: null };
+    const retry = await supabase.from('line_items').update(rest).eq('id', input.id);
+    if (retry.error) return { error: 'Could not update that item.' };
+    return { error: null };
+  }
   if (error) return { error: 'Could not update that item.' };
   return { error: null };
 }

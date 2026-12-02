@@ -152,6 +152,7 @@ export type Database = {
           category_id: string
           created_at: string
           created_by: string | null
+          due_day: number | null
           id: string
           month: number | null
           name: string | null
@@ -163,6 +164,7 @@ export type Database = {
           category_id: string
           created_at?: string
           created_by?: string | null
+          due_day?: number | null
           id?: string
           month?: number | null
           name?: string | null
@@ -174,6 +176,7 @@ export type Database = {
           category_id?: string
           created_at?: string
           created_by?: string | null
+          due_day?: number | null
           id?: string
           month?: number | null
           name?: string | null

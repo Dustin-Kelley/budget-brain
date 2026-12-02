@@ -24,7 +24,9 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from '@/components/ui/drawer';
+import { dueDayFromInput } from '@/lib/budget/dueDay';
 import { parseMoneyInput } from './BudgetFields';
+import { DueDayField } from './DueDayField';
 import { saveItem } from '../actions';
 import { revertItemPatch, withItemPatch } from '@/lib/budget/draft';
 import type { Commit } from './useLiveBudget';
@@ -37,6 +39,7 @@ export function LineItemDetail({
   groupName,
   groupColor,
   spent,
+  monthParam,
   transactions,
   onOpenChange,
   onCommit,
@@ -47,6 +50,7 @@ export function LineItemDetail({
   groupName: string;
   groupColor: string;
   spent: number;
+  monthParam: string;
   transactions: BudgetMonth['transactions'];
   onOpenChange: (open: boolean) => void;
   onCommit: Commit;
@@ -57,11 +61,12 @@ export function LineItemDetail({
   const open = item !== null;
   const body = item ? (
     <LineItemBody
-      key={`${item.id}:${item.name}:${item.planned}`}
+      key={`${item.id}:${item.name}:${item.planned}:${item.dueDay ?? ''}`}
       item={item}
       groupName={groupName}
       groupColor={groupColor}
       spent={spent}
+      monthParam={monthParam}
       transactions={transactions}
       surface={isMobile ? 'drawer' : 'dialog'}
       onCommit={onCommit}
@@ -104,6 +109,7 @@ function LineItemBody({
   groupName,
   groupColor,
   spent,
+  monthParam,
   transactions,
   surface,
   onCommit,
@@ -115,6 +121,7 @@ function LineItemBody({
   groupName: string;
   groupColor: string;
   spent: number;
+  monthParam: string;
   transactions: BudgetMonth['transactions'];
   surface: 'dialog' | 'drawer';
   onCommit: Commit;
@@ -124,6 +131,9 @@ function LineItemBody({
 }) {
   const [name, setName] = useState(item.name);
   const [amount, setAmount] = useState(item.planned.toFixed(2));
+  const [dueDay, setDueDay] = useState(
+    item.dueDay === null ? '' : String(item.dueDay),
+  );
   const [pending, setPending] = useState(false);
   const activity = itemActivity(transactions, item.id);
   const typed = parseMoneyInput(amount);
@@ -137,9 +147,14 @@ function LineItemBody({
     event.preventDefault();
     const nextAmount = parseMoneyInput(amount);
     const nextName = name.trim();
+    const nextDue = dueDayFromInput(dueDay);
     if (!nextName) return;
     if (nextAmount === null) {
       toast.error('Enter a valid amount.');
+      return;
+    }
+    if (nextDue === undefined) {
+      toast.error('Pick a day from 1 to 31.');
       return;
     }
     setPending(true);
@@ -147,7 +162,12 @@ function LineItemBody({
       async ({ resolveId }) => {
         const id = await resolveId(item.id);
         if (!id) return { error: null, skipped: true };
-        return saveItem({ id, name: nextName, planned: nextAmount });
+        return saveItem({
+          id,
+          name: nextName,
+          planned: nextAmount,
+          dueDay: nextDue,
+        });
       },
       {
         success: 'Item updated',
@@ -155,13 +175,14 @@ function LineItemBody({
           withItemPatch(current, canonicalId(item.id), {
             name: nextName,
             planned: nextAmount,
+            dueDay: nextDue,
           }),
         undo: (current, canonicalId) =>
           revertItemPatch(
             current,
             canonicalId(item.id),
-            { name: nextName, planned: nextAmount },
-            { name: item.name, planned: item.planned },
+            { name: nextName, planned: nextAmount, dueDay: nextDue },
+            { name: item.name, planned: item.planned, dueDay: item.dueDay },
           ),
       },
     );
@@ -174,7 +195,7 @@ function LineItemBody({
       <ItemHeading
         surface={surface}
         title={item.name}
-        description='Name, plan, and this month’s activity.'
+        description='Name, plan, due day, and this month’s activity.'
       />
       <form
         onSubmit={(event) => {
@@ -201,6 +222,11 @@ function LineItemBody({
             onChange={(event) => setAmount(event.target.value)}
           />
         </label>
+        <DueDayField
+          value={dueDay}
+          monthParam={monthParam}
+          onChange={setDueDay}
+        />
         <div className='flex items-center justify-between gap-3 py-1 text-[14px]'>
           <span className='text-[var(--bb-sub)]'>Group</span>
           <span className='flex min-w-0 items-center justify-end gap-2 font-semibold'>

@@ -42,7 +42,10 @@ function serverKey(budget: BudgetMonth) {
     .map(
       (group) =>
         `${group.id}:${group.name}:${group.colorKey}:${group.items
-          .map((item) => `${item.id}:${item.name}:${item.planned}`)
+          .map(
+            (item) =>
+              `${item.id}:${item.name}:${item.planned}:${item.dueDay ?? ''}`,
+          )
           .join(',')}`,
     )
     .join('|');
