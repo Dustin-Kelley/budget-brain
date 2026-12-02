@@ -113,11 +113,18 @@ export function CategoryColorPicker({
                     }}
                   />
                   {selected ? (
-                    <Check
-                      aria-hidden
-                      strokeWidth={3}
-                      className='absolute size-3.5 text-white dark:text-[#141414]'
-                    />
+                    <>
+                      <Check
+                        aria-hidden
+                        strokeWidth={5}
+                        className='absolute size-4 text-[var(--bb-surface)]'
+                      />
+                      <Check
+                        aria-hidden
+                        strokeWidth={2.75}
+                        className='absolute size-3.5 text-[var(--bb-text)]'
+                      />
+                    </>
                   ) : null}
                 </span>
                 <span className='text-center text-[10px] leading-none text-[var(--bb-sub)]'>

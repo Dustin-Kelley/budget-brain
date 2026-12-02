@@ -3,8 +3,9 @@
  *
  * One palette for every category. No blue, no green, and no true red, so
  * these tags stay clear of the under-budget green, the over-budget red, and
- * the black-and-white chrome. Light and dark hexes live in `app/globals.css`
- * as `--bb-cat-<key>`.
+ * the white or near-black page. The same keys are retinted in
+ * `app/globals.css` for each Settings theme, in light and dark, as
+ * `--bb-cat-<key>`.
  *
  * The key is the stable id. The name is the hue people see. Keys are not
  * renamed, so the existing `categories_color_palette` check still accepts a
