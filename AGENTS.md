@@ -42,7 +42,9 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
  `20261130142743_category_sort_order.sql` on that hosted project before move
  up / move down can save. Color themes also need
  `20261202032338_user_color_theme.sql` on that hosted project before a picked
- theme can save.
+ theme can save. Debts also need
+ `20261202142544_debts.sql` on that hosted project before a debt can be saved
+ or a budget item can be linked to one.
 
 ### Non-obvious gotchas
 
@@ -61,11 +63,11 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
   link is one-time use.
 - After login the app redirects to the `/welcome` marketing page; the actual
   overview is at `/`, accounts/import at `/accounts`, ledger at `/transactions`,
-  and the envelope planner at `/plan`.
+  the envelope planner at `/plan`, and debts at `/debts`.
 
 ### Lint / build / test
 
 - Lint: `npm run lint`
 - Build: `npm run build`
 - Run (dev): `npm run dev`
-- Tests: none configured.
+- Tests: `npm test` runs the debt payoff math. There is no broader app test framework.

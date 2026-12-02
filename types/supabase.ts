@@ -78,6 +78,80 @@ export type Database = {
           },
         ]
       }
+      debts: {
+        Row: {
+          apr: number
+          archived: boolean
+          balance: number
+          balance_as_of: string
+          created_at: string
+          due_day: number | null
+          final_payment_date: string | null
+          household_id: string
+          id: string
+          kind: string
+          lender: string | null
+          name: string
+          notes: string | null
+          original_balance: number
+          planned_payment: number | null
+          required_payment: number
+          start_date: string | null
+          term_months: number | null
+          updated_at: string
+        }
+        Insert: {
+          apr?: number
+          archived?: boolean
+          balance: number
+          balance_as_of: string
+          created_at?: string
+          due_day?: number | null
+          final_payment_date?: string | null
+          household_id: string
+          id?: string
+          kind?: string
+          lender?: string | null
+          name: string
+          notes?: string | null
+          original_balance: number
+          planned_payment?: number | null
+          required_payment: number
+          start_date?: string | null
+          term_months?: number | null
+          updated_at?: string
+        }
+        Update: {
+          apr?: number
+          archived?: boolean
+          balance?: number
+          balance_as_of?: string
+          created_at?: string
+          due_day?: number | null
+          final_payment_date?: string | null
+          household_id?: string
+          id?: string
+          kind?: string
+          lender?: string | null
+          name?: string
+          notes?: string | null
+          original_balance?: number
+          planned_payment?: number | null
+          required_payment?: number
+          start_date?: string | null
+          term_months?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debts_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household: {
         Row: {
           created_at: string
@@ -152,6 +226,7 @@ export type Database = {
           category_id: string
           created_at: string
           created_by: string | null
+          debt_id: string | null
           id: string
           month: number | null
           name: string | null
@@ -163,6 +238,7 @@ export type Database = {
           category_id: string
           created_at?: string
           created_by?: string | null
+          debt_id?: string | null
           id?: string
           month?: number | null
           name?: string | null
@@ -174,6 +250,7 @@ export type Database = {
           category_id?: string
           created_at?: string
           created_by?: string | null
+          debt_id?: string | null
           id?: string
           month?: number | null
           name?: string | null
@@ -194,6 +271,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "line_items_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
             referencedColumns: ["id"]
           },
         ]

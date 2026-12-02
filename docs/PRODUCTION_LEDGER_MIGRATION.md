@@ -12,6 +12,11 @@ migrations against the **production** Supabase project used by Vercel:
    as a palette key
 5. `supabase/migrations/20261130142743_category_sort_order.sql` —
    `categories.sort_order`, plus the swap used by move up / move down
+6. `supabase/migrations/20261202032338_user_color_theme.sql` — `users.color_theme`
+7. `supabase/migrations/20261202142544_debts.sql` — household `debts`, plus
+   nullable `line_items.debt_id` so a budget item’s expenses count as payments.
+   The link is copied when a month is rolled over. Apply this before the Debts
+   page can save.
 
 On the hosted project the color column already exists. An older `add_category_color`
 migration (not in this repo) stored raw hex such as `#3b82f6`, `#ec4899`, and
@@ -32,6 +37,10 @@ created-at order, and the move buttons tell you the order saves after the
 database update. Apply this file on the hosted project. It only fills rows
 that do not already have an order, so running it twice does not wipe a saved
 order.
+
+Step 7 is required before a debt can be saved and before a budget item can be
+linked to one. Until then the Debts page explains that the database update is
+still waiting, and the budget still loads.
 
 ## Option A — Supabase SQL editor
 
