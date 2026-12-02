@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/shell/Icon';
+import { dueDayLabel, dueDayFromInput } from '@/lib/budget/dueDay';
 import { formatCurrency } from '@/lib/ledger/constants';
 import {
   budgetTotals,
@@ -76,6 +77,7 @@ import { SpendBar } from '@/components/bb/SpendBar';
 import { MoneyField, NameField } from './BudgetFields';
 import { CategoryOrderButtons } from './CategoryOrderButtons';
 import { AddTransactionFab } from './AddTransactionFab';
+import { DueDayField } from './DueDayField';
 import { LineItemDetail } from './LineItemDetail';
 import type { DebtChoice } from '@/app/queries/getDebts';
 import {
@@ -433,6 +435,7 @@ export function BudgetScreen({
         groupName={openItem ? openItem.groupName : ''}
         groupColor={openItem ? openItem.groupColor : 'var(--bb-dim)'}
         spent={openItem ? openItem.spent : 0}
+        monthParam={budget.monthParam}
         transactions={budget.transactions}
         onOpenChange={(open) => {
           if (!open) closeDetails();
@@ -964,6 +967,8 @@ function GroupCard({
             key={item.id}
             name={item.name}
             planned={item.planned}
+            dueDay={item.dueDay}
+            monthParam={monthParam}
             spent={spentByItem.get(item.id) ?? 0}
             color={color}
             view={view}
@@ -1011,6 +1016,8 @@ function GroupCard({
 function LineItemRow({
   name,
   planned,
+  dueDay,
+  monthParam,
   spent,
   color,
   view,
@@ -1020,6 +1027,8 @@ function LineItemRow({
 }: {
   name: string;
   planned: number;
+  dueDay: number | null;
+  monthParam: string;
   spent: number;
   color: string;
   view: BudgetView;
@@ -1036,9 +1045,11 @@ function LineItemRow({
     amountColor = 'var(--bb-good-text)';
   }
 
+  const dueLabel = dueDayLabel(dueDay, monthParam);
   let rowLabel: string | undefined;
   if (view === 'remaining' && !editing) {
     rowLabel = `Add a transaction for ${name}, ${formatCurrency(shown)} remaining`;
+    if (dueLabel) rowLabel = `${rowLabel}, ${dueLabel}`;
   }
 
   return (
@@ -1051,8 +1062,13 @@ function LineItemRow({
             aria-label={rowLabel}
             onClick={onOpen}
           >
-            <span className='min-w-0 flex-1 truncate text-base md:text-[14.5px]'>
-              {name}
+            <span className='flex min-w-0 flex-1 items-baseline gap-2'>
+              <span className='truncate text-base md:text-[14.5px]'>{name}</span>
+              {dueLabel ? (
+                <span className='shrink-0 text-[12px] text-[var(--bb-dim)]'>
+                  {dueLabel}
+                </span>
+              ) : null}
             </span>
             <span
               className='shrink-0 text-right text-[14px] font-semibold tabular-nums'
@@ -1096,6 +1112,7 @@ function AddItemForm({
   onCommit: Commit;
 }) {
   const [name, setName] = useState('');
+  const [dueDay, setDueDay] = useState('');
   const [pending, setPending] = useState(false);
   const gate = useRef(false);
 
@@ -1103,6 +1120,8 @@ function AddItemForm({
     event.preventDefault();
     const nextName = name.trim();
     if (!nextName) return;
+    const nextDue = dueDayFromInput(dueDay);
+    if (nextDue === undefined) return;
     if (!claimSubmit(gate)) return;
     const tempId = createTempId();
     setPending(true);
@@ -1110,7 +1129,12 @@ function AddItemForm({
       async ({ resolveId }) => {
         const groupId = await resolveId(categoryId);
         if (!groupId) return { error: null, skipped: true };
-        return addItem({ categoryId: groupId, name: nextName, monthParam });
+        return addItem({
+          categoryId: groupId,
+          name: nextName,
+          monthParam,
+          dueDay: nextDue,
+        });
       },
       {
         success: 'Item added',
@@ -1120,6 +1144,7 @@ function AddItemForm({
             id: tempId,
             name: nextName,
             planned: 0,
+            dueDay: nextDue,
             debtId: null,
           }),
         undo: (current, canonicalId) =>
@@ -1128,7 +1153,10 @@ function AddItemForm({
     );
     releaseSubmit(gate);
     setPending(false);
-    if (saved) setName('');
+    if (saved) {
+      setName('');
+      setDueDay('');
+    }
   }
 
   return (
@@ -1136,7 +1164,7 @@ function AddItemForm({
       onSubmit={(event) => {
         void onSubmit(event);
       }}
-      className='mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center'
+      className='mt-3 flex flex-col gap-2'
     >
       <input
         aria-label='New item name'
@@ -1144,6 +1172,11 @@ function AddItemForm({
         placeholder='Add an item'
         onChange={(event) => setName(event.target.value)}
         className='bb-field sm:min-w-[160px] sm:flex-1'
+      />
+      <DueDayField
+        value={dueDay}
+        monthParam={monthParam}
+        onChange={setDueDay}
       />
       <button
         type='submit'

@@ -26,6 +26,20 @@ export function isMissingCategoryColor(error: {
   return false;
 }
 
+/** True when PostgREST is talking to a database that has no line_items.due_day yet. */
+export function isMissingLineItemDueDay(error: {
+  code?: string;
+  message?: string;
+} | null) {
+  if (!error) return false;
+  const message = (error.message ?? '').toLowerCase();
+  if (!message.includes('due_day')) return false;
+  if (error.code === '42703' || error.code === 'PGRST204') return true;
+  if (message.includes('does not exist')) return true;
+  if (message.includes('schema cache')) return true;
+  return false;
+}
+
 /** True when sort_order, or the swap function that writes it, is not on this database yet. */
 export function isMissingCategorySortOrder(error: {
   code?: string;

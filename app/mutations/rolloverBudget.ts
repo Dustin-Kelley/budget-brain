@@ -118,6 +118,7 @@ export const rolloverBudget = async ({ fromDate, toDate }: { fromDate: string; t
         month: number;
         year: number;
         debt_id?: string | null;
+        due_day?: number;
       } = {
         name: lineItem.name,
         category_id: newCat.id,
@@ -129,6 +130,7 @@ export const rolloverBudget = async ({ fromDate, toDate }: { fromDate: string; t
       if (Object.prototype.hasOwnProperty.call(lineItem, 'debt_id')) {
         row.debt_id = lineItem.debt_id;
       }
+      if (typeof lineItem.due_day === 'number') row.due_day = lineItem.due_day;
       const { error: newLineItemError } = await supabase
         .from('line_items')
         .insert(row);

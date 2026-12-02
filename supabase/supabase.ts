@@ -431,6 +431,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           debt_id: string | null
+          due_day: number | null
           id: string
           month: number | null
           name: string | null
@@ -443,6 +444,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           debt_id?: string | null
+          due_day?: number | null
           id?: string
           month?: number | null
           name?: string | null
@@ -455,6 +457,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           debt_id?: string | null
+          due_day?: number | null
           id?: string
           month?: number | null
           name?: string | null

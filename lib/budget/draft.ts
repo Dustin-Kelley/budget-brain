@@ -209,7 +209,12 @@ export function withItem(
 export function withItemPatch(
   budget: BudgetMonth,
   id: string,
-  patch: { name?: string; planned?: number; debtId?: string | null },
+  patch: {
+    name?: string;
+    planned?: number;
+    dueDay?: number | null;
+    debtId?: string | null;
+  },
 ) {
   return {
     ...budget,
@@ -375,10 +380,25 @@ export function revertIncomePatch(
 export function revertItemPatch(
   current: BudgetMonth,
   id: string,
-  written: { name?: string; planned?: number; debtId?: string | null },
-  prior: { name?: string; planned?: number; debtId?: string | null },
+  written: {
+    name?: string;
+    planned?: number;
+    dueDay?: number | null;
+    debtId?: string | null;
+  },
+  prior: {
+    name?: string;
+    planned?: number;
+    dueDay?: number | null;
+    debtId?: string | null;
+  },
 ) {
-  let row: { name: string; planned: number; debtId: string | null } | null =
+  let row: {
+    name: string;
+    planned: number;
+    dueDay: number | null;
+    debtId: string | null;
+  } | null =
     null;
   for (const group of current.groups) {
     const item = group.items.find((entry) => entry.id === id);
@@ -388,7 +408,12 @@ export function revertItemPatch(
     }
   }
   if (!row) return current;
-  const patch: { name?: string; planned?: number; debtId?: string | null } =
+  const patch: {
+    name?: string;
+    planned?: number;
+    dueDay?: number | null;
+    debtId?: string | null;
+  } =
     {};
   if (written.name !== undefined && row.name === written.name) {
     patch.name = prior.name;
@@ -396,12 +421,16 @@ export function revertItemPatch(
   if (written.planned !== undefined && row.planned === written.planned) {
     patch.planned = prior.planned;
   }
+  if (written.dueDay !== undefined && row.dueDay === written.dueDay) {
+    patch.dueDay = prior.dueDay;
+  }
   if (written.debtId !== undefined && row.debtId === written.debtId) {
     patch.debtId = prior.debtId;
   }
   if (
     patch.name === undefined &&
     patch.planned === undefined &&
+    patch.dueDay === undefined &&
     patch.debtId === undefined
   ) {
     return current;
