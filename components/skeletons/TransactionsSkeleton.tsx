@@ -6,7 +6,7 @@ const DAYS = [
   { label: 'w-24', rows: ['w-36', 'w-28'] },
 ];
 
-/** Heading, filter row, and the day-grouped list. Render inside the page's column. */
+/** Summary, filters, and the day-grouped list. Render inside the page's column. */
 export function TransactionsSkeleton() {
   return (
     <>
@@ -15,10 +15,34 @@ export function TransactionsSkeleton() {
         titleWidth='w-48'
       />
 
+      <div
+        aria-hidden
+        className='bb-card px-4 py-4 sm:px-6'
+      >
+        <Skeleton className='h-4 w-56 rounded-md' />
+        <div className='mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4'>
+          {['Received', 'Spent', 'Left', 'Count'].map((label) => (
+            <div
+              key={label}
+              className='rounded-[12px] bg-[var(--bb-surface-2)] px-2.5 py-2.5'
+            >
+              <Skeleton className='h-3 w-14 rounded-md' />
+              <Skeleton className='mt-2 h-5 w-16 rounded-md' />
+            </div>
+          ))}
+        </div>
+        <Skeleton className='mt-3 h-11 w-full rounded-2xl' />
+      </div>
+
       <Skeleton
         aria-hidden
-        className='h-10 w-[210px] rounded-full md:h-9'
+        className='h-11 w-full rounded-full'
       />
+      <div className='flex gap-2'>
+        <Skeleton className='h-10 w-28 rounded-full' />
+        <Skeleton className='h-10 w-24 rounded-full' />
+        <Skeleton className='h-10 w-24 rounded-full' />
+      </div>
 
       <div
         aria-hidden

@@ -41,6 +41,8 @@ export type BudgetTransaction = {
   accountId: string | null;
   accountName: string | null;
   kind: BudgetKind;
+  /** When the row was created. Keeps order stable inside a single day. */
+  createdAt?: string;
 };
 
 export type BudgetMonth = {
