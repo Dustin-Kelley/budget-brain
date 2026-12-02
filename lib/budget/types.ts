@@ -12,6 +12,8 @@ export type BudgetItem = {
   id: string;
   name: string;
   planned: number;
+  /** Day of the month, 1–31. Null when the item has no due date. */
+  dueDay: number | null;
 };
 
 export type BudgetGroup = {

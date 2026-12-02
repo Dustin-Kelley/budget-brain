@@ -7,10 +7,12 @@ import { kindFromType, money } from '@/lib/budget/math';
 import { resolveCategoryColor } from '@/lib/category-colors';
 import { ensureBudgetDefaults } from '@/app/mutations/ensureBudgetDefaults';
 import { orderCategories } from '@/lib/budget/categoryOrder';
+import { storedDueDay } from '@/lib/budget/dueDay';
 import {
   isMissingAccountColumn,
   isMissingCategoryColor,
   isMissingCategorySortOrder,
+  isMissingLineItemDueDay,
 } from '@/lib/budget/schema';
 import {
   monthLabel,
@@ -166,6 +168,7 @@ async function loadBudgetMonth(
         id: item.id,
         name: item.name?.trim() || 'Item',
         planned: money(item.planned_amount),
+        dueDay: storedDueDay(item.due_day),
       })),
     };
   });
@@ -274,9 +277,17 @@ type CategoryRow = {
         name: string | null;
         planned_amount: number | null;
         created_at: string;
+        due_day: number | null;
       }[]
     | null;
 };
+
+function lineItemColumns(withDue: boolean) {
+  if (withDue) {
+    return 'id, name, planned_amount, created_at, due_day';
+  }
+  return 'id, name, planned_amount, created_at';
+}
 
 async function loadMonthCategories(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -284,12 +295,39 @@ async function loadMonthCategories(
   monthNumber: number,
   yearNumber: number,
 ): Promise<{ data: CategoryRow[] | null; error: { message: string } | null }> {
+  const loaded = await loadMonthCategoriesOnce(
+    supabase,
+    householdId,
+    monthNumber,
+    yearNumber,
+    true,
+  );
+  if (loaded.error && isMissingLineItemDueDay(loaded.error)) {
+    return loadMonthCategoriesOnce(
+      supabase,
+      householdId,
+      monthNumber,
+      yearNumber,
+      false,
+    );
+  }
+  return loaded;
+}
+
+async function loadMonthCategoriesOnce(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  householdId: string,
+  monthNumber: number,
+  yearNumber: number,
+  withDue: boolean,
+): Promise<{ data: CategoryRow[] | null; error: { message: string } | null }> {
+  const items = lineItemColumns(withDue);
   const withColor = (useSort: boolean) =>
     orderCategories(
       supabase
         .from('categories')
         .select(
-          'id, name, color, created_at, line_items(id, name, planned_amount, created_at)',
+          `id, name, color, created_at, line_items(${items})`,
         )
         .eq('household_id', householdId)
         .eq('month', monthNumber)
@@ -302,16 +340,17 @@ async function loadMonthCategories(
     result = await withColor(false);
   }
   if (!result.error || !isMissingCategoryColor(result.error)) {
-    return { data: result.data, error: result.error };
+    return {
+      data: toCategoryRows(result.data, withDue),
+      error: result.error,
+    };
   }
 
   const plain = (useSort: boolean) =>
     orderCategories(
       supabase
         .from('categories')
-        .select(
-          'id, name, created_at, line_items(id, name, planned_amount, created_at)',
-        )
+        .select(`id, name, created_at, line_items(${items})`)
         .eq('household_id', householdId)
         .eq('month', monthNumber)
         .eq('year', yearNumber),
@@ -322,11 +361,44 @@ async function loadMonthCategories(
   if (fallback.error && isMissingCategorySortOrder(fallback.error)) {
     fallback = await plain(false);
   }
-  const data = (fallback.data ?? []).map((row) => ({
-    ...row,
-    color: null,
-  }));
+  const data = toCategoryRows(fallback.data, withDue);
   return { data, error: fallback.error };
+}
+
+function toCategoryRows(
+  rows:
+    | {
+        id: string;
+        name: string | null;
+        color?: string | null;
+        created_at: string;
+        line_items:
+          | {
+              id: string;
+              name: string | null;
+              planned_amount: number | null;
+              created_at: string;
+              due_day?: number | null;
+            }[]
+          | null;
+      }[]
+    | null,
+  withDue: boolean,
+): CategoryRow[] | null {
+  if (!rows) return null;
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    color: row.color ?? null,
+    created_at: row.created_at,
+    line_items: (row.line_items ?? []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      planned_amount: item.planned_amount,
+      created_at: item.created_at,
+      due_day: withDue ? storedDueDay(item.due_day) : null,
+    })),
+  }));
 }
 
 async function readSummaryTransactions(

@@ -110,16 +110,26 @@ export const rolloverBudget = async ({ fromDate, toDate }: { fromDate: string; t
     }
     // Insert line items for this category
     for (const lineItem of category.line_items || []) {
+      const row: {
+        name: string | null;
+        category_id: string;
+        created_by: string;
+        planned_amount: number | null;
+        month: number;
+        year: number;
+        due_day?: number;
+      } = {
+        name: lineItem.name,
+        category_id: newCat.id,
+        created_by: currentUser.id,
+        planned_amount: lineItem.planned_amount,
+        month: toMonth,
+        year: toYear,
+      };
+      if (typeof lineItem.due_day === 'number') row.due_day = lineItem.due_day;
       const { error: newLineItemError } = await supabase
         .from('line_items')
-        .insert({
-          name: lineItem.name,
-          category_id: newCat.id,
-          created_by: currentUser.id,
-          planned_amount: lineItem.planned_amount,
-          month: toMonth,
-          year: toYear,
-        });
+        .insert(row);
       if (newLineItemError) {
         return { error: newLineItemError };
       }

@@ -25,6 +25,19 @@ export function toMonthParam(monthNumber: number, year: number) {
   return `${MONTH_NAMES[monthNumber - 1]}-${year}`;
 }
 
+/** `February-2026` from the month stepper. Null when the param is not one of those. */
+export function parseMonthParam(monthParam: string) {
+  const dash = monthParam.indexOf('-');
+  if (dash < 1) return null;
+  const name = monthParam.slice(0, dash);
+  const year = Number(monthParam.slice(dash + 1));
+  const index = MONTH_NAMES.findIndex(
+    (month) => month.toLowerCase() === name.toLowerCase(),
+  );
+  if (index < 0 || !Number.isInteger(year)) return null;
+  return { monthNumber: index + 1, year };
+}
+
 export function monthLabel(monthNumber: number, year: number) {
   return `${MONTH_NAMES[monthNumber - 1]} ${year}`;
 }
