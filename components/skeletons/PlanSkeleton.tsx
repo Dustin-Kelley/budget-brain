@@ -17,7 +17,7 @@ export function PlanSkeleton() {
       />
       <div
         aria-hidden
-        className='flex flex-col gap-4 pb-[calc(5rem+env(safe-area-inset-bottom,0px))]'
+        className='flex flex-col gap-4 md:pb-[calc(5rem+env(safe-area-inset-bottom,0px))]'
       >
         <section className='bb-card flex flex-col gap-4 px-4 py-4 sm:px-6 sm:py-5'>
           <div className='flex flex-col gap-2'>
