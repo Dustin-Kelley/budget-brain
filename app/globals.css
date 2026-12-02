@@ -636,17 +636,14 @@
     display: inline-flex;
   }
   .bb-fab-icon[data-spinning='true'] {
-    animation: bb-fab-spin 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
+    animation: bb-fab-spin 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }
   @keyframes bb-fab-spin {
     from {
-      transform: rotate(0deg) scale(1);
-    }
-    40% {
-      transform: rotate(200deg) scale(1.25);
+      transform: rotate(0deg);
     }
     to {
-      transform: rotate(360deg) scale(1);
+      transform: rotate(360deg);
     }
   }
   @media (prefers-reduced-motion: reduce) {
