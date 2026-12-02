@@ -5,7 +5,11 @@ import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getAccounts } from '@/app/queries/getAccounts';
 import { getNavMode } from '@/components/shell/AppShell';
 import { Icon } from '@/components/shell/Icon';
-import { Skeleton } from '@/components/ui/skeleton';
+import {
+  ConnectionsSkeleton,
+  HouseholdSkeleton,
+  ProfileSkeleton,
+} from '@/components/skeletons/SettingsSkeleton';
 import LogoutButton from '@/components/app/LogoutButton';
 import { ResetBudgetButton } from '@/app/components/ResetBudgetButton';
 import { AppearanceSettings } from './components/AppearanceSettings';
@@ -40,7 +44,7 @@ export default async function SettingsPage({
 
       <section>
         <div className='bb-kicker mb-3'>Connections</div>
-        <Suspense fallback={<Skeleton className='h-32 rounded-2xl' />}>
+        <Suspense fallback={<ConnectionsSkeleton />}>
           <Connections />
         </Suspense>
       </section>
@@ -68,10 +72,10 @@ export default async function SettingsPage({
 
       <section className='flex flex-col gap-4'>
         <div className='bb-kicker'>Household &amp; profile</div>
-        <Suspense fallback={<Skeleton className='h-40 rounded-2xl' />}>
+        <Suspense fallback={<HouseholdSkeleton />}>
           <HouseHold />
         </Suspense>
-        <Suspense fallback={<Skeleton className='h-40 rounded-2xl' />}>
+        <Suspense fallback={<ProfileSkeleton />}>
           <Profile />
         </Suspense>
       </section>

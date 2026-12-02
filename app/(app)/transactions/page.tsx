@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
-import { Skeleton } from '@/components/ui/skeleton';
+import { TransactionsSkeleton } from '@/components/skeletons/TransactionsSkeleton';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
 import { BudgetTransactionList } from './components/BudgetTransactionList';
 
@@ -25,7 +25,7 @@ export default async function TransactionsPage({
     <div className='flex flex-col gap-[18px] pb-[calc(5rem+env(safe-area-inset-bottom,0px))]'>
       <Suspense
         key={`${params.month ?? ''}:${params.track ?? ''}:${params.account ?? ''}`}
-        fallback={<Skeleton className='h-[600px] rounded-2xl' />}
+        fallback={<TransactionsSkeleton />}
       >
         <BudgetTransactions
           month={params.month}

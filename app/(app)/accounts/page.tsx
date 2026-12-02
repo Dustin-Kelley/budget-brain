@@ -14,7 +14,7 @@ import {
 import { ACCOUNT_PURPOSES, formatCurrency } from '@/lib/ledger/constants';
 import { withMonth } from '@/lib/budget/month';
 import { Icon } from '@/components/shell/Icon';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AccountsSkeleton } from '@/components/skeletons/AccountsSkeleton';
 
 export default async function AccountsPage({
   searchParams,
@@ -30,7 +30,7 @@ export default async function AccountsPage({
     <div className='flex flex-col gap-5'>
       <Suspense
         key={params.month ?? 'current'}
-        fallback={<Skeleton className='h-[520px] rounded-2xl' />}
+        fallback={<AccountsSkeleton />}
       >
         <AccountsBody month={params.month} />
       </Suspense>

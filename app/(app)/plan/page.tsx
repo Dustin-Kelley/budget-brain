@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
-import { Skeleton } from '@/components/ui/skeleton';
+import { PlanSkeleton } from '@/components/skeletons/PlanSkeleton';
 import { BudgetScreen } from './components/BudgetScreen';
 
 export default async function PlanPage({
@@ -19,7 +19,7 @@ export default async function PlanPage({
     <div className='flex flex-col gap-5'>
       <Suspense
         key={month ?? 'current'}
-        fallback={<Skeleton className='h-[640px] rounded-2xl' />}
+        fallback={<PlanSkeleton />}
       >
         <BudgetBody month={month} />
       </Suspense>

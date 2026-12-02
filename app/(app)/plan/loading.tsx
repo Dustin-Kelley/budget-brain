@@ -1,9 +1,9 @@
-import { Skeleton } from '@/components/ui/skeleton';
+import { PlanSkeleton } from '@/components/skeletons/PlanSkeleton';
 
 export default function PlanLoading() {
   return (
     <div className='flex flex-col gap-5'>
-      <Skeleton className='h-[640px] rounded-2xl' />
+      <PlanSkeleton />
     </div>
   );
 }
