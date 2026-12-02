@@ -27,7 +27,7 @@ export function AppHeader({
   const isTop = mode === 'top';
 
   return (
-    <header className='bb-header sticky top-0 z-20 flex min-h-14 flex-none flex-nowrap items-center gap-2 bg-[var(--bb-bg)]'>
+    <header className='bb-header sticky top-0 z-20 flex min-h-14 flex-none flex-nowrap items-center gap-2'>
       {isTop ? (
         <div className='flex min-w-0 flex-1 items-center gap-3 md:gap-[18px]'>
           <Link

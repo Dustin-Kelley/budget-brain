@@ -36,7 +36,7 @@ export function bucketFor({
   return 'uncategorized';
 }
 
-/** Grayscale slices. Green and red are reserved for under and over budget. */
+/** Chart slices follow the color theme. Green and red stay under and over budget. */
 const NEEDS_RAMP = [
   'var(--bb-g1)',
   'var(--bb-g2)',
