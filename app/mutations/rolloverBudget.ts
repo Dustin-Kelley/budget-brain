@@ -117,6 +117,7 @@ export const rolloverBudget = async ({ fromDate, toDate }: { fromDate: string; t
         planned_amount: number | null;
         month: number;
         year: number;
+        debt_id?: string | null;
         due_day?: number;
       } = {
         name: lineItem.name,
@@ -126,6 +127,9 @@ export const rolloverBudget = async ({ fromDate, toDate }: { fromDate: string; t
         month: toMonth,
         year: toYear,
       };
+      if (Object.prototype.hasOwnProperty.call(lineItem, 'debt_id')) {
+        row.debt_id = lineItem.debt_id;
+      }
       if (typeof lineItem.due_day === 'number') row.due_day = lineItem.due_day;
       const { error: newLineItemError } = await supabase
         .from('line_items')

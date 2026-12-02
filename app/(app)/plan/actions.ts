@@ -11,6 +11,7 @@ import {
   isMissingAccountColumn,
   isMissingCategoryColor,
   isMissingCategorySortOrder,
+  isMissingDebtLink,
   isMissingLineItemDueDay,
 } from '@/lib/budget/schema';
 import { insertCategory } from '@/lib/budget/writeCategory';
@@ -25,6 +26,7 @@ function revalidateBudget() {
   revalidatePath('/plan');
   revalidatePath('/transactions');
   revalidatePath('/accounts');
+  revalidatePath('/debts');
 }
 
 async function context() {
@@ -335,6 +337,7 @@ export async function saveItem(input: {
   id: string;
   name?: string;
   planned?: number;
+  debtId?: string | null;
   dueDay?: number | null;
 }) {
   const { supabase, householdId } = await context();
@@ -344,6 +347,7 @@ export async function saveItem(input: {
   const patch: {
     name?: string;
     planned_amount?: number;
+    debt_id?: string | null;
     due_day?: number | null;
   } = {};
   if (input.name !== undefined) {
@@ -363,6 +367,20 @@ export async function saveItem(input: {
     }
     patch.due_day = due.dueDay;
   }
+  if (input.debtId !== undefined) {
+    if (input.debtId === null) {
+      patch.debt_id = null;
+    } else {
+      const { data: debt } = await supabase
+        .from('debts')
+        .select('id')
+        .eq('id', input.debtId)
+        .eq('household_id', householdId)
+        .maybeSingle();
+      if (!debt) return { error: 'That debt is not in this household.' };
+      patch.debt_id = input.debtId;
+    }
+  }
   if (Object.keys(patch).length === 0) return { error: null };
 
   const { error } = await supabase
@@ -370,6 +388,9 @@ export async function saveItem(input: {
     .update(patch)
     .eq('id', input.id);
 
+  if (error && isMissingDebtLink(error)) {
+    return { error: 'Linking a debt waits for the database update.' };
+  }
   if (error && isMissingLineItemDueDay(error)) {
     if (patch.due_day != null) {
       return {
@@ -379,11 +400,18 @@ export async function saveItem(input: {
     const rest = { ...patch };
     delete rest.due_day;
     if (Object.keys(rest).length === 0) return { error: null };
-    const retry = await supabase.from('line_items').update(rest).eq('id', input.id);
+    const retry = await supabase
+      .from('line_items')
+      .update(rest)
+      .eq('id', input.id);
+    if (retry.error && isMissingDebtLink(retry.error)) {
+      return { error: 'Linking a debt waits for the database update.' };
+    }
     if (retry.error) return { error: 'Could not update that item.' };
     return { error: null };
   }
   if (error) return { error: 'Could not update that item.' };
+  revalidatePath('/debts');
   return { error: null };
 }
 

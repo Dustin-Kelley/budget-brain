@@ -33,6 +33,8 @@ import type { Commit } from './useLiveBudget';
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
 import { SpendBar } from '@/components/bb/SpendBar';
 import { MoneyInput } from '@/components/ui/money-input';
+import type { DebtChoice } from '@/app/queries/getDebts';
+import Link from 'next/link';
 
 export function LineItemDetail({
   item,
@@ -45,6 +47,7 @@ export function LineItemDetail({
   onCommit,
   onAddTransaction,
   onEditTransaction,
+  debts,
 }: {
   item: BudgetItem | null;
   groupName: string;
@@ -56,12 +59,13 @@ export function LineItemDetail({
   onCommit: Commit;
   onAddTransaction: (lineItemId: string) => void;
   onEditTransaction: (id: string) => void;
+  debts: { ready: boolean; debts: DebtChoice[] };
 }) {
   const isMobile = useMediaQuery('(max-width: 767px)');
   const open = item !== null;
   const body = item ? (
     <LineItemBody
-      key={`${item.id}:${item.name}:${item.planned}:${item.dueDay ?? ''}`}
+      key={`${item.id}:${item.name}:${item.planned}:${item.dueDay ?? ''}:${item.debtId ?? ''}`}
       item={item}
       groupName={groupName}
       groupColor={groupColor}
@@ -73,6 +77,7 @@ export function LineItemDetail({
       onClose={() => onOpenChange(false)}
       onAddTransaction={onAddTransaction}
       onEditTransaction={onEditTransaction}
+      debts={debts}
     />
   ) : null;
 
@@ -116,6 +121,7 @@ function LineItemBody({
   onClose,
   onAddTransaction,
   onEditTransaction,
+  debts,
 }: {
   item: BudgetItem;
   groupName: string;
@@ -128,12 +134,14 @@ function LineItemBody({
   onClose: () => void;
   onAddTransaction: (lineItemId: string) => void;
   onEditTransaction: (id: string) => void;
+  debts: { ready: boolean; debts: DebtChoice[] };
 }) {
   const [name, setName] = useState(item.name);
   const [amount, setAmount] = useState(item.planned.toFixed(2));
   const [dueDay, setDueDay] = useState(
     item.dueDay === null ? '' : String(item.dueDay),
   );
+  const [debtId, setDebtId] = useState(item.debtId ?? '');
   const [pending, setPending] = useState(false);
   const activity = itemActivity(transactions, item.id);
   const typed = parseMoneyInput(amount);
@@ -157,6 +165,20 @@ function LineItemBody({
       toast.error('Pick a day from 1 to 31.');
       return;
     }
+    const patch: {
+      name: string;
+      planned: number;
+      dueDay: number | null;
+      debtId?: string | null;
+    } = {
+      name: nextName,
+      planned: nextAmount,
+      dueDay: nextDue,
+    };
+    if (debts.ready) {
+      if (debtId === '') patch.debtId = null;
+      else patch.debtId = debtId;
+    }
     setPending(true);
     const saved = await onCommit(
       async ({ resolveId }) => {
@@ -167,23 +189,20 @@ function LineItemBody({
           name: nextName,
           planned: nextAmount,
           dueDay: nextDue,
+          debtId: patch.debtId,
         });
       },
       {
         success: 'Item updated',
         apply: (current, canonicalId) =>
-          withItemPatch(current, canonicalId(item.id), {
-            name: nextName,
-            planned: nextAmount,
-            dueDay: nextDue,
-          }),
+          withItemPatch(current, canonicalId(item.id), patch),
         undo: (current, canonicalId) =>
-          revertItemPatch(
-            current,
-            canonicalId(item.id),
-            { name: nextName, planned: nextAmount, dueDay: nextDue },
-            { name: item.name, planned: item.planned, dueDay: item.dueDay },
-          ),
+          revertItemPatch(current, canonicalId(item.id), patch, {
+            name: item.name,
+            planned: item.planned,
+            dueDay: item.dueDay,
+            debtId: item.debtId,
+          }),
       },
     );
     setPending(false);
@@ -227,6 +246,14 @@ function LineItemBody({
           monthParam={monthParam}
           onChange={setDueDay}
         />
+        {debts.ready ? (
+          <DebtLinkField
+            debtId={debtId}
+            debts={debts.debts}
+            currentId={item.debtId}
+            onChange={setDebtId}
+          />
+        ) : null}
         <div className='flex items-center justify-between gap-3 py-1 text-[14px]'>
           <span className='text-[var(--bb-sub)]'>Group</span>
           <span className='flex min-w-0 items-center justify-end gap-2 font-semibold'>
@@ -413,6 +440,53 @@ function ActivityList({
         </ul>
       )}
     </div>
+  );
+}
+
+function DebtLinkField({
+  debtId,
+  debts,
+  currentId,
+  onChange,
+}: {
+  debtId: string;
+  debts: DebtChoice[];
+  currentId: string | null;
+  onChange: (value: string) => void;
+}) {
+  const choices = debts.filter((debt) => !debt.archived || debt.id === currentId);
+
+  return (
+    <label className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
+      Debt
+      <select
+        aria-label='Linked debt'
+        value={debtId}
+        onChange={(event) => onChange(event.target.value)}
+        className='bb-field'
+        style={{ width: '100%' }}
+      >
+        <option value=''>None</option>
+        {choices.map((debt) => (
+          <option
+            key={debt.id}
+            value={debt.id}
+          >
+            {debt.archived ? `${debt.name} (archived)` : debt.name}
+          </option>
+        ))}
+      </select>
+      <span className='text-[12px] text-[var(--bb-dim)]'>
+        Expenses on this item pay down the debt. The link is copied when you
+        roll the month forward.{' '}
+        <Link
+          href='/debts'
+          className='underline'
+        >
+          Debts
+        </Link>
+      </span>
+    </label>
   );
 }
 

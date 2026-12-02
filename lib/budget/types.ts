@@ -14,6 +14,8 @@ export type BudgetItem = {
   planned: number;
   /** Day of the month, 1–31. Null when the item has no due date. */
   dueDay: number | null;
+  /** Debt this item pays, or null when it is not linked. */
+  debtId: string | null;
 };
 
 export type BudgetGroup = {

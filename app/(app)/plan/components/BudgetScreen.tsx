@@ -79,6 +79,7 @@ import { CategoryOrderButtons } from './CategoryOrderButtons';
 import { AddTransactionFab } from './AddTransactionFab';
 import { DueDayField } from './DueDayField';
 import { LineItemDetail } from './LineItemDetail';
+import type { DebtChoice } from '@/app/queries/getDebts';
 import {
   TransactionFormDialog,
   draftForEdit,
@@ -92,7 +93,13 @@ const VIEWS: { id: BudgetView; label: string }[] = [
   { id: 'remaining', label: 'Remaining' },
 ];
 
-export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) {
+export function BudgetScreen({
+  budget: serverBudget,
+  debts,
+}: {
+  budget: BudgetMonth;
+  debts: { ready: boolean; debts: DebtChoice[] };
+}) {
   const { budget, commit, canonicalId } = useLiveBudget(serverBudget);
   const [view, setView] = useState<BudgetView>('planned');
   const [editing, setEditing] = useState(false);
@@ -439,6 +446,7 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
           setOpenItemId(null);
           openNew(lineItemId);
         }}
+        debts={debts}
         onEditTransaction={(id) => {
           const txn = budget.transactions.find((row) => row.id === id);
           setHeldDraft(null);
@@ -1137,6 +1145,7 @@ function AddItemForm({
             name: nextName,
             planned: 0,
             dueDay: nextDue,
+            debtId: null,
           }),
         undo: (current, canonicalId) =>
           withoutItem(current, canonicalId(tempId)),

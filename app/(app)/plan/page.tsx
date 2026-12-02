@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
+import { getDebtOptions } from '@/app/queries/getDebts';
 import { PlanSkeleton } from '@/components/skeletons/PlanSkeleton';
 import { BudgetScreen } from './components/BudgetScreen';
 
@@ -28,7 +29,10 @@ export default async function PlanPage({
 }
 
 async function BudgetBody({ month }: { month: string | undefined }) {
-  const budget = await getBudgetMonth(month);
+  const [budget, debts] = await Promise.all([
+    getBudgetMonth(month),
+    getDebtOptions(),
+  ]);
 
   return (
     <>
@@ -41,7 +45,10 @@ async function BudgetBody({ month }: { month: string | undefined }) {
           </p>
         </div>
       </div>
-      <BudgetScreen budget={budget} />
+      <BudgetScreen
+        budget={budget}
+        debts={debts}
+      />
     </>
   );
 }

@@ -12,6 +12,7 @@ import {
   isMissingAccountColumn,
   isMissingCategoryColor,
   isMissingCategorySortOrder,
+  isMissingDebtLink,
   isMissingLineItemDueDay,
 } from '@/lib/budget/schema';
 import {
@@ -169,6 +170,7 @@ async function loadBudgetMonth(
         name: item.name?.trim() || 'Item',
         planned: money(item.planned_amount),
         dueDay: storedDueDay(item.due_day),
+        debtId: item.debt_id ?? null,
       })),
     };
   });
@@ -278,15 +280,36 @@ type CategoryRow = {
         planned_amount: number | null;
         created_at: string;
         due_day: number | null;
+        debt_id: string | null;
       }[]
     | null;
 };
 
-function lineItemColumns(withDue: boolean) {
-  if (withDue) {
-    return 'id, name, planned_amount, created_at, due_day';
+type LineItemColumns = {
+  withDue: boolean;
+  withDebt: boolean;
+};
+
+function lineItemColumns({ withDue, withDebt }: LineItemColumns) {
+  const extra: string[] = [];
+  if (withDue) extra.push('due_day');
+  if (withDebt) extra.push('debt_id');
+  if (extra.length === 0) return 'id, name, planned_amount, created_at';
+  return `id, name, planned_amount, created_at, ${extra.join(', ')}`;
+}
+
+/** Drop one missing column so the next read can try again. */
+function withoutMissingColumn(
+  error: { code?: string; message?: string },
+  columns: LineItemColumns,
+): LineItemColumns | null {
+  if (columns.withDue && isMissingLineItemDueDay(error)) {
+    return { ...columns, withDue: false };
   }
-  return 'id, name, planned_amount, created_at';
+  if (columns.withDebt && isMissingDebtLink(error)) {
+    return { ...columns, withDebt: false };
+  }
+  return null;
 }
 
 async function loadMonthCategories(
@@ -295,20 +318,24 @@ async function loadMonthCategories(
   monthNumber: number,
   yearNumber: number,
 ): Promise<{ data: CategoryRow[] | null; error: { message: string } | null }> {
-  const loaded = await loadMonthCategoriesOnce(
+  let columns: LineItemColumns = { withDue: true, withDebt: true };
+  let loaded = await loadMonthCategoriesOnce(
     supabase,
     householdId,
     monthNumber,
     yearNumber,
-    true,
+    columns,
   );
-  if (loaded.error && isMissingLineItemDueDay(loaded.error)) {
-    return loadMonthCategoriesOnce(
+  while (loaded.error) {
+    const next = withoutMissingColumn(loaded.error, columns);
+    if (!next) break;
+    columns = next;
+    loaded = await loadMonthCategoriesOnce(
       supabase,
       householdId,
       monthNumber,
       yearNumber,
-      false,
+      columns,
     );
   }
   return loaded;
@@ -319,16 +346,14 @@ async function loadMonthCategoriesOnce(
   householdId: string,
   monthNumber: number,
   yearNumber: number,
-  withDue: boolean,
+  columns: LineItemColumns,
 ): Promise<{ data: CategoryRow[] | null; error: { message: string } | null }> {
-  const items = lineItemColumns(withDue);
+  const items = lineItemColumns(columns);
   const withColor = (useSort: boolean) =>
     orderCategories(
       supabase
         .from('categories')
-        .select(
-          `id, name, color, created_at, line_items(${items})`,
-        )
+        .select(`id, name, color, created_at, line_items(${items})`)
         .eq('household_id', householdId)
         .eq('month', monthNumber)
         .eq('year', yearNumber),
@@ -341,7 +366,7 @@ async function loadMonthCategoriesOnce(
   }
   if (!result.error || !isMissingCategoryColor(result.error)) {
     return {
-      data: toCategoryRows(result.data, withDue),
+      data: toCategoryRows(asCategoryQuery(result.data), columns),
       error: result.error,
     };
   }
@@ -361,8 +386,14 @@ async function loadMonthCategoriesOnce(
   if (fallback.error && isMissingCategorySortOrder(fallback.error)) {
     fallback = await plain(false);
   }
-  const data = toCategoryRows(fallback.data, withDue);
-  return { data, error: fallback.error };
+  return {
+    data: toCategoryRows(asCategoryQuery(fallback.data), columns),
+    error: fallback.error,
+  };
+}
+
+function asCategoryQuery(data: unknown) {
+  return data as Parameters<typeof toCategoryRows>[0];
 }
 
 function toCategoryRows(
@@ -379,11 +410,12 @@ function toCategoryRows(
               planned_amount: number | null;
               created_at: string;
               due_day?: number | null;
+              debt_id?: string | null;
             }[]
           | null;
       }[]
     | null,
-  withDue: boolean,
+  columns: LineItemColumns,
 ): CategoryRow[] | null {
   if (!rows) return null;
   return rows.map((row) => ({
@@ -396,7 +428,8 @@ function toCategoryRows(
       name: item.name,
       planned_amount: item.planned_amount,
       created_at: item.created_at,
-      due_day: withDue ? storedDueDay(item.due_day) : null,
+      due_day: columns.withDue ? storedDueDay(item.due_day) : null,
+      debt_id: columns.withDebt ? (item.debt_id ?? null) : null,
     })),
   }));
 }
