@@ -51,6 +51,8 @@ import {
   withoutItem,
 } from '@/lib/budget/draft';
 import { useLiveBudget, type Commit } from './useLiveBudget';
+import { MoneyInput } from '@/components/ui/money-input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   addGroup,
   addIncomeLine,
@@ -267,6 +269,11 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
   let editClass = 'bb-ghost';
   if (editing) editClass = 'bb-ghost bb-ghost-accent';
 
+  function onViewChange(value: string) {
+    const next = VIEWS.find((option) => option.id === value);
+    if (next) setView(next.id);
+  }
+
   function onAddOpenChange(next: boolean) {
     if (next) {
       setEditor((current) => {
@@ -301,25 +308,25 @@ export function BudgetScreen({ budget: serverBudget }: { budget: BudgetMonth }) 
       />
 
       <div className='flex flex-wrap items-center justify-between gap-3'>
-        <div
-          className='bb-segments'
-          role='radiogroup'
-          aria-label='Budget view'
+        <Tabs
+          value={view}
+          onValueChange={onViewChange}
+          className='w-full md:w-auto'
         >
-          {VIEWS.map((option) => (
-            <button
-              key={option.id}
-              type='button'
-              role='radio'
-              aria-checked={view === option.id}
-              className='bb-chip'
-              data-on={view === option.id}
-              onClick={() => setView(option.id)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+          <TabsList
+            aria-label='Budget view'
+            className='w-full md:w-fit'
+          >
+            {VIEWS.map((option) => (
+              <TabsTrigger
+                key={option.id}
+                value={option.id}
+              >
+                {option.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         <button
           type='button'
           className={`${editClass} ml-auto`}
@@ -755,13 +762,13 @@ function AddIncomeForm({
         onChange={(event) => setName(event.target.value)}
         className='bb-field sm:min-w-[140px] sm:flex-1'
       />
-      <input
+      <MoneyInput
         aria-label='New income amount'
-        inputMode='decimal'
         value={amount}
         placeholder='0.00'
         onChange={(event) => setAmount(event.target.value)}
-        className='bb-field text-right sm:w-[7.5rem] sm:flex-none'
+        wrapperClassName='sm:w-[7.5rem] sm:flex-none'
+        className='text-right'
       />
       <button
         type='submit'

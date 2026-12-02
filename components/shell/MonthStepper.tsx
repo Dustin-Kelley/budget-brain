@@ -76,11 +76,11 @@ export function MonthStepper() {
   };
 
   return (
-    <span className='inline-flex h-11 items-center rounded-full border border-[var(--bb-line)] bg-[var(--bb-surface-2)] text-[13px] whitespace-nowrap text-[var(--bb-text)] md:h-9'>
+    <span className='inline-flex h-10 items-center rounded-full border border-[var(--bb-line)] bg-[var(--bb-surface-2)] text-[13px] whitespace-nowrap text-[var(--bb-text)] md:h-8'>
       <button
         type='button'
         onClick={() => step(-1)}
-        className='inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-[var(--bb-dim)] transition-colors hover:text-[var(--bb-text)] md:size-8'
+        className='inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-[var(--bb-dim)] transition-colors hover:text-[var(--bb-text)] md:size-7'
         aria-label='Previous month'
       >
         <Icon
@@ -99,7 +99,7 @@ export function MonthStepper() {
       <button
         type='button'
         onClick={() => step(1)}
-        className='inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-[var(--bb-dim)] transition-colors hover:text-[var(--bb-text)] md:size-8'
+        className='inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-[var(--bb-dim)] transition-colors hover:text-[var(--bb-text)] md:size-7'
         aria-label='Next month'
       >
         <Icon

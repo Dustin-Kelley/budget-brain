@@ -33,6 +33,7 @@ import {
 } from '@/lib/budget/draft';
 import { CategoryDot } from '@/components/bb/CategoryColorPicker';
 import { resolveCategoryColor } from '@/lib/category-colors';
+import { MoneyInput } from '@/components/ui/money-input';
 
 export type TransactionEditor = {
   token: number;
@@ -308,16 +309,14 @@ export function TransactionForm({
         </label>
         <label className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
           Amount
-          <input
+          <MoneyInput
             required
             data-field='amount'
-            inputMode='decimal'
             value={form.amount}
             placeholder='0.00'
             onChange={(event) =>
               setForm({ ...form, amount: event.target.value })
             }
-            className='bb-field'
           />
         </label>
         <label className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>

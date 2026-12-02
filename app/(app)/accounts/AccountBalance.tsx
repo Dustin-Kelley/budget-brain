@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { saveAccountBalance } from '@/app/mutations/accountMutations';
 import { claimSubmit, releaseSubmit } from '@/lib/budget/draft';
 import { formatCurrency } from '@/lib/ledger/constants';
+import { MoneyInput } from '@/components/ui/money-input';
 
 type BalanceState = {
   amount: number | null;
@@ -108,14 +109,15 @@ export function AccountBalanceForm() {
     >
       <label className='flex flex-col gap-1'>
         <span className='bb-kicker'>Balance</span>
-        <input
+        <MoneyInput
           type='number'
           step='0.01'
           value={text}
           aria-busy={pending}
           data-pending={pending ? 'true' : undefined}
           onChange={(event) => setText(event.target.value)}
-          className='bb-field w-full bg-[var(--bb-surface-2)] data-[pending=true]:opacity-70 sm:w-36'
+          wrapperClassName='w-full sm:w-36'
+          className='data-[pending=true]:opacity-70'
         />
       </label>
       <button

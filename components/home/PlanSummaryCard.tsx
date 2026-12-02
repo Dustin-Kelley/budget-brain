@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Donut, type DonutSlice } from '@/components/bb/Donut';
+import { AllocationChart } from '@/components/home/AllocationChart';
 import { formatCurrency } from '@/lib/ledger/constants';
 import {
   budgetTotals,
@@ -15,22 +15,6 @@ export function PlanSummaryCard({ budget }: { budget: BudgetMonth }) {
   const zero = isZeroBased(totals.left);
   const over = totals.left < 0 && !zero;
   const budgetHref = withMonth('/plan', budget.monthParam);
-
-  const slices: DonutSlice[] = groups
-    .filter((group) => group.spent > 0)
-    .map((group) => ({
-      name: group.name,
-      amount: group.spent,
-      color: group.color,
-    }));
-
-  if (totals.unassignedSpent > 0) {
-    slices.push({
-      name: 'Unassigned',
-      amount: totals.unassignedSpent,
-      color: 'var(--bb-dim)',
-    });
-  }
 
   let status = `${formatCurrency(totals.left)} left to budget`;
   let statusColor = 'var(--bb-good-text)';
@@ -77,56 +61,11 @@ export function PlanSummaryCard({ budget }: { budget: BudgetMonth }) {
       </dl>
 
       {hasGroups ? (
-        <div className='flex flex-col items-center gap-6 lg:flex-row lg:items-start'>
-          <Donut
-            slices={slices}
-            total={formatCurrency(totals.spent)}
-            label='Spent'
-            caption={
-              totals.spent === 0 ? 'Nothing spent yet' : 'By group'
-            }
-            size={200}
-          />
-          <ul className='flex w-full min-w-0 flex-1 flex-col gap-3'>
-            {groups.map((group) => {
-              const width = barWidth(group.planned, group.spent);
-              const itemOver = group.planned > 0 && group.spent > group.planned;
-              return (
-                <li
-                  key={group.id}
-                  className='flex flex-col gap-1'
-                >
-                  <div className='flex items-baseline justify-between gap-3 text-[13.5px]'>
-                    <span className='flex min-w-0 items-center gap-2'>
-                      <span
-                        className='size-2 flex-none rounded-full'
-                        style={{ background: group.color }}
-                      />
-                      <span className='truncate font-semibold'>{group.name}</span>
-                    </span>
-                    <span
-                      className='shrink-0 text-right text-[13px] tabular-nums'
-                      style={{
-                        color: itemOver ? 'var(--bb-bad-text)' : 'var(--bb-sub)',
-                      }}
-                    >
-                      {formatCurrency(group.spent)} / {formatCurrency(group.planned)}
-                    </span>
-                  </div>
-                  <div className='h-2 overflow-hidden rounded-[4px] bg-[var(--bb-track)]'>
-                    <div
-                      className='h-full rounded-[4px]'
-                      style={{
-                        width: `${width}%`,
-                        background: itemOver ? 'var(--bb-bad)' : group.color,
-                      }}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <AllocationChart
+          groups={groups}
+          income={totals.income}
+          unassignedSpent={totals.unassignedSpent}
+        />
       ) : (
         <p className='text-[13.5px] text-[var(--bb-sub)]'>
           No groups for this month yet.{' '}
@@ -139,14 +78,6 @@ export function PlanSummaryCard({ budget }: { budget: BudgetMonth }) {
       )}
     </section>
   );
-}
-
-function barWidth(planned: number, spent: number) {
-  if (planned > 0) {
-    return Math.min(100, Math.round((spent / planned) * 100));
-  }
-  if (spent > 0) return 100;
-  return 0;
 }
 
 function Total({ label, value }: { label: string; value: number }) {

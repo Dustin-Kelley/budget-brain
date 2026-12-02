@@ -61,10 +61,10 @@ export function AppHeader({
         </span>
       )}
 
-      <div className='ml-auto flex shrink-0 items-center gap-1 md:gap-3.5'>
+      <div className='ml-auto flex shrink-0 items-center gap-3 md:gap-5'>
         <Suspense
           fallback={
-            <span className='h-11 w-[148px] rounded-full bg-[var(--bb-surface-2)] md:h-9 md:w-[168px]' />
+            <span className='h-10 w-[148px] rounded-full bg-[var(--bb-surface-2)] md:h-8 md:w-[168px]' />
           }
         >
           <MonthStepper />
