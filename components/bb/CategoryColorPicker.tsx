@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Check } from 'lucide-react';
 import {
   CATEGORY_COLORS,
   categoryColorByKey,
@@ -41,9 +42,14 @@ export function CategoryColorPicker({
 }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
+  const labelId = useId();
   const current = categoryColorByKey(colorKey);
 
   async function pick(key: CategoryColorKey) {
+    if (key === colorKey) {
+      setOpen(false);
+      return;
+    }
     setPending(true);
     const saved = await onPick(key);
     setPending(false);
@@ -58,7 +64,7 @@ export function CategoryColorPicker({
       <PopoverTrigger asChild>
         <button
           type='button'
-          className='inline-flex size-11 flex-none items-center justify-center rounded-full md:size-8'
+          className='inline-flex size-11 flex-none items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--bb-text)] md:size-8'
           aria-label={`Color for ${name}, ${current.name}`}
           disabled={pending}
         >
@@ -67,10 +73,19 @@ export function CategoryColorPicker({
       </PopoverTrigger>
       <PopoverContent
         align='start'
-        className='w-[240px] p-3'
+        className='w-[17.5rem] rounded-3xl p-3 shadow-[var(--bb-shadow)]'
       >
-        <p className='mb-2 text-[12px] font-semibold'>Group color</p>
-        <div className='grid grid-cols-4 gap-1'>
+        <p
+          id={labelId}
+          className='mb-2 text-[12px] font-semibold'
+        >
+          Category color
+        </p>
+        <div
+          role='group'
+          aria-labelledby={labelId}
+          className='grid grid-cols-4 gap-1'
+        >
           {CATEGORY_COLORS.map((swatch) => {
             const selected = swatch.key === colorKey;
             let ring: string | undefined;
@@ -87,15 +102,24 @@ export function CategoryColorPicker({
                 onClick={() => {
                   void pick(swatch.key);
                 }}
-                className='flex flex-col items-center gap-1 rounded-lg px-1 py-1.5'
+                className='flex min-h-11 min-w-11 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-[var(--bb-text)]'
               >
-                <span
-                  className='size-5 rounded-full'
-                  style={{
-                    background: `var(${swatch.cssVar})`,
-                    boxShadow: ring,
-                  }}
-                />
+                <span className='relative grid size-6 place-items-center'>
+                  <span
+                    className='size-6 rounded-full'
+                    style={{
+                      background: `var(${swatch.cssVar})`,
+                      boxShadow: ring,
+                    }}
+                  />
+                  {selected ? (
+                    <Check
+                      aria-hidden
+                      strokeWidth={3}
+                      className='absolute size-3.5 text-white dark:text-[#141414]'
+                    />
+                  ) : null}
+                </span>
                 <span className='text-center text-[10px] leading-none text-[var(--bb-sub)]'>
                   {swatch.name}
                 </span>
