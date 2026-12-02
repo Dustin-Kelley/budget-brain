@@ -12,7 +12,8 @@ import {
 } from '@/components/skeletons/SettingsSkeleton';
 import LogoutButton from '@/components/app/LogoutButton';
 import { ResetBudgetButton } from '@/app/components/ResetBudgetButton';
-import { getSavedColorTheme } from '@/app/queries/getColorTheme';
+import { readColorThemeCookie } from '@/app/queries/colorThemeCookie';
+import { themeFromAccountRow } from '@/app/queries/getColorTheme';
 import { AppearanceSettings } from './components/AppearanceSettings';
 import { HouseHold } from './components/HouseHold';
 import { Profile } from './components/Profile';
@@ -23,13 +24,16 @@ export default async function SettingsPage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const { month } = await searchParams;
-  const [{ currentUser }, navMode, colorTheme] = await Promise.all([
+  const [{ currentUser }, navMode, cookieTheme] = await Promise.all([
     getCurrentUser(),
     getNavMode(),
-    getSavedColorTheme(),
+    readColorThemeCookie(),
   ]);
 
   if (!currentUser) redirect('/welcome');
+
+  const accountTheme = themeFromAccountRow(currentUser);
+  const colorTheme = accountTheme ?? cookieTheme;
 
   return (
     <div className='flex max-w-[820px] flex-col gap-[30px]'>
@@ -46,6 +50,7 @@ export default async function SettingsPage({
       <AppearanceSettings
         navMode={navMode}
         colorTheme={colorTheme}
+        accountTheme={accountTheme ?? null}
       />
 
       <section>

@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { createClient } from '@/utils/supabase/server'
+import { clearColorThemeCookie } from '@/app/queries/colorThemeCookie'
+import { syncColorThemeCookieFromAccount } from '@/app/queries/syncColorTheme'
 
 export async function sendOtp(email: string) {
   const supabase = await createClient()
@@ -67,6 +69,10 @@ export async function verifyOtp(email: string, token: string) {
     }
   }
 
+  if (data.user) {
+    await syncColorThemeCookieFromAccount(data.user.id)
+  }
+
   revalidatePath('/', 'layout')
   redirect('/')
 }
@@ -74,5 +80,6 @@ export async function verifyOtp(email: string, token: string) {
 export async function signOut() {
   const supabase = await createClient()
   await supabase.auth.signOut()
+  await clearColorThemeCookie()
   redirect('/welcome')
 }

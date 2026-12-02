@@ -10,6 +10,7 @@ import {
   applyColorTheme,
   COLOR_THEMES,
   isColorThemeId,
+  readColorThemeCookieFromDocument,
   readStoredColorTheme,
   type ColorThemeId,
 } from '@/lib/color-themes';
@@ -17,10 +18,18 @@ import {
 export function AppearanceSettings({
   navMode,
   colorTheme,
+  accountTheme,
 }: {
   navMode: NavMode;
   colorTheme: string | null;
+  accountTheme: string | null;
 }) {
+  useLayoutEffect(() => {
+    if (!isColorThemeId(accountTheme)) return;
+    if (readColorThemeCookieFromDocument() === accountTheme) return;
+    applyColorTheme(accountTheme);
+  }, [accountTheme]);
+
   return (
     <>
       <ModePicker />

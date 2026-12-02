@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/utils/supabase/server';
+import { writeColorThemeCookie } from '@/app/queries/colorThemeCookie';
 import { isColorThemeId } from '@/lib/color-themes';
 
 export async function updateColorTheme(
@@ -26,5 +27,6 @@ export async function updateColorTheme(
     return { ok: false };
   }
 
+  await writeColorThemeCookie(themeId);
   return { ok: true };
 }

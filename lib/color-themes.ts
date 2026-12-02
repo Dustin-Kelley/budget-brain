@@ -87,6 +87,19 @@ export function isColorThemeId(
   return COLOR_THEME_IDS.has(value);
 }
 
+export function readColorThemeCookieFromDocument(): ColorThemeId | null {
+  if (typeof document === 'undefined') return null;
+  const prefix = `${COLOR_THEME_COOKIE}=`;
+  const parts = document.cookie.split('; ');
+  for (const part of parts) {
+    if (!part.startsWith(prefix)) continue;
+    const value = decodeURIComponent(part.slice(prefix.length));
+    if (isColorThemeId(value)) return value;
+    return null;
+  }
+  return null;
+}
+
 export function readStoredColorTheme(): ColorThemeId | null {
   try {
     const stored = localStorage.getItem(COLOR_THEME_STORAGE_KEY);
@@ -108,9 +121,19 @@ export function applyColorTheme(id: ColorThemeId) {
   document.cookie = `${COLOR_THEME_COOKIE}=${id}; Path=/; Max-Age=31536000; SameSite=Lax`;
 }
 
+/** Drop the device copy so the next person on this browser gets Default. */
+export function clearStoredColorTheme() {
+  try {
+    localStorage.removeItem(COLOR_THEME_STORAGE_KEY);
+  } catch {
+    // Private mode can reject storage. The cookie clear still runs.
+  }
+  document.cookie = `${COLOR_THEME_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+  document.documentElement.removeAttribute('data-color-theme');
+}
+
 /**
- * Runs before paint. If the server already set `data-color-theme` (account
- * value or the cookie), this does nothing. Otherwise it applies the
- * localStorage copy so a saved theme does not flash the default.
+ * Runs before paint. The root layout does not read cookies, so this script
+ * applies the device cookie, then the localStorage copy, without an auth lookup.
  */
-export const COLOR_THEME_BOOT_SCRIPT = `(() => { try { var root = document.documentElement; if (root.getAttribute('data-color-theme')) return; var stored = localStorage.getItem('${COLOR_THEME_STORAGE_KEY}'); var allowed = ${JSON.stringify(Object.fromEntries(COLOR_THEMES.map((theme) => [theme.id, 1])))}; if (stored && allowed[stored]) root.setAttribute('data-color-theme', stored); } catch (e) {} })();`;
+export const COLOR_THEME_BOOT_SCRIPT = `(() => { try { var root = document.documentElement; if (root.getAttribute('data-color-theme')) return; var allowed = ${JSON.stringify(Object.fromEntries(COLOR_THEMES.map((theme) => [theme.id, 1])))}; var fromCookie = ''; var parts = document.cookie ? document.cookie.split('; ') : []; var prefix = '${COLOR_THEME_COOKIE}='; for (var i = 0; i < parts.length; i++) { if (parts[i].indexOf(prefix) === 0) fromCookie = decodeURIComponent(parts[i].slice(prefix.length)); } var stored = fromCookie || localStorage.getItem('${COLOR_THEME_STORAGE_KEY}') || ''; if (stored && allowed[stored]) root.setAttribute('data-color-theme', stored); } catch (e) {} })();`;

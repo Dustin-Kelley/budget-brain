@@ -3,18 +3,19 @@
 import { useLayoutEffect } from 'react';
 import {
   applyColorTheme,
-  isColorThemeId,
+  readColorThemeCookieFromDocument,
   readStoredColorTheme,
 } from '@/lib/color-themes';
 
 /**
- * Re-applies the theme after hydration. The server attribute and the boot
- * script cover first paint; this puts the attribute back if hydration clears it.
+ * Puts the device theme back if hydration clears the attribute the boot
+ * script set. Cookie first, then the localStorage copy.
  */
-export function ColorThemeBootstrap({ saved }: { saved: string | null }) {
+export function ColorThemeBootstrap() {
   useLayoutEffect(() => {
-    if (isColorThemeId(saved)) {
-      applyColorTheme(saved);
+    const fromCookie = readColorThemeCookieFromDocument();
+    if (fromCookie) {
+      applyColorTheme(fromCookie);
       return;
     }
 
@@ -25,7 +26,7 @@ export function ColorThemeBootstrap({ saved }: { saved: string | null }) {
     }
 
     document.documentElement.removeAttribute('data-color-theme');
-  }, [saved]);
+  }, []);
 
   return null;
 }

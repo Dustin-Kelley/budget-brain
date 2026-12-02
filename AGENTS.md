@@ -40,7 +40,9 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
  local. See `docs/PRODUCTION_LEDGER_MIGRATION.md`. Ledger tables use
  household-scoped RLS. Category reorder also needs
  `20261130142743_category_sort_order.sql` on that hosted project before move
- up / move down can save.
+ up / move down can save. Color themes also need
+ `20261202032338_user_color_theme.sql` on that hosted project before a picked
+ theme can save.
 
 ### Non-obvious gotchas
 

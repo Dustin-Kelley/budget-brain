@@ -7,7 +7,6 @@ import { ColorThemeBootstrap } from '@/components/color-theme-bootstrap';
 import { RegisterServiceWorker } from '@/components/pwa/RegisterServiceWorker';
 import { Toaster } from 'sonner';
 import { COLOR_THEME_BOOT_SCRIPT } from '@/lib/color-themes';
-import { getSavedColorTheme } from '@/app/queries/getColorTheme';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -67,18 +66,15 @@ export const viewport: Viewport = {
   ],
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const colorTheme = await getSavedColorTheme();
-
   return (
     <html
       lang='en'
       suppressHydrationWarning
-      data-color-theme={colorTheme ?? undefined}
     >
       <head>
         <script
@@ -88,7 +84,7 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <ColorThemeBootstrap saved={colorTheme} />
+        <ColorThemeBootstrap />
         <ThemeProvider
           attribute='class'
           defaultTheme='system'
