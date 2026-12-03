@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidateBudgetPeers } from '@/app/mutations/revalidateAppPaths';
 import { createClient } from '@/utils/supabase/server';
 
 export const updateCategory = async ({
@@ -18,5 +19,8 @@ export const updateCategory = async ({
     })
     .eq('id', categoryId);
 
+  if (!error) {
+    revalidateBudgetPeers();
+  }
   return { error };
 };

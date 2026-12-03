@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidateBudgetViews } from '@/app/mutations/revalidateAppPaths';
 import { createClient } from '@/utils/supabase/server';
 import { getCurrentUser } from '../queries/getCurrentUser';
 import { redirect } from 'next/navigation';
@@ -37,5 +38,8 @@ export const resetBudget = async ({ date }: { date: string | undefined }) => {
     console.error(incomeError);
   }
 
+  if (!categoryError && !incomeError) {
+    revalidateBudgetViews();
+  }
   return { categoryError, incomeError };
 };

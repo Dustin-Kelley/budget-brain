@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
@@ -8,6 +8,17 @@ import {
   replaceClientId,
   type SaveResult,
 } from '@/lib/budget/draft';
+import {
+  endPendingSave,
+  forceAdoptServer,
+  handleIncomingServer,
+  serverBudgetKey,
+  type ServerAdoptionState,
+} from '@/lib/budget/liveBudgetSync';
+import {
+  beginLocalHouseholdMutation,
+  endLocalHouseholdMutation,
+} from '@/lib/householdSync/client';
 import type { BudgetMonth } from '@/lib/budget/types';
 
 export type CommitContext = {
@@ -28,7 +39,7 @@ export type CommitOptions = {
     canonicalId: (id: string) => string,
   ) => BudgetMonth;
   tempId?: string;
-  /** Copy-forward replaces the whole month, so the screen waits for the server. */
+  /** Copy-forward replaces the whole month; refresh and force-adopt when the server responds. */
   refresh?: boolean;
 };
 
@@ -37,46 +48,62 @@ export type Commit = (
   options?: CommitOptions,
 ) => Promise<boolean>;
 
-function serverKey(budget: BudgetMonth) {
-  const groups = budget.groups
-    .map(
-      (group) =>
-        `${group.id}:${group.name}:${group.colorKey}:${group.items
-          .map(
-            (item) =>
-              `${item.id}:${item.name}:${item.planned}:${item.dueDay ?? ''}`,
-          )
-          .join(',')}`,
-    )
-    .join('|');
-  const income = budget.income
-    .map((row) => `${row.id}:${row.name}:${row.amount}`)
-    .join('|');
-  const transactions = budget.transactions
-    .map(
-      (txn) =>
-        `${txn.id}:${txn.amount}:${txn.lineItemId}:${txn.description}:${txn.date}:${txn.kind}:${txn.accountId}`,
-    )
-    .join('|');
-  return `${budget.monthParam}#${income}#${groups}#${transactions}#${budget.loadError ?? ''}`;
-}
-
 export function useLiveBudget(server: BudgetMonth) {
   const router = useRouter();
   const [budget, setBudget] = useState(server);
   const budgetRef = useRef(budget);
   const realIds = useRef(new Map<string, string>());
   const idWaits = useRef(new Map<string, Promise<string | null>>());
-  const key = serverKey(server);
-  const [seen, setSeen] = useState(key);
+  const serverRef = useRef(server);
+  const forceAdoptNextRef = useRef(false);
+  const adoptionRef = useRef<ServerAdoptionState>({
+    seenKey: serverBudgetKey(server),
+    pendingSaves: 0,
+    deferred: null,
+  });
 
-  if (seen !== key) {
-    setSeen(key);
-    setBudget(server);
-    budgetRef.current = server;
-  }
+  serverRef.current = server;
 
-  const live = seen === key ? budget : server;
+  const adoptServer = useCallback((snapshot: BudgetMonth, key: string) => {
+    setBudget(snapshot);
+    budgetRef.current = snapshot;
+    adoptionRef.current.seenKey = key;
+    adoptionRef.current.deferred = null;
+  }, []);
+
+  const applyAdoptionResult = useCallback(
+    (
+      result: ServerAdoptionState & {
+        adopt: BudgetMonth | null;
+        adoptedKey: string | null;
+      },
+    ) => {
+      adoptionRef.current = {
+        seenKey: result.seenKey,
+        pendingSaves: result.pendingSaves,
+        deferred: result.deferred,
+      };
+      if (result.adopt && result.adoptedKey) {
+        adoptServer(result.adopt, result.adoptedKey);
+      }
+    },
+    [adoptServer],
+  );
+
+  useEffect(() => {
+    const snapshot = serverRef.current;
+    if (forceAdoptNextRef.current) {
+      forceAdoptNextRef.current = false;
+      applyAdoptionResult(forceAdoptServer(adoptionRef.current, snapshot));
+      return;
+    }
+    applyAdoptionResult(handleIncomingServer(adoptionRef.current, snapshot));
+  }, [server, applyAdoptionResult]);
+
+  const reloadFromServer = useCallback(() => {
+    forceAdoptNextRef.current = true;
+    router.refresh();
+  }, [router]);
 
   const canonicalId = useCallback((id: string) => {
     return realIds.current.get(id) ?? id;
@@ -104,55 +131,66 @@ export function useLiveBudget(server: BudgetMonth) {
         idWaits.current.set(tempId, wait);
       }
 
+      adoptionRef.current.pendingSaves += 1;
+      beginLocalHouseholdMutation();
+
       if (options?.apply) {
         const optimistic = options.apply(budgetRef.current, canonicalId);
         budgetRef.current = optimistic;
         setBudget(optimistic);
       }
 
-      const result = await action({ resolveId, canonicalId });
+      try {
+        const result = await action({ resolveId, canonicalId });
 
-      if (result.skipped) {
-        if (options?.undo) {
-          const undone = options.undo(budgetRef.current, canonicalId);
-          budgetRef.current = undone;
-          setBudget(undone);
+        if (result.skipped) {
+          if (options?.undo) {
+            const undone = options.undo(budgetRef.current, canonicalId);
+            budgetRef.current = undone;
+            setBudget(undone);
+          }
+          settle.current?.(null);
+          if (tempId) idWaits.current.delete(tempId);
+          return true;
         }
-        settle.current?.(null);
-        if (tempId) idWaits.current.delete(tempId);
+
+        if (result.error) {
+          if (options?.undo) {
+            const undone = options.undo(budgetRef.current, canonicalId);
+            budgetRef.current = undone;
+            setBudget(undone);
+          }
+          settle.current?.(null);
+          if (tempId) idWaits.current.delete(tempId);
+          toast.error(result.error);
+          return false;
+        }
+
+        if (tempId && result.id) {
+          realIds.current.set(tempId, result.id);
+          const swapped = replaceClientId(budgetRef.current, tempId, result.id);
+          budgetRef.current = swapped;
+          setBudget(swapped);
+          settle.current?.(result.id);
+          idWaits.current.delete(tempId);
+        } else {
+          settle.current?.(null);
+          if (tempId) idWaits.current.delete(tempId);
+        }
+
+        if (options?.success) toast.success(options.success);
         return true;
-      }
-
-      if (result.error) {
-        if (options?.undo) {
-          const undone = options.undo(budgetRef.current, canonicalId);
-          budgetRef.current = undone;
-          setBudget(undone);
+      } finally {
+        endLocalHouseholdMutation();
+        applyAdoptionResult(endPendingSave(adoptionRef.current));
+        if (options?.refresh) {
+          forceAdoptNextRef.current = true;
+          router.refresh();
         }
-        settle.current?.(null);
-        if (tempId) idWaits.current.delete(tempId);
-        toast.error(result.error);
-        return false;
       }
-
-      if (tempId && result.id) {
-        realIds.current.set(tempId, result.id);
-        const swapped = replaceClientId(budgetRef.current, tempId, result.id);
-        budgetRef.current = swapped;
-        setBudget(swapped);
-        settle.current?.(result.id);
-        idWaits.current.delete(tempId);
-      } else {
-        settle.current?.(null);
-        if (tempId) idWaits.current.delete(tempId);
-      }
-
-      if (options?.success) toast.success(options.success);
-      if (options?.refresh) router.refresh();
-      return true;
     },
-    [canonicalId, resolveId, router],
+    [applyAdoptionResult, canonicalId, resolveId, router],
   );
 
-  return { budget: live, commit, canonicalId };
+  return { budget, commit, canonicalId, reloadFromServer };
 }

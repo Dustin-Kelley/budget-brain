@@ -48,6 +48,28 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
  `20261202142544_debts.sql` on that hosted project before a debt can be saved
  or a budget item can be linked to one.
 
+### Client router cache and mutations
+
+- `next.config.ts` sets `experimental.staleTimes` to five minutes for both
+  `dynamic` and `static` (Next 15 default for dynamic is 0). Tab switches reuse
+  recent RSC payloads instead of always refetching and flashing `loading.tsx`.
+- Any server action or mutation that changes data users see in the app must call
+  `revalidatePath` (or `router.refresh` on the active page only) for each
+  affected route. Use `revalidateBudgetPeers()` for Plan screen actions (skips
+  `/plan` so optimistic edits stay visible), `revalidateBudgetViews()` when Plan
+  must reload (rollover, imports), and `revalidateDebtViews()` for debts. Logout
+  uses `revalidateAuthenticatedApp()` (`revalidatePath('/', 'layout')`).
+- Cross-device freshness: apply
+  `supabase/migrations/20261203123000_budget_realtime_publication.sql` on hosted
+  Supabase. It adds `household_sync` (version bump via statement-level triggers
+  on budget tables) and publishes only that table to Realtime. The app
+  subscribes with `household_id=eq`; Plan edits call `beginLocalHouseholdMutation`
+  before save and `endLocalHouseholdMutation` after (~2s echo suppression).
+- Plan `useLiveBudget` keeps one pending counter per `commit` (`endPendingSave`
+  decrements once). While pending &gt; 0 it stashes the latest server snapshot;
+  when idle it adopts unconditionally. Copy-last-month / Reload plan set
+  `forceAdopt` on the next server payload.
+
 ### Non-obvious gotchas
 
 - The repo ships reconstructed SQL migrations for local/dev. Hosted schema may

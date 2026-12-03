@@ -145,6 +145,32 @@ export type Database = {
         }
         Relationships: []
       }
+      household_sync: {
+        Row: {
+          household_id: string
+          version: number
+          updated_at: string
+        }
+        Insert: {
+          household_id: string
+          version?: number
+          updated_at?: string
+        }
+        Update: {
+          household_id?: string
+          version?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_sync_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: true
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       accounts: {
         Row: {
           id: string

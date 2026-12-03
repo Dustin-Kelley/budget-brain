@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -100,7 +101,15 @@ export function BudgetScreen({
   budget: BudgetMonth;
   debts: { ready: boolean; debts: DebtChoice[] };
 }) {
-  const { budget, commit, canonicalId } = useLiveBudget(serverBudget);
+  const router = useRouter();
+  const { budget, commit, canonicalId, reloadFromServer } =
+    useLiveBudget(serverBudget);
+
+  useEffect(() => {
+    const onReload = () => reloadFromServer();
+    window.addEventListener('bb-reload-plan', onReload);
+    return () => window.removeEventListener('bb-reload-plan', onReload);
+  }, [reloadFromServer]);
   const [view, setView] = useState<BudgetView>('planned');
   const [editing, setEditing] = useState(false);
   const [openItemId, setOpenItemId] = useState<string | null>(null);
@@ -254,19 +263,24 @@ export function BudgetScreen({
 
   async function onCopy() {
     setCopying(true);
-    const saved = await commit(
-      () =>
-        copyPreviousBudget({
-          fromMonth: budget.previousMonthParam,
-          toMonth: budget.monthParam,
-        }),
-      {
-        success: `Copied ${budget.previousMonthLabel}`,
-        refresh: true,
-      },
-    );
-    setCopying(false);
-    if (saved) setConfirmCopy(false);
+    let saved = false;
+    try {
+      saved = await commit(
+        () =>
+          copyPreviousBudget({
+            fromMonth: budget.previousMonthParam,
+            toMonth: budget.monthParam,
+          }),
+        {
+          success: `Copied ${budget.previousMonthLabel}`,
+          refresh: true,
+        },
+      );
+      if (saved) setConfirmCopy(false);
+    } finally {
+      setCopying(false);
+      if (!saved) router.refresh();
+    }
   }
 
   const adding = editor !== null && !editor.draft.id;

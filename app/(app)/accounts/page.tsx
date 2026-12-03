@@ -179,6 +179,7 @@ async function AccountsBody({ month }: { month: string | undefined }) {
                 <div className='flex flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-end'>
                   <Link
                     href={transactionsHref}
+                    prefetch={false}
                     className='bb-ghost'
                   >
                     View transactions

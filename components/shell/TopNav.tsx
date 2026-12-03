@@ -87,6 +87,7 @@ export function TopNav() {
           >
             <Link
               href={item.href}
+              prefetch={true}
               aria-current={active ? 'page' : undefined}
             >
               {item.label}

@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getAuthUser } from '@/app/queries/getAuthUser';
 import { avatarUrlFromMetadata, initialsFromName } from '@/lib/avatar';
+import { HouseholdBudgetRealtime } from '@/components/realtime/HouseholdBudgetRealtime';
 import { AppFrame, NavModeProvider } from './AppFrame';
 import { NAV_MODE_COOKIE, type NavMode } from './nav';
 
@@ -28,8 +29,13 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   );
   const imageUrl = avatarUrlFromMetadata(user.user_metadata);
 
+  const householdId = currentUser?.household_id;
+
   return (
     <NavModeProvider initial={mode}>
+      {householdId ? (
+        <HouseholdBudgetRealtime householdId={householdId} />
+      ) : null}
       <AppFrame
         initial={initial}
         imageUrl={imageUrl}

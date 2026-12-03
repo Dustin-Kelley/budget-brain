@@ -36,6 +36,7 @@ export function SideNav({
           <Link
             key={item.href}
             href={item.href}
+            prefetch={true}
             className='bb-navi'
             data-on={isNavActive(item.href, pathname)}
             aria-current={isNavActive(item.href, pathname) ? 'page' : undefined}
