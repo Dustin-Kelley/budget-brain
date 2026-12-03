@@ -15,6 +15,7 @@ import {
   serverBudgetKey,
   type ServerAdoptionState,
 } from '@/lib/budget/liveBudgetSync';
+import { markLocalHouseholdMutation } from '@/lib/householdSync/client';
 import type { BudgetMonth } from '@/lib/budget/types';
 
 export type CommitContext = {
@@ -176,6 +177,7 @@ export function useLiveBudget(server: BudgetMonth) {
         if (options?.success) toast.success(options.success);
         return true;
       } finally {
+        markLocalHouseholdMutation();
         applyAdoptionResult(endPendingSave(adoptionRef.current));
         if (options?.refresh) {
           forceAdoptNextRef.current = true;

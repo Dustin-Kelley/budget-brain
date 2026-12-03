@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { getPreviousMonth } from "@/lib/utils";
 import { Spinner } from '@/components/app/Spinner';
+import { markLocalHouseholdMutation } from '@/lib/householdSync/client';
 
 export function BudgetRolloverButton({ month }: { month: string | undefined }) {
   const [open, setOpen] = useState(false);
@@ -42,6 +43,7 @@ export function BudgetRolloverButton({ month }: { month: string | undefined }) {
       }
       toast.error(result?.error?.message || 'Failed to roll over budget.');
     } finally {
+      markLocalHouseholdMutation();
       setIsLoading(false);
       setOpen(false);
       router.refresh();

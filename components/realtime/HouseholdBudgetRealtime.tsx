@@ -1,31 +1,25 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { budgetMonthPeriodFromSearch } from '@/lib/budget/liveBudgetSync';
+import {
+  noteHouseholdSyncVersion,
+  shouldIgnoreHouseholdSyncEvent,
+} from '@/lib/householdSync/client';
 import { createClient } from '@/utils/supabase/client';
-
-const HOUSEHOLD_FILTER_TABLES = [
-  'categories',
-  'income',
-  'transactions',
-  'debts',
-  'accounts',
-  'ledger_transactions',
-] as const;
 
 const REFRESH_DEBOUNCE_MS = 500;
 
-type LineItemRow = {
-  month?: number | null;
-  year?: number | null;
+type HouseholdSyncRow = {
+  household_id: string;
+  version: number;
+  updated_at?: string;
 };
 
 /**
- * Refetch server data when another device edits the household budget.
- * INSERT/UPDATE use household_id (or month/year for line_items). DELETE cannot
- * use Realtime filters; those channels are unfiltered and debounced (RLS applies).
+ * Listens for household_sync bumps (RLS-scoped) and debounce-refreshes other tabs.
+ * Plan shows a reload toast instead of auto-refreshing optimistic edits.
  */
 export function HouseholdBudgetRealtime({
   householdId,
@@ -34,20 +28,15 @@ export function HouseholdBudgetRealtime({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const pathnameRef = useRef(pathname);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastShownRef = useRef(false);
-  const monthPeriodRef = useRef(budgetMonthPeriodFromSearch(null));
 
   pathnameRef.current = pathname;
-  monthPeriodRef.current = budgetMonthPeriodFromSearch(
-    searchParams.get('month'),
-  );
 
   useEffect(() => {
     const supabase = createClient();
-    const channel = supabase.channel(`household-budget-${householdId}`);
+    const channel = supabase.channel(`household-sync-${householdId}`);
 
     const schedule = () => {
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -72,73 +61,33 @@ export function HouseholdBudgetRealtime({
       }, REFRESH_DEBOUNCE_MS);
     };
 
-    const lineItemMatchesView = (row: LineItemRow | null) => {
-      if (!row) return false;
-      const period = monthPeriodRef.current;
-      return row.month === period.month && row.year === period.year;
+    const onSyncChange = (payload: { new: Record<string, unknown> | null }) => {
+      const row = payload.new as HouseholdSyncRow | null;
+      if (!row || row.household_id !== householdId) return;
+      if (shouldIgnoreHouseholdSyncEvent(row.version)) return;
+      noteHouseholdSyncVersion(row.version);
+      schedule();
     };
 
-    for (const table of HOUSEHOLD_FILTER_TABLES) {
-      channel.on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table,
-          filter: `household_id=eq.${householdId}`,
-        },
-        schedule,
-      );
-      channel.on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table,
-          filter: `household_id=eq.${householdId}`,
-        },
-        schedule,
-      );
-      channel.on(
-        'postgres_changes',
-        {
-          event: 'DELETE',
-          schema: 'public',
-          table,
-        },
-        schedule,
-      );
-    }
-
     channel.on(
       'postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'line_items' },
-      (payload) => {
-        if (!lineItemMatchesView((payload.new as LineItemRow | null) ?? null)) {
-          return;
-        }
-        schedule();
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'household_sync',
+        filter: `household_id=eq.${householdId}`,
       },
+      onSyncChange,
     );
     channel.on(
       'postgres_changes',
-      { event: 'UPDATE', schema: 'public', table: 'line_items' },
-      (payload) => {
-        if (!lineItemMatchesView((payload.new as LineItemRow | null) ?? null)) {
-          return;
-        }
-        schedule();
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'household_sync',
+        filter: `household_id=eq.${householdId}`,
       },
-    );
-    channel.on(
-      'postgres_changes',
-      { event: 'DELETE', schema: 'public', table: 'line_items' },
-      (payload) => {
-        if (!lineItemMatchesView((payload.old as LineItemRow | null) ?? null)) {
-          return;
-        }
-        schedule();
-      },
+      onSyncChange,
     );
 
     channel.subscribe();
