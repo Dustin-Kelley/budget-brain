@@ -18,13 +18,16 @@ import { isCategoryColorKey, nextCategoryColorKey } from '@/lib/category-colors'
 import { listCategoryColorSlots } from '@/app/queries/categoryColors';
 import { transactionsHaveAccountLink } from '@/app/queries/budgetAccountLink';
 import { rolloverBudget } from '@/app/mutations/rolloverBudget';
-import { revalidateBudgetViews } from '@/app/mutations/revalidateAppPaths';
+import {
+  revalidateBudgetPeers,
+  revalidateBudgetViews,
+} from '@/app/mutations/revalidateAppPaths';
 import type { BudgetKind } from '@/lib/budget/types';
 
 function ok(): { error: null };
 function ok<T extends Record<string, unknown>>(extra: T): { error: null } & T;
 function ok<T extends Record<string, unknown>>(extra?: T) {
-  revalidateBudgetViews();
+  revalidateBudgetPeers();
   if (!extra) {
     return { error: null };
   }
@@ -552,7 +555,8 @@ export async function copyPreviousBudget(input: {
   if (!result.success) {
     return { error: result.error?.message ?? 'Could not copy last month.' };
   }
-  return ok();
+  revalidateBudgetViews();
+  return { error: null };
 }
 
 export async function moveCategoryOrder(input: {

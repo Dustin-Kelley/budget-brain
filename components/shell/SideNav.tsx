@@ -20,7 +20,6 @@ export function SideNav({
     <aside className='bb-sidenav sticky top-0 hidden h-dvh w-[228px] flex-none flex-col border-r border-[var(--bb-line)] bg-[var(--bb-side)] md:flex'>
       <Link
         href='/'
-        prefetch={true}
         className='flex items-center gap-[11px] px-2 pt-0.5 pb-5 text-[var(--bb-text)] hover:text-[var(--bb-text)]'
       >
         <Logo
@@ -54,7 +53,6 @@ export function SideNav({
       <div className='mt-auto flex flex-col gap-[3px]'>
         <Link
           href={SETTINGS_ITEM.href}
-          prefetch={true}
           className='bb-navi'
           data-on={isNavActive(SETTINGS_ITEM.href, pathname)}
         >
@@ -67,7 +65,6 @@ export function SideNav({
         <div className='mt-2 flex items-center gap-2.5 border-t border-[var(--bb-line)] px-2 pt-3 pb-1'>
           <Link
             href='/settings'
-            prefetch={true}
             className='bb-avatar-link rounded-full'
             aria-label='Settings'
           >

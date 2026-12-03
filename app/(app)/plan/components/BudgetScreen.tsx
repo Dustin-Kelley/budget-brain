@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -100,6 +101,7 @@ export function BudgetScreen({
   budget: BudgetMonth;
   debts: { ready: boolean; debts: DebtChoice[] };
 }) {
+  const router = useRouter();
   const { budget, commit, canonicalId } = useLiveBudget(serverBudget);
   const [view, setView] = useState<BudgetView>('planned');
   const [editing, setEditing] = useState(false);
@@ -254,19 +256,23 @@ export function BudgetScreen({
 
   async function onCopy() {
     setCopying(true);
-    const saved = await commit(
-      () =>
-        copyPreviousBudget({
-          fromMonth: budget.previousMonthParam,
-          toMonth: budget.monthParam,
-        }),
-      {
-        success: `Copied ${budget.previousMonthLabel}`,
-        refresh: true,
-      },
-    );
-    setCopying(false);
-    if (saved) setConfirmCopy(false);
+    try {
+      const saved = await commit(
+        () =>
+          copyPreviousBudget({
+            fromMonth: budget.previousMonthParam,
+            toMonth: budget.monthParam,
+          }),
+        {
+          success: `Copied ${budget.previousMonthLabel}`,
+          refresh: true,
+        },
+      );
+      if (saved) setConfirmCopy(false);
+    } finally {
+      setCopying(false);
+      router.refresh();
+    }
   }
 
   const adding = editor !== null && !editor.draft.id;

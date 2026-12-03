@@ -55,10 +55,14 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
   recent RSC payloads instead of always refetching and flashing `loading.tsx`.
 - Any server action or mutation that changes data users see in the app must call
   `revalidatePath` (or `router.refresh` on the active page only) for each
-  affected route. Use `revalidateBudgetViews()` / `revalidateDebtViews()` from
-  `app/mutations/revalidateAppPaths.ts` when in doubt. Logout uses
-  `revalidateAuthenticatedApp()` (`revalidatePath('/', 'layout')`) so cached
-  authenticated shells are not shown after sign-out.
+  affected route. Use `revalidateBudgetPeers()` for Plan screen actions (skips
+  `/plan` so optimistic edits stay visible), `revalidateBudgetViews()` when Plan
+  must reload (rollover, imports), and `revalidateDebtViews()` for debts. Logout
+  uses `revalidateAuthenticatedApp()` (`revalidatePath('/', 'layout')`).
+- Cross-device freshness: `HouseholdBudgetRealtime` in the app shell listens for
+  budget-table changes (RLS-scoped). Apply
+  `supabase/migrations/20261203123000_budget_realtime_publication.sql` on hosted
+  Supabase before production relies on it.
 
 ### Non-obvious gotchas
 

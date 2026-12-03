@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useState } from "react";
+import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -13,7 +13,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
-import { rolloverBudget } from "@/app/mutations/rolloverBudget";
+import { rolloverBudget } from '@/app/mutations/rolloverBudget';
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { getPreviousMonth } from "@/lib/utils";
@@ -33,17 +33,20 @@ export function BudgetRolloverButton({ month }: { month: string | undefined }) {
     const fromDate = getPreviousMonth(month);
     const toDate = month;
     if (!fromDate || !toDate) {
-      toast.error("Invalid month for rollover.");
+      toast.error('Invalid month for rollover.');
       setIsLoading(false);
       return;
     }
-    const result = await rolloverBudget({ fromDate, toDate });
-    setIsLoading(false);
-    setOpen(false);
-    if (result?.success) {
+    try {
+      const result = await rolloverBudget({ fromDate, toDate });
+      if (result?.success) {
+        return;
+      }
+      toast.error(result?.error?.message || 'Failed to roll over budget.');
+    } finally {
+      setIsLoading(false);
+      setOpen(false);
       router.refresh();
-    } else {
-      toast.error(result?.error?.message || "Failed to roll over budget.");
     }
   };
 

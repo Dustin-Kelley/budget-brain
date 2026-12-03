@@ -1,12 +1,18 @@
 import { revalidatePath } from 'next/cache';
 
-/** Budget, ledger, and overview routes that share household data. */
+const BUDGET_PEER_PATHS = ['/', '/transactions', '/accounts', '/debts'] as const;
+
+/** Overview and sibling tabs — not `/plan` (Plan keeps optimistic local state). */
+export function revalidateBudgetPeers() {
+  for (const path of BUDGET_PEER_PATHS) {
+    revalidatePath(path);
+  }
+}
+
+/** Every tab including Plan (rollover failure, imports, debt edits, etc.). */
 export function revalidateBudgetViews() {
-  revalidatePath('/');
+  revalidateBudgetPeers();
   revalidatePath('/plan');
-  revalidatePath('/transactions');
-  revalidatePath('/accounts');
-  revalidatePath('/debts');
 }
 
 export function revalidateDebtViews(debtId?: string) {

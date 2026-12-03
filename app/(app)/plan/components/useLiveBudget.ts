@@ -8,6 +8,7 @@ import {
   replaceClientId,
   type SaveResult,
 } from '@/lib/budget/draft';
+import { serverBudgetKey } from '@/lib/budget/liveBudgetSync';
 import type { BudgetMonth } from '@/lib/budget/types';
 
 export type CommitContext = {
@@ -37,37 +38,13 @@ export type Commit = (
   options?: CommitOptions,
 ) => Promise<boolean>;
 
-function serverKey(budget: BudgetMonth) {
-  const groups = budget.groups
-    .map(
-      (group) =>
-        `${group.id}:${group.name}:${group.colorKey}:${group.items
-          .map(
-            (item) =>
-              `${item.id}:${item.name}:${item.planned}:${item.dueDay ?? ''}`,
-          )
-          .join(',')}`,
-    )
-    .join('|');
-  const income = budget.income
-    .map((row) => `${row.id}:${row.name}:${row.amount}`)
-    .join('|');
-  const transactions = budget.transactions
-    .map(
-      (txn) =>
-        `${txn.id}:${txn.amount}:${txn.lineItemId}:${txn.description}:${txn.date}:${txn.kind}:${txn.accountId}`,
-    )
-    .join('|');
-  return `${budget.monthParam}#${income}#${groups}#${transactions}#${budget.loadError ?? ''}`;
-}
-
 export function useLiveBudget(server: BudgetMonth) {
   const router = useRouter();
   const [budget, setBudget] = useState(server);
   const budgetRef = useRef(budget);
   const realIds = useRef(new Map<string, string>());
   const idWaits = useRef(new Map<string, Promise<string | null>>());
-  const key = serverKey(server);
+  const key = serverBudgetKey(server);
   const [seen, setSeen] = useState(key);
 
   if (seen !== key) {
