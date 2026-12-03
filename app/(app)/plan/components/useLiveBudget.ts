@@ -15,7 +15,10 @@ import {
   serverBudgetKey,
   type ServerAdoptionState,
 } from '@/lib/budget/liveBudgetSync';
-import { markLocalHouseholdMutation } from '@/lib/householdSync/client';
+import {
+  beginLocalHouseholdMutation,
+  endLocalHouseholdMutation,
+} from '@/lib/householdSync/client';
 import type { BudgetMonth } from '@/lib/budget/types';
 
 export type CommitContext = {
@@ -129,6 +132,7 @@ export function useLiveBudget(server: BudgetMonth) {
       }
 
       adoptionRef.current.pendingSaves += 1;
+      beginLocalHouseholdMutation();
 
       if (options?.apply) {
         const optimistic = options.apply(budgetRef.current, canonicalId);
@@ -177,7 +181,7 @@ export function useLiveBudget(server: BudgetMonth) {
         if (options?.success) toast.success(options.success);
         return true;
       } finally {
-        markLocalHouseholdMutation();
+        endLocalHouseholdMutation();
         applyAdoptionResult(endPendingSave(adoptionRef.current));
         if (options?.refresh) {
           forceAdoptNextRef.current = true;

@@ -63,8 +63,8 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
   `supabase/migrations/20261203123000_budget_realtime_publication.sql` on hosted
   Supabase. It adds `household_sync` (version bump via statement-level triggers
   on budget tables) and publishes only that table to Realtime. The app
-  subscribes with `household_id=eq`; Plan edits call `markLocalHouseholdMutation`
-  to ignore echoes from this tab for ~2s.
+  subscribes with `household_id=eq`; Plan edits call `beginLocalHouseholdMutation`
+  before save and `endLocalHouseholdMutation` after (~2s echo suppression).
 - Plan `useLiveBudget` keeps one pending counter per `commit` (`endPendingSave`
   decrements once). While pending &gt; 0 it stashes the latest server snapshot;
   when idle it adopts unconditionally. Copy-last-month / Reload plan set
