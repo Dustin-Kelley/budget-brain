@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   beginPendingSave,
   endPendingSave,
+  forceAdoptServer,
   handleIncomingServer,
   serverBudgetKey,
 } from '@/lib/budget/liveBudgetSync';
@@ -41,50 +42,44 @@ function sampleBudget(overrides?: Partial<BudgetMonth>): BudgetMonth {
 }
 
 describe('serverBudgetKey', () => {
-  it('stays stable when Plan edits only revalidate peer routes', () => {
-    const fromServer = sampleBudget();
-    const keyBefore = serverBudgetKey(fromServer);
-
-    const optimistic = sampleBudget({
-      groups: [
-        {
-          ...fromServer.groups[0],
-          items: [
-            {
-              ...fromServer.groups[0].items[0],
-              name: 'Rent (typing)',
-            },
-          ],
-        },
-      ],
-    });
-
-    assert.notEqual(serverBudgetKey(optimistic), keyBefore);
-    assert.equal(serverBudgetKey(fromServer), keyBefore);
-  });
-
   it('changes when the server payload actually changes', () => {
     const before = sampleBudget();
     const after = sampleBudget({
-      groups: [
-        {
-          ...before.groups[0],
-          items: [
-            {
-              ...before.groups[0].items[0],
-              name: 'Rent',
-              planned: 1250,
-            },
-          ],
-        },
-      ],
+      income: [{ id: 'income-1', name: 'Paycheck', amount: 4100 }],
     });
     assert.notEqual(serverBudgetKey(before), serverBudgetKey(after));
   });
 });
 
 describe('pending server adoption', () => {
-  it('defers RSC while saves overlap and keeps the second edit visible', () => {
+  it('adopts server while idle even when the client snapshot would differ', () => {
+    const initial = sampleBudget();
+    const serverPush = sampleBudget({
+      groups: [
+        {
+          id: 'group-2',
+          name: 'Bills',
+          colorKey: 'amber',
+          items: [],
+        },
+        initial.groups[0],
+      ],
+    });
+
+    const result = handleIncomingServer(
+      {
+        seenKey: serverBudgetKey(initial),
+        pendingSaves: 0,
+        deferred: null,
+      },
+      serverPush,
+    );
+
+    assert.ok(result.adopt);
+    assert.equal(result.adoptedKey, serverBudgetKey(serverPush));
+  });
+
+  it('stashes the latest server snapshot while two saves overlap', () => {
     const initial = sampleBudget();
     const afterFirstSave = sampleBudget({
       groups: [
@@ -94,88 +89,18 @@ describe('pending server adoption', () => {
         },
       ],
     });
-    const secondEdit = sampleBudget({
+    const afterSecondSave = sampleBudget({
       groups: [
         {
           ...initial.groups[0],
           items: [
             {
               ...initial.groups[0].items[0],
-              name: 'Rent (second edit in flight)',
+              name: 'Rent (second save)',
             },
           ],
         },
       ],
-    });
-
-    let state = {
-      seenKey: serverBudgetKey(initial),
-      pendingSaves: 0,
-      deferred: null as ReturnType<typeof handleIncomingServer>['deferred'],
-    };
-
-    let client = sampleBudget({
-      groups: [
-        {
-          ...initial.groups[0],
-          items: [{ ...initial.groups[0].items[0], name: 'Rent (typing)' }],
-        },
-      ],
-    });
-
-    state = beginPendingSave(state);
-    assert.equal(state.pendingSaves, 1);
-
-    state = beginPendingSave(state);
-    assert.equal(state.pendingSaves, 2);
-    client = secondEdit;
-
-    const pushed = handleIncomingServer(state, afterFirstSave);
-    assert.equal(pushed.adopt, null);
-    assert.ok(pushed.deferred);
-    state = {
-      seenKey: pushed.seenKey,
-      pendingSaves: pushed.pendingSaves,
-      deferred: pushed.deferred,
-    };
-
-    let finished = endPendingSave(state);
-    assert.equal(finished.pendingSaves, 1);
-    assert.equal(finished.adopt, null);
-    state = {
-      seenKey: finished.seenKey,
-      pendingSaves: finished.pendingSaves,
-      deferred: finished.deferred,
-    };
-
-    finished = endPendingSave(state, serverBudgetKey(client));
-    assert.equal(finished.pendingSaves, 0);
-    assert.equal(finished.adopt, null);
-
-    assert.equal(serverBudgetKey(client), serverBudgetKey(secondEdit));
-    assert.notEqual(
-      serverBudgetKey(client),
-      serverBudgetKey(afterFirstSave),
-    );
-
-    const secondSaveRsc = secondEdit;
-    const reconcile = handleIncomingServer(
-      {
-        seenKey: finished.seenKey,
-        pendingSaves: 0,
-        deferred: finished.deferred,
-      },
-      secondSaveRsc,
-      serverBudgetKey(client),
-    );
-    assert.ok(reconcile.adopt);
-    assert.equal(reconcile.adoptedKey, serverBudgetKey(secondSaveRsc));
-  });
-
-  it('reconciles to the latest deferred server snapshot when idle', () => {
-    const initial = sampleBudget();
-    const serverV1 = sampleBudget({
-      income: [{ id: 'income-1', name: 'Paycheck', amount: 4100 }],
     });
 
     let state = beginPendingSave({
@@ -183,19 +108,61 @@ describe('pending server adoption', () => {
       pendingSaves: 0,
       deferred: null,
     });
+    state = beginPendingSave(state);
+    assert.equal(state.pendingSaves, 2);
 
-    const incoming = handleIncomingServer(state, serverV1);
+    let incoming = handleIncomingServer(state, afterFirstSave);
     state = {
       seenKey: incoming.seenKey,
       pendingSaves: incoming.pendingSaves,
       deferred: incoming.deferred,
     };
-    assert.equal(incoming.adopt, null);
     assert.ok(state.deferred);
+    assert.equal(state.deferred?.key, serverBudgetKey(afterFirstSave));
 
-    const done = endPendingSave(state, serverBudgetKey(initial));
-    assert.equal(done.pendingSaves, 0);
-    assert.ok(done.adopt);
-    assert.equal(done.adoptedKey, serverBudgetKey(serverV1));
+    incoming = handleIncomingServer(state, afterSecondSave);
+    state = {
+      seenKey: incoming.seenKey,
+      pendingSaves: incoming.pendingSaves,
+      deferred: incoming.deferred,
+    };
+    assert.equal(state.deferred?.key, serverBudgetKey(afterSecondSave));
+
+    let finished = endPendingSave(state);
+    assert.equal(finished.pendingSaves, 1);
+    assert.equal(finished.adopt, null);
+
+    finished = endPendingSave({
+      seenKey: finished.seenKey,
+      pendingSaves: finished.pendingSaves,
+      deferred: finished.deferred,
+    });
+    assert.equal(finished.pendingSaves, 0);
+    assert.ok(finished.adopt);
+    assert.equal(finished.adoptedKey, serverBudgetKey(afterSecondSave));
+  });
+
+  it('forceAdopt applies the server snapshot immediately', () => {
+    const initial = sampleBudget();
+    const replacement = sampleBudget({
+      income: [{ id: 'income-1', name: 'Paycheck', amount: 5000 }],
+    });
+
+    const result = forceAdoptServer(
+      {
+        seenKey: serverBudgetKey(initial),
+        pendingSaves: 2,
+        deferred: {
+          budget: initial,
+          key: serverBudgetKey(initial),
+        },
+      },
+      replacement,
+    );
+
+    assert.ok(result.adopt);
+    assert.equal(result.adoptedKey, serverBudgetKey(replacement));
+    assert.equal(result.pendingSaves, 2);
+    assert.equal(result.deferred, null);
   });
 });

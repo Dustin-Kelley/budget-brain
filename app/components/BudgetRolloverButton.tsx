@@ -17,9 +17,7 @@ import { rolloverBudget } from '@/app/mutations/rolloverBudget';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { getPreviousMonth } from "@/lib/utils";
-import { Spinner } from "@/components/app/Spinner";
-
-
+import { Spinner } from '@/components/app/Spinner';
 
 export function BudgetRolloverButton({ month }: { month: string | undefined }) {
   const [open, setOpen] = useState(false);
@@ -53,7 +51,9 @@ export function BudgetRolloverButton({ month }: { month: string | undefined }) {
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="default" disabled={isLoading}>{isLoading ? <Spinner/> : "Roll Over Previous Month"}</Button>
+        <Button variant="default" disabled={isLoading}>
+          {isLoading ? <Spinner /> : 'Roll Over Previous Month'}
+        </Button>
       </AlertDialogTrigger>
       {currentMonthHasBudget && (
         <AlertDialogContent>

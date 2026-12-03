@@ -10,6 +10,7 @@ import {
 } from '@/lib/budget/draft';
 import {
   endPendingSave,
+  forceAdoptServer,
   handleIncomingServer,
   serverBudgetKey,
   type ServerAdoptionState,
@@ -34,7 +35,7 @@ export type CommitOptions = {
     canonicalId: (id: string) => string,
   ) => BudgetMonth;
   tempId?: string;
-  /** Copy-forward replaces the whole month, so the screen waits for the server. */
+  /** Copy-forward replaces the whole month; refresh and force-adopt when the server responds. */
   refresh?: boolean;
 };
 
@@ -49,11 +50,15 @@ export function useLiveBudget(server: BudgetMonth) {
   const budgetRef = useRef(budget);
   const realIds = useRef(new Map<string, string>());
   const idWaits = useRef(new Map<string, Promise<string | null>>());
+  const serverRef = useRef(server);
+  const forceAdoptNextRef = useRef(false);
   const adoptionRef = useRef<ServerAdoptionState>({
     seenKey: serverBudgetKey(server),
     pendingSaves: 0,
     deferred: null,
   });
+
+  serverRef.current = server;
 
   const adoptServer = useCallback((snapshot: BudgetMonth, key: string) => {
     setBudget(snapshot);
@@ -62,36 +67,39 @@ export function useLiveBudget(server: BudgetMonth) {
     adoptionRef.current.deferred = null;
   }, []);
 
-  const flushDeferredIfIdle = useCallback(() => {
-    const finished = endPendingSave(
-      adoptionRef.current,
-      serverBudgetKey(budgetRef.current),
-    );
-    adoptionRef.current = {
-      seenKey: finished.seenKey,
-      pendingSaves: finished.pendingSaves,
-      deferred: finished.deferred,
-    };
-    if (finished.adopt && finished.adoptedKey) {
-      adoptServer(finished.adopt, finished.adoptedKey);
-    }
-  }, [adoptServer]);
+  const applyAdoptionResult = useCallback(
+    (
+      result: ServerAdoptionState & {
+        adopt: BudgetMonth | null;
+        adoptedKey: string | null;
+      },
+    ) => {
+      adoptionRef.current = {
+        seenKey: result.seenKey,
+        pendingSaves: result.pendingSaves,
+        deferred: result.deferred,
+      };
+      if (result.adopt && result.adoptedKey) {
+        adoptServer(result.adopt, result.adoptedKey);
+      }
+    },
+    [adoptServer],
+  );
 
   useEffect(() => {
-    const result = handleIncomingServer(
-      adoptionRef.current,
-      server,
-      serverBudgetKey(budgetRef.current),
-    );
-    adoptionRef.current = {
-      seenKey: result.seenKey,
-      pendingSaves: result.pendingSaves,
-      deferred: result.deferred,
-    };
-    if (result.adopt && result.adoptedKey) {
-      adoptServer(result.adopt, result.adoptedKey);
+    const snapshot = serverRef.current;
+    if (forceAdoptNextRef.current) {
+      forceAdoptNextRef.current = false;
+      applyAdoptionResult(forceAdoptServer(adoptionRef.current, snapshot));
+      return;
     }
-  }, [server, adoptServer]);
+    applyAdoptionResult(handleIncomingServer(adoptionRef.current, snapshot));
+  }, [server, applyAdoptionResult]);
+
+  const reloadFromServer = useCallback(() => {
+    forceAdoptNextRef.current = true;
+    router.refresh();
+  }, [router]);
 
   const canonicalId = useCallback((id: string) => {
     return realIds.current.get(id) ?? id;
@@ -119,10 +127,7 @@ export function useLiveBudget(server: BudgetMonth) {
         idWaits.current.set(tempId, wait);
       }
 
-      adoptionRef.current = {
-        ...adoptionRef.current,
-        pendingSaves: adoptionRef.current.pendingSaves + 1,
-      };
+      adoptionRef.current.pendingSaves += 1;
 
       if (options?.apply) {
         const optimistic = options.apply(budgetRef.current, canonicalId);
@@ -169,18 +174,17 @@ export function useLiveBudget(server: BudgetMonth) {
         }
 
         if (options?.success) toast.success(options.success);
-        if (options?.refresh) router.refresh();
         return true;
       } finally {
-        adoptionRef.current = {
-          ...adoptionRef.current,
-          pendingSaves: Math.max(0, adoptionRef.current.pendingSaves - 1),
-        };
-        flushDeferredIfIdle();
+        applyAdoptionResult(endPendingSave(adoptionRef.current));
+        if (options?.refresh) {
+          forceAdoptNextRef.current = true;
+          router.refresh();
+        }
       }
     },
-    [canonicalId, flushDeferredIfIdle, resolveId, router],
+    [applyAdoptionResult, canonicalId, resolveId, router],
   );
 
-  return { budget, commit, canonicalId };
+  return { budget, commit, canonicalId, reloadFromServer };
 }

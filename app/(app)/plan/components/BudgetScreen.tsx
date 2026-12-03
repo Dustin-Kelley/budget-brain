@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -102,7 +102,14 @@ export function BudgetScreen({
   debts: { ready: boolean; debts: DebtChoice[] };
 }) {
   const router = useRouter();
-  const { budget, commit, canonicalId } = useLiveBudget(serverBudget);
+  const { budget, commit, canonicalId, reloadFromServer } =
+    useLiveBudget(serverBudget);
+
+  useEffect(() => {
+    const onReload = () => reloadFromServer();
+    window.addEventListener('bb-reload-plan', onReload);
+    return () => window.removeEventListener('bb-reload-plan', onReload);
+  }, [reloadFromServer]);
   const [view, setView] = useState<BudgetView>('planned');
   const [editing, setEditing] = useState(false);
   const [openItemId, setOpenItemId] = useState<string | null>(null);

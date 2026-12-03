@@ -1,3 +1,4 @@
+import { parseMonthParam } from '@/lib/budget/month';
 import type { BudgetMonth } from '@/lib/budget/types';
 
 /** Fingerprint of server-rendered budget props; when unchanged, keep client edits. */
@@ -36,11 +37,25 @@ export type ServerAdoptionState = {
   deferred: DeferredServerSnapshot | null;
 };
 
+/** Same default as `getBudgetMonth` when the URL has no `month` param. */
+export function budgetMonthPeriodFromSearch(param: string | null): {
+  month: number;
+  year: number;
+} {
+  if (param) {
+    const parsed = parseMonthParam(param);
+    if (parsed) {
+      return { month: parsed.monthNumber, year: parsed.year };
+    }
+  }
+  const now = new Date();
+  return { month: now.getMonth() + 1, year: now.getFullYear() };
+}
+
 /** Incoming RSC after a server action (any revalidated path). */
 export function handleIncomingServer(
   state: ServerAdoptionState,
   server: BudgetMonth,
-  clientKey?: string,
 ): ServerAdoptionState & {
   adopt: BudgetMonth | null;
   adoptedKey: string | null;
@@ -53,10 +68,7 @@ export function handleIncomingServer(
       adoptedKey: null,
     };
   }
-  if (
-    state.pendingSaves > 0 ||
-    (clientKey && clientKey !== key && clientKey !== state.seenKey)
-  ) {
+  if (state.pendingSaves > 0) {
     return {
       ...state,
       deferred: { budget: server, key },
@@ -66,7 +78,7 @@ export function handleIncomingServer(
   }
   return {
     seenKey: key,
-    pendingSaves: state.pendingSaves,
+    pendingSaves: 0,
     deferred: null,
     adopt: server,
     adoptedKey: key,
@@ -77,10 +89,8 @@ export function beginPendingSave(state: ServerAdoptionState): ServerAdoptionStat
   return { ...state, pendingSaves: state.pendingSaves + 1 };
 }
 
-export function endPendingSave(
-  state: ServerAdoptionState,
-  clientKey?: string,
-): ServerAdoptionState & {
+/** Decrements pending once; adopts the latest deferred snapshot when idle. */
+export function endPendingSave(state: ServerAdoptionState): ServerAdoptionState & {
   adopt: BudgetMonth | null;
   adoptedKey: string | null;
 } {
@@ -89,13 +99,6 @@ export function endPendingSave(
     return { ...state, pendingSaves, adopt: null, adoptedKey: null };
   }
   if (state.deferred) {
-    if (
-      clientKey &&
-      clientKey !== state.deferred.key &&
-      clientKey !== state.seenKey
-    ) {
-      return { ...state, pendingSaves, adopt: null, adoptedKey: null };
-    }
     return {
       seenKey: state.deferred.key,
       pendingSaves,
@@ -107,32 +110,20 @@ export function endPendingSave(
   return { ...state, pendingSaves, adopt: null, adoptedKey: null };
 }
 
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-/** Parses the `month` search param (`December-2026`) for Realtime filters. */
-export function parseBudgetMonthParam(param: string | null): {
-  month: number;
-  year: number;
-} | null {
-  if (!param) return null;
-  const [name, yearStr] = param.split('-');
-  const monthIndex = MONTH_NAMES.findIndex(
-    (m) => m.toLowerCase() === name?.toLowerCase(),
-  );
-  const year = Number(yearStr);
-  if (monthIndex < 0 || !Number.isFinite(year)) return null;
-  return { month: monthIndex + 1, year };
+/** Copy last month, Reload plan, and other explicit full-sync actions. */
+export function forceAdoptServer(
+  state: ServerAdoptionState,
+  server: BudgetMonth,
+): ServerAdoptionState & {
+  adopt: BudgetMonth | null;
+  adoptedKey: string | null;
+} {
+  const key = serverBudgetKey(server);
+  return {
+    seenKey: key,
+    pendingSaves: state.pendingSaves,
+    deferred: null,
+    adopt: server,
+    adoptedKey: key,
+  };
 }

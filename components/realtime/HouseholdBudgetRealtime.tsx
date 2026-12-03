@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { parseBudgetMonthParam } from '@/lib/budget/liveBudgetSync';
+import { budgetMonthPeriodFromSearch } from '@/lib/budget/liveBudgetSync';
 import { createClient } from '@/utils/supabase/client';
 
 const HOUSEHOLD_FILTER_TABLES = [
@@ -24,9 +24,8 @@ type LineItemRow = {
 
 /**
  * Refetch server data when another device edits the household budget.
- * Table subscriptions use household_id where the column exists. line_items has
- * no household_id; subscribe with month=eq when the header month is known and
- * drop events whose year does not match (RLS still limits rows to this user).
+ * INSERT/UPDATE use household_id (or month/year for line_items). DELETE cannot
+ * use Realtime filters; those channels are unfiltered and debounced (RLS applies).
  */
 export function HouseholdBudgetRealtime({
   householdId,
@@ -39,10 +38,12 @@ export function HouseholdBudgetRealtime({
   const pathnameRef = useRef(pathname);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastShownRef = useRef(false);
-  const viewedMonth = searchParams.get('month');
-  const viewedPeriod = parseBudgetMonthParam(viewedMonth);
+  const monthPeriodRef = useRef(budgetMonthPeriodFromSearch(null));
 
   pathnameRef.current = pathname;
+  monthPeriodRef.current = budgetMonthPeriodFromSearch(
+    searchParams.get('month'),
+  );
 
   useEffect(() => {
     const supabase = createClient();
@@ -54,12 +55,14 @@ export function HouseholdBudgetRealtime({
         if (pathnameRef.current.startsWith('/plan')) {
           if (!toastShownRef.current) {
             toastShownRef.current = true;
-            toast.message('Someone else changed this budget', {
+            toast.message('Budget changed on another device', {
               description:
-                'Another device or household member updated the plan. Reload to pull their version.',
+                'Reload the plan to load the latest groups and amounts.',
               action: {
                 label: 'Reload plan',
-                onClick: () => router.refresh(),
+                onClick: () => {
+                  window.dispatchEvent(new Event('bb-reload-plan'));
+                },
               },
             });
           }
@@ -69,35 +72,74 @@ export function HouseholdBudgetRealtime({
       }, REFRESH_DEBOUNCE_MS);
     };
 
+    const lineItemMatchesView = (row: LineItemRow | null) => {
+      if (!row) return false;
+      const period = monthPeriodRef.current;
+      return row.month === period.month && row.year === period.year;
+    };
+
     for (const table of HOUSEHOLD_FILTER_TABLES) {
       channel.on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'INSERT',
           schema: 'public',
           table,
           filter: `household_id=eq.${householdId}`,
         },
         schedule,
       );
-    }
-
-    if (viewedPeriod) {
       channel.on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'UPDATE',
           schema: 'public',
-          table: 'line_items',
-          filter: `month=eq.${viewedPeriod.month}`,
+          table,
+          filter: `household_id=eq.${householdId}`,
         },
-        (payload) => {
-          const row = (payload.new ?? payload.old) as LineItemRow | null;
-          if (!row || row.year !== viewedPeriod.year) return;
-          schedule();
+        schedule,
+      );
+      channel.on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table,
         },
+        schedule,
       );
     }
+
+    channel.on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'line_items' },
+      (payload) => {
+        if (!lineItemMatchesView((payload.new as LineItemRow | null) ?? null)) {
+          return;
+        }
+        schedule();
+      },
+    );
+    channel.on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'line_items' },
+      (payload) => {
+        if (!lineItemMatchesView((payload.new as LineItemRow | null) ?? null)) {
+          return;
+        }
+        schedule();
+      },
+    );
+    channel.on(
+      'postgres_changes',
+      { event: 'DELETE', schema: 'public', table: 'line_items' },
+      (payload) => {
+        if (!lineItemMatchesView((payload.old as LineItemRow | null) ?? null)) {
+          return;
+        }
+        schedule();
+      },
+    );
 
     channel.subscribe();
 
@@ -106,7 +148,7 @@ export function HouseholdBudgetRealtime({
       toastShownRef.current = false;
       void supabase.removeChannel(channel);
     };
-  }, [householdId, router, viewedMonth, viewedPeriod]);
+  }, [householdId, router]);
 
   return null;
 }

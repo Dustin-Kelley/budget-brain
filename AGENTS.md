@@ -64,8 +64,10 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
   check on the payload because the table has no `household_id`. Apply
   `supabase/migrations/20261203123000_budget_realtime_publication.sql` on hosted
   Supabase before production relies on it.
-- Plan `useLiveBudget` defers adopting a new server snapshot while any `commit`
-  save is in flight, then reconciles when the pending count returns to zero.
+- Plan `useLiveBudget` keeps one pending counter per `commit` (`endPendingSave`
+  decrements once). While pending &gt; 0 it stashes the latest server snapshot;
+  when idle it adopts unconditionally. Copy-last-month / Reload plan set
+  `forceAdopt` on the next server payload.
 
 ### Non-obvious gotchas
 
