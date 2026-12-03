@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidateBudgetViews } from '@/app/mutations/revalidateAppPaths';
 import { createClient } from '@/utils/supabase/server';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { redirect } from 'next/navigation';
@@ -181,6 +182,7 @@ export const rolloverBudget = async ({ fromDate, toDate }: { fromDate: string; t
     }
   }
 
+  revalidateBudgetViews();
   return { success: true };
 };
 

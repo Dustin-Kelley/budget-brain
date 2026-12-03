@@ -1,6 +1,5 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
@@ -19,14 +18,17 @@ import { isCategoryColorKey, nextCategoryColorKey } from '@/lib/category-colors'
 import { listCategoryColorSlots } from '@/app/queries/categoryColors';
 import { transactionsHaveAccountLink } from '@/app/queries/budgetAccountLink';
 import { rolloverBudget } from '@/app/mutations/rolloverBudget';
+import { revalidateBudgetViews } from '@/app/mutations/revalidateAppPaths';
 import type { BudgetKind } from '@/lib/budget/types';
 
-function revalidateBudget() {
-  revalidatePath('/');
-  revalidatePath('/plan');
-  revalidatePath('/transactions');
-  revalidatePath('/accounts');
-  revalidatePath('/debts');
+function ok(): { error: null };
+function ok<T extends Record<string, unknown>>(extra: T): { error: null } & T;
+function ok<T extends Record<string, unknown>>(extra?: T) {
+  revalidateBudgetViews();
+  if (!extra) {
+    return { error: null };
+  }
+  return { error: null, ...extra };
 }
 
 async function context() {
@@ -157,7 +159,7 @@ export async function addIncomeLine(input: {
     .single();
 
   if (error || !data) return { error: 'Could not add that income line.' };
-  return { error: null, id: data.id };
+  return ok({ id: data.id });
 }
 
 export async function saveIncomeLine(input: {
@@ -189,7 +191,7 @@ export async function saveIncomeLine(input: {
     .eq('household_id', householdId);
 
   if (error) return { error: 'Could not update that income line.' };
-  return { error: null };
+  return ok();
 }
 
 export async function removeIncomeLine(id: string) {
@@ -201,7 +203,7 @@ export async function removeIncomeLine(id: string) {
     .eq('household_id', householdId);
 
   if (error) return { error: 'Could not remove that income line.' };
-  return { error: null };
+  return ok();
 }
 
 export async function addGroup(input: { name: string; monthParam: string }) {
@@ -229,7 +231,7 @@ export async function addGroup(input: { name: string; monthParam: string }) {
   });
 
   if (inserted.error || !inserted.data) return { error: 'Could not add that group.' };
-  return { error: null, id: inserted.data.id };
+  return ok({ id: inserted.data.id });
 }
 
 export async function renameGroup(input: { id: string; name: string }) {
@@ -244,7 +246,7 @@ export async function renameGroup(input: { id: string; name: string }) {
     .eq('household_id', householdId);
 
   if (error) return { error: 'Could not rename that group.' };
-  return { error: null };
+  return ok();
 }
 
 export async function setGroupColor(input: { id: string; color: string }) {
@@ -266,7 +268,7 @@ export async function setGroupColor(input: { id: string; color: string }) {
     return { error: 'Colors show up after the database update is applied.' };
   }
   if (error) return { error: 'Could not save that color.' };
-  return { error: null };
+  return ok();
 }
 
 export async function removeGroup(id: string) {
@@ -278,7 +280,7 @@ export async function removeGroup(id: string) {
     .eq('household_id', householdId);
 
   if (error) return { error: 'Could not remove that group.' };
-  return { error: null };
+  return ok();
 }
 
 export async function addItem(input: {
@@ -330,7 +332,7 @@ export async function addItem(input: {
     return { error: 'Due dates show up after the database update is applied.' };
   }
   if (error || !data) return { error: 'Could not add that item.' };
-  return { error: null, id: data.id };
+  return ok({ id: data.id });
 }
 
 export async function saveItem(input: {
@@ -408,11 +410,10 @@ export async function saveItem(input: {
       return { error: 'Linking a debt waits for the database update.' };
     }
     if (retry.error) return { error: 'Could not update that item.' };
-    return { error: null };
+    return ok();
   }
   if (error) return { error: 'Could not update that item.' };
-  revalidatePath('/debts');
-  return { error: null };
+  return ok();
 }
 
 export async function removeItem(id: string) {
@@ -422,7 +423,7 @@ export async function removeItem(id: string) {
 
   const { error } = await supabase.from('line_items').delete().eq('id', id);
   if (error) return { error: 'Could not remove that item.' };
-  return { error: null };
+  return ok();
 }
 
 export async function saveTransaction(input: {
@@ -503,11 +504,11 @@ export async function saveTransaction(input: {
     delete row.account_id;
     const retry = await writeTransaction(supabase, row, userId, input.id);
     if (retry.error) return { error: retry.message };
-    return { error: null, id: retry.id };
+    return ok({ id: retry.id });
   }
   if (saved.error) return { error: saved.message };
 
-  return { error: null, id: saved.id };
+  return ok({ id: saved.id });
 }
 
 export async function removeTransaction(id: string) {
@@ -519,7 +520,7 @@ export async function removeTransaction(id: string) {
     .eq('household_id', householdId);
 
   if (error) return { error: 'Could not remove that transaction.' };
-  return { error: null };
+  return ok();
 }
 
 export async function copyPreviousBudget(input: {
@@ -548,11 +549,10 @@ export async function copyPreviousBudget(input: {
     fromDate: input.fromMonth,
     toDate: input.toMonth,
   });
-  revalidateBudget();
   if (!result.success) {
     return { error: result.error?.message ?? 'Could not copy last month.' };
   }
-  return { error: null };
+  return ok();
 }
 
 export async function moveCategoryOrder(input: {
@@ -590,5 +590,5 @@ export async function moveCategoryOrder(input: {
     return { error: 'Order saves after the database update is applied.' };
   }
   if (error) return { error: 'Could not reorder that group.' };
-  return { error: null };
+  return ok();
 }

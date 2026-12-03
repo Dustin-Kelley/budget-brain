@@ -105,6 +105,7 @@ function DebtList({
             <Link
               key={card.id}
               href={`/debts/${card.id}`}
+              prefetch={false}
               className='bb-card flex flex-col gap-4 p-4 no-underline hover:no-underline sm:p-6'
             >
               <div className='flex items-start gap-3'>

@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidateBudgetViews } from '@/app/mutations/revalidateAppPaths';
 import { createClient } from '@/utils/supabase/server';
 import { getCurrentUser } from '../queries/getCurrentUser';
 import { redirect } from 'next/navigation';
@@ -43,7 +44,9 @@ export const addTransaction = async ({
 
   if (error) {
     console.error(error);
+    return { error };
   }
 
+  revalidateBudgetViews();
   return { error };
 };

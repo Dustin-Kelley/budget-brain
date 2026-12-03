@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidateBudgetViews } from '@/app/mutations/revalidateAppPaths';
 import { createClient } from '@/utils/supabase/server';
 
 export const updateIncome = async ({
@@ -20,5 +21,8 @@ export const updateIncome = async ({
     })
     .eq('id', incomeId);
 
+  if (!error) {
+    revalidateBudgetViews();
+  }
   return { error };
 };

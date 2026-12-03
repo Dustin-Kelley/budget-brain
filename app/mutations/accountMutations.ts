@@ -1,7 +1,7 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { createClient } from '@/utils/supabase/server';
+import { revalidateBudgetViews } from '@/app/mutations/revalidateAppPaths';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { ensureLedgerDefaults } from '@/app/mutations/ensureLedgerDefaults';
 
@@ -42,8 +42,7 @@ export async function createAccount(formData: FormData) {
     return { error: error.message };
   }
 
-  revalidatePath('/accounts');
-  revalidatePath('/');
+  revalidateBudgetViews();
   return { error: null };
 }
 
@@ -78,5 +77,6 @@ export async function saveAccountBalance(
     return { error: error.message };
   }
 
+  revalidateBudgetViews();
   return { error: null };
 }

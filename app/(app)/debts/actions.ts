@@ -1,17 +1,11 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { createClient } from '@/utils/supabase/server';
+import { revalidateDebtViews } from '@/app/mutations/revalidateAppPaths';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { isMissingDebtsTable } from '@/lib/budget/schema';
 import { parseDebtDraft, type DebtDraft } from '@/lib/debts/input';
 import { redirect } from 'next/navigation';
-
-function revalidateDebts(id?: string) {
-  revalidatePath('/debts');
-  revalidatePath('/plan');
-  if (id) revalidatePath(`/debts/${id}`);
-}
 
 async function context() {
   const { currentUser } = await getCurrentUser();
@@ -66,7 +60,7 @@ export async function createDebt(draft: DebtDraft) {
     };
   }
   if (error || !data) return { error: 'Could not save that debt.', id: null };
-  revalidateDebts(data.id);
+  revalidateDebtViews(data.id);
   return { error: null, id: data.id };
 }
 
@@ -85,7 +79,7 @@ export async function updateDebt(id: string, draft: DebtDraft) {
     return { error: 'Debts save after the database update is applied.' };
   }
   if (error) return { error: 'Could not save that debt.' };
-  revalidateDebts(id);
+  revalidateDebtViews(id);
   return { error: null };
 }
 
@@ -97,6 +91,6 @@ export async function deleteDebt(id: string) {
     .eq('id', id)
     .eq('household_id', householdId);
   if (error) return { error: 'Could not delete that debt.' };
-  revalidateDebts();
+  revalidateDebtViews();
   return { error: null };
 }

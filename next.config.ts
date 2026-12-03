@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  experimental: {
+    // Client router cache for dynamic segments (default dynamic staleTime is 0).
+    staleTimes: {
+      dynamic: 300,
+      static: 300,
+    },
+  },
   images: {
     domains: ['cdn.dribbble.com', 'gsilpsppthrhhqcuwzjw.supabase.co'],
   },

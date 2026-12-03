@@ -121,6 +121,7 @@ export function MobileNav() {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={true}
             className='bb-tabbar-item'
             data-on={on}
             aria-current={on ? 'page' : undefined}

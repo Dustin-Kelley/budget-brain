@@ -48,6 +48,18 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
  `20261202142544_debts.sql` on that hosted project before a debt can be saved
  or a budget item can be linked to one.
 
+### Client router cache and mutations
+
+- `next.config.ts` sets `experimental.staleTimes` to five minutes for both
+  `dynamic` and `static` (Next 15 default for dynamic is 0). Tab switches reuse
+  recent RSC payloads instead of always refetching and flashing `loading.tsx`.
+- Any server action or mutation that changes data users see in the app must call
+  `revalidatePath` (or `router.refresh` on the active page only) for each
+  affected route. Use `revalidateBudgetViews()` / `revalidateDebtViews()` from
+  `app/mutations/revalidateAppPaths.ts` when in doubt. Logout uses
+  `revalidateAuthenticatedApp()` (`revalidatePath('/', 'layout')`) so cached
+  authenticated shells are not shown after sign-out.
+
 ### Non-obvious gotchas
 
 - The repo ships reconstructed SQL migrations for local/dev. Hosted schema may

@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/utils/supabase/server';
+import { revalidatePath } from 'next/cache';
 import { writeColorThemeCookie } from '@/app/queries/colorThemeCookie';
 import { isColorThemeId } from '@/lib/color-themes';
 
@@ -28,5 +29,6 @@ export async function updateColorTheme(
   }
 
   await writeColorThemeCookie(themeId);
+  revalidatePath('/settings');
   return { ok: true };
 }

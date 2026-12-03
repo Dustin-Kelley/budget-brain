@@ -32,6 +32,7 @@ export function AppHeader({
         <div className='flex min-w-0 flex-1 items-center gap-3 md:gap-[18px]'>
           <Link
             href='/'
+            prefetch={true}
             className='flex min-w-0 items-center gap-2.5 text-[var(--bb-text)] hover:text-[var(--bb-text)]'
           >
             <Logo
@@ -60,6 +61,7 @@ export function AppHeader({
         </Suspense>
         <Link
           href='/settings'
+          prefetch={true}
           className={`bb-avatar-link rounded-full ${isTop ? '' : 'md:hidden'}`}
           aria-label='Settings'
         >

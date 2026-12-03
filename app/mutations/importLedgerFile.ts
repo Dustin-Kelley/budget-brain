@@ -1,7 +1,7 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { createClient } from '@/utils/supabase/server';
+import { revalidateBudgetViews } from '@/app/mutations/revalidateAppPaths';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { parseImportFile } from '@/lib/ledger/importParsers';
 import { ensureLedgerDefaults } from '@/app/mutations/ensureLedgerDefaults';
@@ -126,9 +126,7 @@ export async function importLedgerFile(formData: FormData): Promise<ImportResult
     skipped += chunk.length - inserted;
   }
 
-  revalidatePath('/');
-  revalidatePath('/accounts');
-  revalidatePath('/transactions');
+  revalidateBudgetViews();
 
   return { error: null, imported, skipped };
 }
@@ -163,7 +161,6 @@ export async function updateLedgerCategory(formData: FormData) {
     return { error: error.message };
   }
 
-  revalidatePath('/');
-  revalidatePath('/transactions');
+  revalidateBudgetViews();
   return { error: null };
 }
