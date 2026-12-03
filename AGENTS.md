@@ -60,9 +60,12 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
   must reload (rollover, imports), and `revalidateDebtViews()` for debts. Logout
   uses `revalidateAuthenticatedApp()` (`revalidatePath('/', 'layout')`).
 - Cross-device freshness: `HouseholdBudgetRealtime` in the app shell listens for
-  budget-table changes (RLS-scoped). Apply
+  budget-table changes (RLS-scoped). `line_items` uses `month=eq` plus a year
+  check on the payload because the table has no `household_id`. Apply
   `supabase/migrations/20261203123000_budget_realtime_publication.sql` on hosted
   Supabase before production relies on it.
+- Plan `useLiveBudget` defers adopting a new server snapshot while any `commit`
+  save is in flight, then reconciles when the pending count returns to zero.
 
 ### Non-obvious gotchas
 

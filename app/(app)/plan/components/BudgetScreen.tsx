@@ -256,8 +256,9 @@ export function BudgetScreen({
 
   async function onCopy() {
     setCopying(true);
+    let saved = false;
     try {
-      const saved = await commit(
+      saved = await commit(
         () =>
           copyPreviousBudget({
             fromMonth: budget.previousMonthParam,
@@ -271,7 +272,7 @@ export function BudgetScreen({
       if (saved) setConfirmCopy(false);
     } finally {
       setCopying(false);
-      router.refresh();
+      if (!saved) router.refresh();
     }
   }
 
