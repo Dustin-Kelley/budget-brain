@@ -1,5 +1,17 @@
 # AGENTS.md
 
+## UI polish skills (Emil Kowalski)
+
+Project-scoped Cursor agent skills from [emilkowalski/skills](https://github.com/emilkowalski/skills) live under `.agents/skills/`. Restore or update with `npx skills@latest install` (see `skills-lock.json`). Use them when polishing UI:
+
+- `break-ui` — stress-test components with worst-case data
+- `fix-layout-shift` — find and fix CLS / jumping layouts
+- `mobile-native` — web-on-phone feel (meta tags, touch, viewport)
+- `review-animations` — review motion against a high craft bar
+- `emil-design-eng` — interaction and polish decisions (hover, timing, transitions)
+
+References: [aiforui.dev/polish](https://aiforui.dev/polish), [break-ui skill](https://aiforui.dev/skills/break-ui).
+
 ## Cursor Cloud specific instructions
 
 Budget Brain is a Next.js 15 (App Router, Turbopack) + Supabase app. Auth is
