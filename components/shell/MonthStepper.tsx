@@ -1,37 +1,29 @@
 'use client';
 
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Icon } from './Icon';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { MonthPickerGrid } from './MonthPickerGrid';
+import {
+  MONTH_NAMES,
+  SHORT_MONTH_LABELS,
+} from '@/lib/budget/month';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { cn } from '@/lib/utils';
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-const SHORT_MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+const HOVER_OPEN_MS = 160;
+const HOVER_CLOSE_MS = 220;
 
 /**
  * The header month pill. Reads/writes the `month` search param that every
@@ -41,6 +33,13 @@ export function MonthStepper() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const canHover = useMediaQuery('(hover: hover) and (pointer: fine)');
+
+  const [open, setOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(() => new Date().getFullYear());
+  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoverInsideRef = useRef(false);
 
   const selected = params.get('month');
   const now = new Date();
@@ -50,7 +49,7 @@ export function MonthStepper() {
 
   if (selected) {
     const [name, yearStr] = selected.split('-');
-    const parsed = MONTHS.findIndex(
+    const parsed = MONTH_NAMES.findIndex(
       (m) => m.toLowerCase() === name?.toLowerCase(),
     );
     const parsedYear = Number(yearStr);
@@ -59,6 +58,57 @@ export function MonthStepper() {
       year = parsedYear;
     }
   }
+
+  const clearOpenTimer = () => {
+    if (openTimerRef.current) {
+      clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+  };
+
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const scheduleOpen = useCallback(() => {
+    if (!canHover) return;
+    clearCloseTimer();
+    clearOpenTimer();
+    openTimerRef.current = setTimeout(() => setOpen(true), HOVER_OPEN_MS);
+  }, [canHover]);
+
+  const scheduleClose = useCallback(() => {
+    if (!canHover) return;
+    clearOpenTimer();
+    clearCloseTimer();
+    closeTimerRef.current = setTimeout(() => {
+      if (!hoverInsideRef.current) {
+        setOpen(false);
+      }
+    }, HOVER_CLOSE_MS);
+  }, [canHover]);
+
+  useEffect(() => {
+    return () => {
+      clearOpenTimer();
+      clearCloseTimer();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      setPickerYear(year);
+    }
+  }, [open, year]);
+
+  const pushMonth = (nextIndex: number, nextYear: number) => {
+    const next = new URLSearchParams(window.location.search);
+    next.set('month', `${MONTH_NAMES[nextIndex]}-${nextYear}`);
+    router.push(`${pathname}?${next.toString()}`);
+  };
 
   const step = (delta: number) => {
     let nextIndex = monthIndex + delta;
@@ -70,43 +120,123 @@ export function MonthStepper() {
       nextIndex = 0;
       nextYear += 1;
     }
-    const next = new URLSearchParams(window.location.search);
-    next.set('month', `${MONTHS[nextIndex]}-${nextYear}`);
-    router.push(`${pathname}?${next.toString()}`);
+    pushMonth(nextIndex, nextYear);
+  };
+
+  const pickMonth = (index: number) => {
+    pushMonth(index, pickerYear);
+    setOpen(false);
+  };
+
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      hoverInsideRef.current = false;
+      clearOpenTimer();
+      clearCloseTimer();
+    }
+  };
+
+  const onLabelKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      setOpen((current) => !current);
+    }
   };
 
   return (
-    <span className='inline-flex h-10 max-w-full min-w-0 items-center rounded-full border border-[var(--bb-line)] bg-[var(--bb-surface-2)] text-[13px] whitespace-nowrap text-[var(--bb-text)] md:h-8'>
-      <button
-        type='button'
-        onClick={() => step(-1)}
-        className='inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--bb-dim)] transition-[color,transform] duration-150 ease-out hover:text-[var(--bb-text)] active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bb-text)] md:size-7'
-        aria-label='Previous month'
-      >
-        <Icon
-          name='caret-left'
-          size={16}
-        />
-      </button>
-      <span className='min-w-[4.6rem] px-0.5 text-center font-medium tabular-nums md:min-w-[7.25rem]'>
-        <span className='md:hidden'>
-          {SHORT_MONTHS[monthIndex]} {year}
-        </span>
-        <span className='hidden md:inline'>
-          {MONTHS[monthIndex]} {year}
-        </span>
+    <Popover
+      open={open}
+      onOpenChange={onOpenChange}
+    >
+      <span className='inline-flex h-10 max-w-full min-w-0 items-center rounded-full border border-[var(--bb-line)] bg-[var(--bb-surface-2)] text-[13px] whitespace-nowrap text-[var(--bb-text)] md:h-8'>
+        <button
+          type='button'
+          onClick={() => step(-1)}
+          className='inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--bb-dim)] transition-[color,transform] duration-150 ease-out hover:text-[var(--bb-text)] active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bb-text)] md:size-7'
+          aria-label='Previous month'
+        >
+          <Icon
+            name='caret-left'
+            size={16}
+          />
+        </button>
+        <PopoverTrigger asChild>
+          <button
+            type='button'
+            className='min-w-[4.6rem] cursor-pointer rounded-md px-0.5 text-center font-medium tabular-nums transition-colors hover:text-[var(--bb-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bb-text)] md:min-w-[7.25rem]'
+            aria-haspopup='dialog'
+            aria-expanded={open}
+            aria-label={`Selected month ${MONTH_NAMES[monthIndex]} ${year}. Choose another month.`}
+            onMouseEnter={() => {
+              if (!canHover) return;
+              hoverInsideRef.current = true;
+              scheduleOpen();
+            }}
+            onMouseLeave={() => {
+              if (!canHover) return;
+              hoverInsideRef.current = false;
+              scheduleClose();
+            }}
+            onKeyDown={onLabelKeyDown}
+          >
+            <span className='md:hidden'>
+              {SHORT_MONTH_LABELS[monthIndex]} {year}
+            </span>
+            <span className='hidden md:inline'>
+              {MONTH_NAMES[monthIndex]} {year}
+            </span>
+          </button>
+        </PopoverTrigger>
+        <button
+          type='button'
+          onClick={() => step(1)}
+          className='inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--bb-dim)] transition-[color,transform] duration-150 ease-out hover:text-[var(--bb-text)] active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bb-text)] md:size-7'
+          aria-label='Next month'
+        >
+          <Icon
+            name='caret-right'
+            size={16}
+          />
+        </button>
       </span>
-      <button
-        type='button'
-        onClick={() => step(1)}
-        className='inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--bb-dim)] transition-[color,transform] duration-150 ease-out hover:text-[var(--bb-text)] active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bb-text)] md:size-7'
-        aria-label='Next month'
+      <PopoverContent
+        align='center'
+        sideOffset={8}
+        className={cn(
+          'w-auto border-[var(--bb-line)] bg-[var(--bb-surface)] p-3 text-[var(--bb-text)] shadow-lg',
+          'data-[state=open]:animate-in data-[state=closed]:animate-out',
+          'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+          'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+          'motion-reduce:animate-none motion-reduce:zoom-in-100 motion-reduce:zoom-out-100',
+          'duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]',
+        )}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+        }}
+        onMouseEnter={() => {
+          if (!canHover) return;
+          hoverInsideRef.current = true;
+          clearCloseTimer();
+        }}
+        onMouseLeave={() => {
+          if (!canHover) return;
+          hoverInsideRef.current = false;
+          scheduleClose();
+        }}
+        onEscapeKeyDown={() => setOpen(false)}
       >
-        <Icon
-          name='caret-right'
-          size={16}
+        <MonthPickerGrid
+          open={open}
+          pickerYear={pickerYear}
+          onPickerYearChange={setPickerYear}
+          selectedMonthIndex={monthIndex}
+          selectedYear={year}
+          todayMonthIndex={now.getMonth()}
+          todayYear={now.getFullYear()}
+          onPickMonth={pickMonth}
         />
-      </button>
-    </span>
+      </PopoverContent>
+    </Popover>
   );
 }
