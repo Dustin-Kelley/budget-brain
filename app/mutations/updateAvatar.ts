@@ -6,6 +6,7 @@ import {
   isOwnAvatarStoragePath,
   normalizeHttpUrl,
   publicAvatarStorageUrl,
+  isValidStoredAvatarUrl,
 } from '@/lib/avatar';
 import { revalidateAuthenticatedApp } from '@/app/mutations/revalidateAppPaths';
 import { revalidatePath } from 'next/cache';
@@ -31,6 +32,9 @@ export async function confirmAvatarUpload(
     return { ok: false, message: 'Storage is not configured.' };
   }
   const avatarUrl = publicAvatarStorageUrl(baseUrl, storagePath);
+  if (!isValidStoredAvatarUrl(avatarUrl, user.id)) {
+    return { ok: false, message: 'That photo URL is not allowed.' };
+  }
 
   const { data: current } = await supabase
     .from('users')

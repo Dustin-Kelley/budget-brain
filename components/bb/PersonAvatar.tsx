@@ -12,6 +12,8 @@ export type PersonAvatarProps = {
   /** Tailwind size class, e.g. size-5 or size-11 */
   className?: string;
   fallbackClassName?: string;
+  /** When false, render nothing if there is no image and no initials. */
+  showInitialsFallback?: boolean;
 };
 
 /**
@@ -24,9 +26,14 @@ export function PersonAvatar({
   imageUrl,
   className,
   fallbackClassName,
+  showInitialsFallback = true,
 }: PersonAvatarProps) {
   const initials = initialsFromName(firstName, lastName, email);
   const label = [firstName, lastName].filter(Boolean).join(' ').trim() || email || '';
+
+  if (!imageUrl && !initials && !showInitialsFallback) {
+    return null;
+  }
 
   return (
     <Avatar
@@ -40,7 +47,7 @@ export function PersonAvatar({
         />
       ) : null}
       <AvatarFallback className={cn('text-[11px] font-semibold', fallbackClassName)}>
-        {initials || '·'}
+        {initials || (showInitialsFallback ? '·' : '')}
       </AvatarFallback>
     </Avatar>
   );

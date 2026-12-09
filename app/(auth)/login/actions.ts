@@ -8,6 +8,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { clearColorThemeCookie } from '@/app/queries/colorThemeCookie'
 import { syncColorThemeCookieFromAccount } from '@/app/queries/syncColorTheme'
+import { registerCurrentUserWithHousehold } from '@/lib/household/registerUser'
 
 export async function sendOtp(email: string) {
   const supabase = await createClient()
@@ -47,26 +48,12 @@ export async function verifyOtp(email: string, token: string) {
       .eq('id', data.user.id)
       .single()
 
-    // If no user record, this is a new sign-up — create household and user
     if (!existingUser) {
-      const { data: householdData, error: householdError } = await supabase
-        .from('household')
-        .insert({ name: 'Your Household' })
-        .select()
-        .single()
-
-      if (householdError || !householdData) {
-        return { error: 'Failed to create household' }
-      }
-
-      const { error: userError } = await supabase.from('users').insert({
-        id: data.user.id,
-        email: data.user.email,
-        household_id: householdData.id,
-      })
-
-      if (userError) {
-        return { error: 'Failed to create user profile' }
+      const { error: registerError } = await registerCurrentUserWithHousehold(
+        supabase,
+      )
+      if (registerError) {
+        return { error: registerError }
       }
     }
   }

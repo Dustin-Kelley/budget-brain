@@ -5,6 +5,7 @@ import {
   initialsFromName,
   isAllowedAvatarMime,
   isOwnAvatarStoragePath,
+  isValidStoredAvatarUrl,
   publicAvatarStorageUrl,
   resolveUserAvatarUrl,
 } from './avatar';
@@ -68,5 +69,22 @@ describe('isAllowedAvatarMime', () => {
   it('allows jpeg, png, webp only', () => {
     assert.equal(isAllowedAvatarMime('image/jpeg'), true);
     assert.equal(isAllowedAvatarMime('image/gif'), false);
+  });
+});
+
+describe('isValidStoredAvatarUrl', () => {
+  const uid = '11111111-1111-1111-1111-111111111111';
+
+  it('rejects foreign hosts and paths', () => {
+    assert.equal(isValidStoredAvatarUrl('https://evil.example/a.jpg', uid), false);
+    const ok = publicAvatarStorageUrl('http://127.0.0.1:54321', `${uid}/x.webp`);
+    assert.equal(isValidStoredAvatarUrl(ok, uid), true);
+    assert.equal(
+      isValidStoredAvatarUrl(
+        'http://127.0.0.1:54321/storage/v1/object/public/avatars/other/x.webp',
+        uid,
+      ),
+      false,
+    );
   });
 });

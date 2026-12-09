@@ -84,3 +84,20 @@ export function avatarFileExtension(mime: string) {
   if (mime === 'image/webp') return 'webp';
   return 'jpg';
 }
+
+/** Matches DB check: only this project's avatars URL under the user's uid folder. */
+export function isValidStoredAvatarUrl(
+  url: string | null | undefined,
+  userId: string,
+) {
+  if (!url) return true;
+  const trimmed = url.trim();
+  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+    return false;
+  }
+  const marker = '/storage/v1/object/public/avatars/';
+  const index = trimmed.indexOf(marker);
+  if (index === -1) return false;
+  const path = trimmed.slice(index + marker.length);
+  return isOwnAvatarStoragePath(userId, path);
+}

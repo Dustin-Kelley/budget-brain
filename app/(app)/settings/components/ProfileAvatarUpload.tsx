@@ -22,7 +22,10 @@ type ProfileAvatarUploadProps = {
   firstName: string | null;
   lastName: string | null;
   email: string | null;
-  initialAvatarUrl: string | null;
+  /** Photo saved on the users row (not OAuth metadata). */
+  storedAvatarUrl: string | null;
+  initialDisplayUrl: string | null;
+  oauthDisplayUrl?: string | null;
 };
 
 export function ProfileAvatarUpload({
@@ -30,10 +33,13 @@ export function ProfileAvatarUpload({
   firstName,
   lastName,
   email,
-  initialAvatarUrl,
+  storedAvatarUrl,
+  initialDisplayUrl,
+  oauthDisplayUrl = null,
 }: ProfileAvatarUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(initialAvatarUrl);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(initialDisplayUrl);
+  const [hasStoredAvatar, setHasStoredAvatar] = useState(Boolean(storedAvatarUrl));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,6 +91,7 @@ export function ProfileAvatarUpload({
         if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
         return localPreview;
       });
+      setHasStoredAvatar(true);
     } catch (cause) {
       console.error(cause);
       setError('Could not process that image.');
@@ -102,7 +109,8 @@ export function ProfileAvatarUpload({
         setError(result.message);
         return;
       }
-      setPreviewUrl(null);
+      setPreviewUrl(oauthDisplayUrl);
+      setHasStoredAvatar(false);
     } finally {
       setBusy(false);
     }
@@ -148,9 +156,9 @@ export function ProfileAvatarUpload({
             disabled={busy}
             onClick={() => inputRef.current?.click()}
           >
-            {busy ? 'Saving…' : previewUrl ? 'Replace photo' : 'Upload photo'}
+            {busy ? 'Saving…' : hasStoredAvatar ? 'Replace photo' : 'Upload photo'}
           </Button>
-          {previewUrl ? (
+          {hasStoredAvatar ? (
             <Button
               type='button'
               variant='ghost'

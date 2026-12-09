@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DB="${PG_VERIFY_DB:-household_users_rls_verify}"
+export PGHOST="${PGHOST:-127.0.0.1}"
+
+if [[ -z "${PGUSER:-}" ]] && ! psql -d postgres -c 'select 1' &>/dev/null; then
+  PSQL=(sudo -u postgres psql)
+  DROPDB=(sudo -u postgres dropdb)
+  CREATEDB=(sudo -u postgres createdb)
+else
+  PSQL=(psql)
+  DROPDB=(dropdb)
+  CREATEDB=(createdb)
+fi
+
+run_psql() {
+  "${PSQL[@]}" -v ON_ERROR_STOP=1 -d "$DB" "$@"
+}
+
+echo "== drop/create database $DB =="
+"${DROPDB[@]}" --if-exists "$DB" 2>/dev/null || true
+"${CREATEDB[@]}" "$DB"
+
+echo "== fixture =="
+run_psql -f "$ROOT/scripts/pg_household_users_rls_fixture.sql"
+
+echo "== migrations =="
+run_psql -f "$ROOT/supabase/migrations/20261209124500_household_users_rls_lockdown.sql"
+run_psql -f "$ROOT/supabase/migrations/20261209130000_user_avatars_and_submitter.sql"
+
+session_one() {
+  run_psql -q -t -A <<SQL | tail -1 | tr -d '\r'
+begin;
+select set_config('request.jwt.claim.sub', '$1', true);
+set local role authenticated;
+$2
+commit;
+SQL
+}
+
+UID_A='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+UID_B='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+UID_C='cccccccc-cccc-cccc-cccc-cccccccccccc'
+UID_D='dddddddd-dddd-dddd-dddd-dddddddddddd'
+
+pg_one() {
+  run_psql -q -t -A -c "$1" | head -1 | tr -d '\r'
+}
+
+HID_A=$(pg_one "insert into public.household (name) values ('House A') returning id")
+HID_B=$(pg_one "insert into public.household (name) values ('House B') returning id")
+
+run_psql -c "insert into public.users (id, email, household_id) values
+  ('$UID_A'::uuid, 'a@test.local', '$HID_A'::uuid),
+  ('$UID_B'::uuid, 'b@test.local', '$HID_B'::uuid);"
+
+expect_fail() {
+  local label="$1"
+  shift
+  set +e
+  "$@" >/tmp/rls_verify.out 2>/tmp/rls_verify.err
+  local code=$?
+  set -e
+  if [[ $code -eq 0 ]]; then
+    echo "FAIL $label: expected error" >&2
+    cat /tmp/rls_verify.out /tmp/rls_verify.err >&2
+    exit 1
+  fi
+  echo "OK $label denied"
+}
+
+expect_ok() {
+  local label="$1"
+  shift
+  set +e
+  "$@" >/tmp/rls_verify.out 2>/tmp/rls_verify.err
+  local code=$?
+  set -e
+  if [[ $code -ne 0 ]]; then
+    echo "FAIL $label: unexpected error" >&2
+    cat /tmp/rls_verify.out /tmp/rls_verify.err >&2
+    exit 1
+  fi
+  echo "OK $label"
+}
+
+echo "== anon cannot read users =="
+expect_fail "anon select users" \
+  run_psql -c "set role anon; select count(*) from public.users;"
+
+echo "== authenticated cannot change household_id =="
+expect_fail "household_id column update" \
+  run_psql <<SQL
+begin;
+select set_config('request.jwt.claim.sub', '$UID_A', true);
+set local role authenticated;
+update public.users set household_id = '$HID_B'::uuid where id = '$UID_A'::uuid;
+rollback;
+SQL
+
+echo "== cannot read another household row =="
+COUNT_OTHER=$(session_one "$UID_A" "select count(*)::text from public.household where id = '$HID_B'::uuid;")
+if [[ "$COUNT_OTHER" != "0" ]]; then
+  echo "FAIL cross-household household read: $COUNT_OTHER" >&2
+  exit 1
+fi
+echo "OK household hidden across households"
+
+COUNT_USER_B=$(session_one "$UID_A" "select count(*)::text from public.users where id = '$UID_B'::uuid;")
+if [[ "$COUNT_USER_B" != "0" ]]; then
+  echo "FAIL cross-household user read: $COUNT_USER_B" >&2
+  exit 1
+fi
+echo "OK users hidden across households"
+
+echo "== cannot delete household =="
+expect_fail "delete household" \
+  run_psql <<SQL
+begin;
+select set_config('request.jwt.claim.sub', '$UID_A', true);
+set local role authenticated;
+delete from public.household where id = '$HID_A'::uuid;
+rollback;
+SQL
+
+echo "== register RPC signup =="
+NEW_HID=$(run_psql -q -t -A <<SQL | tail -1 | tr -d '\r'
+begin;
+select set_config('request.jwt.claim.sub', '$UID_C', true);
+select set_config('request.jwt.claims', '{"email":"c@test.local"}', true);
+set local role authenticated;
+select public.register_current_user_with_household('C Home')::text;
+commit;
+SQL
+)
+if [[ -z "$NEW_HID" ]]; then
+  echo "FAIL register RPC returned empty" >&2
+  exit 1
+fi
+echo "OK register RPC hid=$NEW_HID"
+
+echo "== add member RPC =="
+run_psql -c "insert into public.users (id, email, household_id) values ('$UID_D'::uuid, 'd@test.local', null);"
+MEMBER=$(run_psql -q -t -A <<SQL | tail -1 | tr -d '\r'
+begin;
+select set_config('request.jwt.claim.sub', '$UID_A', true);
+select set_config('request.jwt.claims', '{"email":"a@test.local"}', true);
+set local role authenticated;
+select public.add_household_member_by_email('d@test.local')::text;
+commit;
+SQL
+)
+if [[ "$MEMBER" != "$UID_D" ]]; then
+  echo "FAIL add member: $MEMBER" >&2
+  exit 1
+fi
+JOINED=$(pg_one "select household_id::text from public.users where id = '$UID_D'::uuid;")
+if [[ "$JOINED" != "$HID_A" ]]; then
+  echo "FAIL member household: $JOINED" >&2
+  exit 1
+fi
+echo "OK add_household_member_by_email"
+
+echo "== all checks passed =="

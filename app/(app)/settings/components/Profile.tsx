@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getAuthUser } from '@/app/queries/getAuthUser';
 import { getHouseHoldById } from '../queries/getHouseHoldById';
-import { resolveUserAvatarUrl } from '@/lib/avatar';
+import { avatarUrlFromMetadata, resolveUserAvatarUrl } from '@/lib/avatar';
 import { ProfileAvatarUpload } from './ProfileAvatarUpload';
 
 export async function Profile() {
@@ -26,8 +26,10 @@ export async function Profile() {
   const firstName = currentUser?.first_name ?? null;
   const lastName = currentUser?.last_name ?? null;
   const email = currentUser?.email ?? user.email ?? null;
-  const avatarUrl = resolveUserAvatarUrl(
-    currentUser?.avatar_url,
+  const storedAvatarUrl = currentUser?.avatar_url ?? null;
+  const oauthDisplayUrl = avatarUrlFromMetadata(user.user_metadata);
+  const displayAvatarUrl = resolveUserAvatarUrl(
+    storedAvatarUrl,
     user.user_metadata,
   );
 
@@ -50,7 +52,9 @@ export async function Profile() {
             firstName={firstName}
             lastName={lastName}
             email={email}
-            initialAvatarUrl={avatarUrl}
+            storedAvatarUrl={storedAvatarUrl}
+            initialDisplayUrl={displayAvatarUrl}
+            oauthDisplayUrl={oauthDisplayUrl}
           />
         ) : null}
         <div className='grid gap-4'>

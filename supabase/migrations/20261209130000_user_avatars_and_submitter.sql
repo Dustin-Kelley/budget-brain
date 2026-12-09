@@ -11,29 +11,12 @@ alter table public.users
 comment on column public.users.avatar_url is
   'Public URL for the user profile photo in the avatars bucket. Null when unset.';
 
-alter table public.users enable row level security;
+alter table public.users
+  drop constraint if exists users_avatar_url_valid;
 
-drop policy if exists users_select_household on public.users;
-create policy users_select_household
-  on public.users
-  for select
-  to authenticated
-  using (household_id = (select public.current_household_id()));
-
-drop policy if exists users_insert_self on public.users;
-create policy users_insert_self
-  on public.users
-  for insert
-  to authenticated
-  with check (id = auth.uid());
-
-drop policy if exists users_update_self on public.users;
-create policy users_update_self
-  on public.users
-  for update
-  to authenticated
-  using (id = auth.uid())
-  with check (id = auth.uid());
+alter table public.users
+  add constraint users_avatar_url_valid
+  check (public.is_valid_stored_avatar_url(avatar_url, id));
 
 -- ---------------------------------------------------------------------------
 -- created_by defaults + indexes (budget + ledger transactions)
