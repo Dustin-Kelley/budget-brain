@@ -1,11 +1,11 @@
 'use client';
 
 import {
-  useCallback,
   useEffect,
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
 } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Icon } from './Icon';
@@ -37,6 +37,7 @@ export function MonthStepper() {
 
   const [open, setOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => new Date().getFullYear());
+  const [focusGridOnOpen, setFocusGridOnOpen] = useState(false);
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverInsideRef = useRef(false);
@@ -73,14 +74,17 @@ export function MonthStepper() {
     }
   };
 
-  const scheduleOpen = useCallback(() => {
+  const scheduleOpen = () => {
     if (!canHover) return;
     clearCloseTimer();
     clearOpenTimer();
-    openTimerRef.current = setTimeout(() => setOpen(true), HOVER_OPEN_MS);
-  }, [canHover]);
+    openTimerRef.current = setTimeout(() => {
+      setFocusGridOnOpen(false);
+      setOpen(true);
+    }, HOVER_OPEN_MS);
+  };
 
-  const scheduleClose = useCallback(() => {
+  const scheduleClose = () => {
     if (!canHover) return;
     clearOpenTimer();
     clearCloseTimer();
@@ -89,7 +93,7 @@ export function MonthStepper() {
         setOpen(false);
       }
     }, HOVER_CLOSE_MS);
-  }, [canHover]);
+  };
 
   useEffect(() => {
     return () => {
@@ -129,6 +133,12 @@ export function MonthStepper() {
   };
 
   const onOpenChange = (next: boolean) => {
+    if (canHover && !next && hoverInsideRef.current) {
+      return;
+    }
+    if (next && !canHover) {
+      setFocusGridOnOpen(true);
+    }
     setOpen(next);
     if (!next) {
       hoverInsideRef.current = false;
@@ -137,15 +147,26 @@ export function MonthStepper() {
     }
   };
 
+  const onLabelClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (!canHover) return;
+    event.preventDefault();
+    if (!open) {
+      setFocusGridOnOpen(false);
+      setOpen(true);
+    }
+  };
+
   const onLabelKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
+      setFocusGridOnOpen(true);
       setOpen((current) => !current);
     }
   };
 
   return (
     <Popover
+      modal={false}
       open={open}
       onOpenChange={onOpenChange}
     >
@@ -165,9 +186,7 @@ export function MonthStepper() {
           <button
             type='button'
             className='min-w-[4.6rem] cursor-pointer rounded-md px-0.5 text-center font-medium tabular-nums transition-colors hover:text-[var(--bb-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bb-text)] md:min-w-[7.25rem]'
-            aria-haspopup='dialog'
-            aria-expanded={open}
-            aria-label={`Selected month ${MONTH_NAMES[monthIndex]} ${year}. Choose another month.`}
+            onClick={onLabelClick}
             onMouseEnter={() => {
               if (!canHover) return;
               hoverInsideRef.current = true;
@@ -228,6 +247,7 @@ export function MonthStepper() {
       >
         <MonthPickerGrid
           open={open}
+          focusOnOpen={focusGridOnOpen}
           pickerYear={pickerYear}
           onPickerYearChange={setPickerYear}
           selectedMonthIndex={monthIndex}

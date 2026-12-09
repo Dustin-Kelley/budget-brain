@@ -41,6 +41,7 @@ type MonthPickerGridProps = {
   todayYear: number;
   onPickMonth: (monthIndex: number) => void;
   open: boolean;
+  focusOnOpen: boolean;
 };
 
 /**
@@ -56,6 +57,7 @@ export function MonthPickerGrid({
   todayYear,
   onPickMonth,
   open,
+  focusOnOpen,
 }: MonthPickerGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const monthRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -98,13 +100,13 @@ export function MonthPickerGrid({
   }, [measure]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !focusOnOpen) return;
     setFocusIndex(selectedMonthIndex);
     const frame = requestAnimationFrame(() => {
       monthRefs.current[selectedMonthIndex]?.focus();
     });
     return () => cancelAnimationFrame(frame);
-  }, [open, selectedMonthIndex]);
+  }, [open, focusOnOpen, selectedMonthIndex]);
 
   const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     let next = focusIndex;
