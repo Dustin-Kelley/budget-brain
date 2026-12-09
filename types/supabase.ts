@@ -380,6 +380,7 @@ export type Database = {
       }
       users: {
         Row: {
+          avatar_url: string | null
           color_theme: string | null
           created_at: string
           email: string | null
@@ -389,6 +390,7 @@ export type Database = {
           last_name: string | null
         }
         Insert: {
+          avatar_url?: string | null
           color_theme?: string | null
           created_at?: string
           email?: string | null
@@ -398,6 +400,7 @@ export type Database = {
           last_name?: string | null
         }
         Update: {
+          avatar_url?: string | null
           color_theme?: string | null
           created_at?: string
           email?: string | null
@@ -421,6 +424,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_household_member_by_email: {
+        Args: {
+          member_email: string
+        }
+        Returns: string
+      }
+      register_current_user_with_household: {
+        Args: {
+          household_name?: string
+        }
+        Returns: string
+      }
       swap_category_sort_order: {
         Args: {
           category_id: string

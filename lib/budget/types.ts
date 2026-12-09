@@ -32,6 +32,14 @@ export type BudgetAccount = {
   institution: string | null;
 };
 
+export type BudgetSubmitter = {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  avatarUrl: string | null;
+};
+
 export type BudgetTransaction = {
   id: string;
   amount: number;
@@ -47,6 +55,9 @@ export type BudgetTransaction = {
   kind: BudgetKind;
   /** When the row was created. Keeps order stable inside a single day. */
   createdAt?: string;
+  /** Set for expenses a person entered. Null for imports and legacy rows. */
+  createdBy: string | null;
+  submitter: BudgetSubmitter | null;
 };
 
 export type BudgetMonth = {

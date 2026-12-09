@@ -3,6 +3,7 @@ import { type NextRequest } from 'next/server';
 
 import { createClient } from '@/utils/supabase/server';
 import { syncColorThemeCookieFromAccount } from '@/app/queries/syncColorTheme';
+import { registerCurrentUserWithHousehold } from '@/lib/household/registerUser';
 import { redirect } from 'next/navigation';
 
 export async function GET(request: NextRequest) {
@@ -33,28 +34,22 @@ export async function GET(request: NextRequest) {
     return redirect('/error');
   }
 
-  const { data: householdData, error: householdError } = await supabase
-    .from('household')
-    .insert({
-      name: 'Your Household',
-    })
-    .select()
-    .single();
+  if (data.user?.id) {
+    const { data: existingUser } = await supabase
+      .from('users')
+      .select('id')
+      .eq('id', data.user.id)
+      .maybeSingle();
 
-  if (householdError || !householdData) {
-    console.error('Household error:', householdError);
-    return redirect('/error');
-  }
-
-  const { error: userError } = await supabase.from('users').insert({
-    id: data.user?.id,
-    email: data.user?.email,
-    household_id: householdData.id,
-  });
-
-  if (userError) {
-    console.error('User error:', userError);
-    return redirect('/error');
+    if (!existingUser) {
+      const { error: registerError } = await registerCurrentUserWithHousehold(
+        supabase,
+      );
+      if (registerError) {
+        console.error('Register household error:', registerError);
+        return redirect('/error');
+      }
+    }
   }
 
   if (data.user?.id) {

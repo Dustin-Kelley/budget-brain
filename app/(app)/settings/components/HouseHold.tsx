@@ -8,11 +8,12 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { UserMinus, UserPlus, User, Mail, Crown } from 'lucide-react';
+import { UserMinus, UserPlus, Mail, Crown } from 'lucide-react';
 import React from 'react';
 import { getHouseHoldById } from '../queries/getHouseHoldById';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { redirect } from 'next/navigation';
+import { PersonAvatar } from '@/components/bb/PersonAvatar';
 
 export async function HouseHold() {
   const { currentUser } = await getCurrentUser();
@@ -55,9 +56,13 @@ export async function HouseHold() {
               <div key={user.id}>
                 <div className='flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-start sm:justify-between'>
                   <div className='flex min-w-0 items-start gap-3'>
-                    <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10'>
-                      <User className='h-5 w-5 text-primary' />
-                    </div>
+                    <PersonAvatar
+                      firstName={user.first_name}
+                      lastName={user.last_name}
+                      email={user.email}
+                      imageUrl={user.avatar_url}
+                      className='size-10 text-[12px]'
+                    />
                     <div className='flex min-w-0 flex-col gap-1'>
                       <div className='flex flex-wrap items-center gap-2'>
                         <h3 className='line-clamp-2 min-w-0 font-medium break-words'>

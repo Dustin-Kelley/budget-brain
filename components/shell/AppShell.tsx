@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getAuthUser } from '@/app/queries/getAuthUser';
-import { avatarUrlFromMetadata, initialsFromName } from '@/lib/avatar';
+import { initialsFromName, resolveUserAvatarUrl } from '@/lib/avatar';
 import { HouseholdBudgetRealtime } from '@/components/realtime/HouseholdBudgetRealtime';
 import { AppFrame, NavModeProvider } from './AppFrame';
 import { NAV_MODE_COOKIE, type NavMode } from './nav';
@@ -27,7 +27,12 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     currentUser?.last_name,
     currentUser?.email || user.email,
   );
-  const imageUrl = avatarUrlFromMetadata(user.user_metadata);
+  const imageUrl = resolveUserAvatarUrl(
+    currentUser?.avatar_url,
+    user.user_metadata,
+    currentUser?.id,
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+  );
 
   const householdId = currentUser?.household_id;
 
