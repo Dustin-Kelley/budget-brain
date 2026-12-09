@@ -91,3 +91,17 @@ export function isMissingDebtLink(error: {
   if (message.includes('schema cache')) return true;
   return false;
 }
+
+/** True when public.users.avatar_url is not on this database yet. */
+export function isMissingAvatarColumn(error: {
+  code?: string;
+  message?: string;
+} | null) {
+  if (!error) return false;
+  const message = (error.message ?? '').toLowerCase();
+  if (!message.includes('avatar_url')) return false;
+  if (error.code === '42703' || error.code === 'PGRST204') return true;
+  if (message.includes('does not exist')) return true;
+  if (message.includes('schema cache')) return true;
+  return false;
+}

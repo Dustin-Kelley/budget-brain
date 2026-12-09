@@ -89,7 +89,7 @@ export async function importLedgerFile(formData: FormData): Promise<ImportResult
     merchant: row.merchant ?? null,
     source: 'import' as const,
     external_id: row.externalId ?? null,
-    created_by: currentUser.id,
+    created_by: null,
     spend_category_id:
       row.amount > 0 && incomeCategory?.id
         ? incomeCategory.id

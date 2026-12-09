@@ -594,6 +594,7 @@ export type Database = {
       }
       users: {
         Row: {
+          avatar_url: string | null
           color_theme: string | null
           created_at: string
           email: string | null
@@ -603,6 +604,7 @@ export type Database = {
           last_name: string | null
         }
         Insert: {
+          avatar_url?: string | null
           color_theme?: string | null
           created_at?: string
           email?: string | null
@@ -612,6 +614,7 @@ export type Database = {
           last_name?: string | null
         }
         Update: {
+          avatar_url?: string | null
           color_theme?: string | null
           created_at?: string
           email?: string | null

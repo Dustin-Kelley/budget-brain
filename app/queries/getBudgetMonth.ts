@@ -14,7 +14,9 @@ import {
   isMissingCategorySortOrder,
   isMissingDebtLink,
   isMissingLineItemDueDay,
+  isMissingAvatarColumn,
 } from '@/lib/budget/schema';
+import type { BudgetSubmitter } from '@/lib/budget/types';
 import {
   monthLabel,
   shiftMonth,
@@ -221,6 +223,8 @@ async function loadBudgetMonth(
         accountName: accountId ? (accountNames.get(accountId) ?? null) : null,
         kind: kindFromType(row.type),
         createdAt: row.created_at,
+        createdBy: row.created_by ?? null,
+        submitter: mapTxnSubmitter(row),
       };
     });
 
@@ -241,6 +245,14 @@ async function loadBudgetMonth(
   };
 }
 
+type TxnSubmitterRow = {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  avatar_url?: string | null;
+};
+
 type TxnRow = {
   id: string;
   amount: number | null;
@@ -249,7 +261,9 @@ type TxnRow = {
   line_item_id: string | null;
   type: string | null;
   created_at: string;
+  created_by?: string | null;
   account_id: string | null;
+  submitter?: TxnSubmitterRow | TxnSubmitterRow[] | null;
   line_items:
     | {
         name: string | null;
@@ -459,7 +473,9 @@ async function readSummaryTransactions(
     line_item_id: row.line_item_id,
     type: row.type,
     created_at: '',
+    created_by: null,
     account_id: null,
+    submitter: null,
     line_items: null,
   }));
 
@@ -476,7 +492,9 @@ function asTxnRows(rows: unknown[], accountFallback: string | null | undefined) 
       line_item_id: string | null;
       type: string | null;
       created_at: string;
+      created_by?: string | null;
       account_id?: string | null;
+      submitter?: TxnSubmitterRow | TxnSubmitterRow[] | null;
       line_items: unknown;
     };
     let accountId = row.account_id ?? null;
@@ -489,10 +507,29 @@ function asTxnRows(rows: unknown[], accountFallback: string | null | undefined) 
       line_item_id: row.line_item_id,
       type: row.type,
       created_at: row.created_at,
+      created_by: row.created_by ?? null,
       account_id: accountId,
+      submitter: row.submitter ?? null,
       line_items: asLineItems(row.line_items),
     } satisfies TxnRow;
   });
+}
+
+function mapTxnSubmitter(row: TxnRow): BudgetSubmitter | null {
+  if (!row.created_by) return null;
+  const submitter = asOne(row.submitter ?? null);
+  return {
+    id: row.created_by,
+    firstName: submitter?.first_name ?? null,
+    lastName: submitter?.last_name ?? null,
+    email: submitter?.email ?? null,
+    avatarUrl: submitter?.avatar_url ?? null,
+  };
+}
+
+function txnSubmitterSelect(withAvatar: boolean) {
+  const avatar = withAvatar ? ', avatar_url' : '';
+  return `created_by, submitter:users!transactions_created_by_fkey(id, first_name, last_name, email${avatar})`;
 }
 
 function asLineItems(value: unknown): TxnRow['line_items'] {
@@ -539,27 +576,22 @@ async function readTransactions(
   yearNumber: number,
   linked = true,
   colorLinked = true,
+  avatarLinked = true,
 ): Promise<{ linked: boolean; error: { message: string } | null; rows: TxnRow[] }> {
+  const submitter = txnSubmitterSelect(avatarLinked);
+  const lineColor = colorLinked
+    ? 'line_items(name, categories(id, name, color))'
+    : 'line_items(name, categories(id, name))';
+
   if (linked) {
-    const withAccount = colorLinked
-      ? await supabase
-          .from('transactions')
-          .select(
-            'id, amount, date, description, line_item_id, type, created_at, account_id, line_items(name, categories(id, name, color))',
-          )
-          .eq('household_id', householdId)
-          .eq('month', monthNumber)
-          .eq('year', yearNumber)
-          .order('date', { ascending: false })
-      : await supabase
-          .from('transactions')
-          .select(
-            'id, amount, date, description, line_item_id, type, created_at, account_id, line_items(name, categories(id, name))',
-          )
-          .eq('household_id', householdId)
-          .eq('month', monthNumber)
-          .eq('year', yearNumber)
-          .order('date', { ascending: false });
+    const select = `id, amount, date, description, line_item_id, type, created_at, account_id, ${submitter}, ${lineColor}`;
+    const withAccount = await supabase
+      .from('transactions')
+      .select(select)
+      .eq('household_id', householdId)
+      .eq('month', monthNumber)
+      .eq('year', yearNumber)
+      .order('date', { ascending: false });
 
     if (!withAccount.error) {
       return {
@@ -568,14 +600,26 @@ async function readTransactions(
         rows: asTxnRows(withAccount.data ?? [], undefined),
       };
     }
+    if (avatarLinked && isMissingAvatarColumn(withAccount.error)) {
+      return readTransactions(
+        supabase,
+        householdId,
+        monthNumber,
+        yearNumber,
+        linked,
+        colorLinked,
+        false,
+      );
+    }
     if (colorLinked && isMissingCategoryColor(withAccount.error)) {
       return readTransactions(
         supabase,
         householdId,
         monthNumber,
         yearNumber,
-        true,
+        linked,
         false,
+        avatarLinked,
       );
     }
     if (!isMissingAccountColumn(withAccount.error)) {
@@ -583,26 +627,26 @@ async function readTransactions(
     }
   }
 
-  const plain = colorLinked
-    ? await supabase
-        .from('transactions')
-        .select(
-          'id, amount, date, description, line_item_id, type, created_at, line_items(name, categories(id, name, color))',
-        )
-        .eq('household_id', householdId)
-        .eq('month', monthNumber)
-        .eq('year', yearNumber)
-        .order('date', { ascending: false })
-    : await supabase
-        .from('transactions')
-        .select(
-          'id, amount, date, description, line_item_id, type, created_at, line_items(name, categories(id, name))',
-        )
-        .eq('household_id', householdId)
-        .eq('month', monthNumber)
-        .eq('year', yearNumber)
-        .order('date', { ascending: false });
+  const plainSelect = `id, amount, date, description, line_item_id, type, created_at, ${submitter}, ${lineColor}`;
+  const plain = await supabase
+    .from('transactions')
+    .select(plainSelect)
+    .eq('household_id', householdId)
+    .eq('month', monthNumber)
+    .eq('year', yearNumber)
+    .order('date', { ascending: false });
 
+  if (plain.error && avatarLinked && isMissingAvatarColumn(plain.error)) {
+    return readTransactions(
+      supabase,
+      householdId,
+      monthNumber,
+      yearNumber,
+      false,
+      colorLinked,
+      false,
+    );
+  }
   if (plain.error && colorLinked && isMissingCategoryColor(plain.error)) {
     return readTransactions(
       supabase,
@@ -611,6 +655,7 @@ async function readTransactions(
       yearNumber,
       false,
       false,
+      avatarLinked,
     );
   }
 

@@ -35,6 +35,7 @@ import {
   transactionShortDate,
   type TransactionSection,
 } from '@/lib/budget/transactionList';
+import { PersonAvatar } from '@/components/bb/PersonAvatar';
 import type { BudgetGroup, BudgetTransaction } from '@/lib/budget/types';
 
 export function TransactionSections({
@@ -117,6 +118,15 @@ function TransactionRow({
         aria-label={`Edit ${rowLabel(txn)}`}
         onClick={onEdit}
       >
+        {txn.submitter ? (
+          <PersonAvatar
+            firstName={txn.submitter.firstName}
+            lastName={txn.submitter.lastName}
+            email={txn.submitter.email}
+            imageUrl={txn.submitter.avatarUrl}
+            className='mt-0.5 size-6 shrink-0 text-[9px]'
+          />
+        ) : null}
         <span className='min-w-0 flex-1'>
           <span
             className='line-clamp-2 font-semibold leading-snug break-words'

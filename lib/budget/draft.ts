@@ -288,6 +288,8 @@ export function transactionFromDraft(
     accountId,
     accountName: account ? account.name : null,
     kind: draft.kind,
+    createdBy: null,
+    submitter: null,
   };
 }
 
