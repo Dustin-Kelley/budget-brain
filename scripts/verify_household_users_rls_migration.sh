@@ -26,9 +26,37 @@ echo "== drop/create database $DB =="
 echo "== fixture =="
 run_psql -f "$ROOT/scripts/pg_household_users_rls_fixture.sql"
 
-echo "== migrations =="
-run_psql -f "$ROOT/supabase/migrations/20261209124500_household_users_rls_lockdown.sql"
-run_psql -f "$ROOT/supabase/migrations/20261209130000_user_avatars_and_submitter.sql"
+echo "== migrations (filename order) =="
+shopt -s nullglob
+MIGRATIONS=( "$ROOT"/supabase/migrations/*.sql )
+IFS=$'\n' MIGRATIONS=( $(printf '%s\n' "${MIGRATIONS[@]}" | sort) )
+unset IFS
+users_has_avatar_url() {
+  run_psql -q -t -A -c \
+    "select 1 from information_schema.columns where table_schema = 'public' and table_name = 'users' and column_name = 'avatar_url';" \
+    | grep -q 1
+}
+
+for migration in "${MIGRATIONS[@]}"; do
+  echo "-- $(basename "$migration")"
+  run_psql -f "$migration"
+  if [[ "$(basename "$migration")" == "20261203123000_budget_realtime_publication.sql" ]]; then
+    if users_has_avatar_url; then
+      echo "FAIL users.avatar_url should be absent before profile migrations (prod-like)" >&2
+      exit 1
+    fi
+    echo "OK prod-like schema: no users.avatar_url yet"
+  fi
+done
+
+if run_psql -q -t -A -c \
+  "select 1 from information_schema.columns where table_schema = 'public' and table_name = 'users' and column_name = 'avatar_url';" \
+  | grep -q 1; then
+  echo "OK users.avatar_url present after migrations"
+else
+  echo "FAIL users.avatar_url missing after migrations" >&2
+  exit 1
+fi
 
 session_one() {
   run_psql -q -t -A <<SQL | tail -1 | tr -d '\r'
@@ -52,7 +80,10 @@ pg_one() {
 HID_A=$(pg_one "insert into public.household (name) values ('House A') returning id")
 HID_B=$(pg_one "insert into public.household (name) values ('House B') returning id")
 
-run_psql -c "insert into public.users (id, email, household_id) values
+run_psql -c "insert into auth.users (id) values
+  ('$UID_A'::uuid),
+  ('$UID_B'::uuid);
+insert into public.users (id, email, household_id) values
   ('$UID_A'::uuid, 'a@test.local', '$HID_A'::uuid),
   ('$UID_B'::uuid, 'b@test.local', '$HID_B'::uuid);"
 
@@ -126,6 +157,7 @@ rollback;
 SQL
 
 echo "== register RPC signup =="
+run_psql -c "insert into auth.users (id) values ('$UID_C'::uuid);"
 NEW_HID=$(run_psql -q -t -A <<SQL | tail -1 | tr -d '\r'
 begin;
 select set_config('request.jwt.claim.sub', '$UID_C', true);
@@ -142,7 +174,8 @@ fi
 echo "OK register RPC hid=$NEW_HID"
 
 echo "== add member RPC =="
-run_psql -c "insert into public.users (id, email, household_id) values ('$UID_D'::uuid, 'd@test.local', null);"
+run_psql -c "insert into auth.users (id) values ('$UID_D'::uuid);
+insert into public.users (id, email, household_id) values ('$UID_D'::uuid, 'd@test.local', null);"
 MEMBER=$(run_psql -q -t -A <<SQL | tail -1 | tr -d '\r'
 begin;
 select set_config('request.jwt.claim.sub', '$UID_A', true);

@@ -4,6 +4,9 @@
 alter table public.users
   alter column household_id drop not null;
 
+alter table public.users
+  add column if not exists avatar_url text;
+
 -- ---------------------------------------------------------------------------
 -- helpers (search_path hardened)
 -- ---------------------------------------------------------------------------
