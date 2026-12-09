@@ -1,3 +1,32 @@
+/** Hosts Supabase Auth providers may store on user metadata (email OTP has none). */
+export const OAUTH_AVATAR_HOSTS = new Set([
+  'lh3.googleusercontent.com',
+  'avatars.githubusercontent.com',
+  'platform-lookaside.fbsbx.com',
+  'graph.facebook.com',
+  'cdn.discordapp.com',
+  'media.licdn.com',
+]);
+
+function hostnameFromUrl(raw: string) {
+  try {
+    return new URL(raw).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function isAllowedOAuthAvatarHost(hostname: string | null | undefined) {
+  if (!hostname) return false;
+  return OAUTH_AVATAR_HOSTS.has(hostname.toLowerCase());
+}
+
+export function isAllowedOAuthAvatarUrl(url: string | null | undefined) {
+  if (!url) return false;
+  const host = hostnameFromUrl(url.trim());
+  return isAllowedOAuthAvatarHost(host);
+}
+
 /** Profile photo from Supabase Auth metadata, when a provider stored one. */
 export function avatarUrlFromMetadata(metadata: unknown) {
   if (!metadata || typeof metadata !== 'object') return null;
@@ -6,7 +35,10 @@ export function avatarUrlFromMetadata(metadata: unknown) {
   for (const value of candidates) {
     if (typeof value !== 'string') continue;
     const trimmed = value.trim();
-    if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+    if (!trimmed.startsWith('https://') && !trimmed.startsWith('http://')) {
+      continue;
+    }
+    if (isAllowedOAuthAvatarUrl(trimmed)) {
       return trimmed;
     }
   }
@@ -17,9 +49,16 @@ export function avatarUrlFromMetadata(metadata: unknown) {
 export function resolveUserAvatarUrl(
   profileAvatarUrl: string | null | undefined,
   authMetadata: unknown,
+  userId?: string | null,
+  supabaseUrl?: string | null,
 ) {
   const fromProfile = normalizeHttpUrl(profileAvatarUrl);
-  if (fromProfile) return fromProfile;
+  if (
+    fromProfile &&
+    isValidProfileAvatarUrl(fromProfile, userId ?? null, supabaseUrl)
+  ) {
+    return fromProfile;
+  }
   return avatarUrlFromMetadata(authMetadata);
 }
 
@@ -85,19 +124,47 @@ export function avatarFileExtension(mime: string) {
   return 'jpg';
 }
 
-/** Matches DB check: only this project's avatars URL under the user's uid folder. */
-export function isValidStoredAvatarUrl(
+function isSupabaseProjectHost(hostname: string, supabaseUrl: string | null | undefined) {
+  const projectHost = supabaseUrl ? hostnameFromUrl(supabaseUrl) : null;
+  if (projectHost && hostname === projectHost) return true;
+  if (hostname === '127.0.0.1' || hostname === 'localhost') return true;
+  if (/^[a-z0-9-]+\.supabase\.co$/.test(hostname)) return true;
+  if (/^[a-z0-9-]+\.supabase\.in$/.test(hostname)) return true;
+  return false;
+}
+
+/** Stored profile URL: this project's avatars path (when userId set) or OAuth CDN. */
+export function isValidProfileAvatarUrl(
   url: string | null | undefined,
-  userId: string,
+  userId: string | null,
+  supabaseUrl?: string | null,
 ) {
   if (!url) return true;
   const trimmed = url.trim();
   if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
     return false;
   }
+  const host = hostnameFromUrl(trimmed);
+  if (!host) return false;
+
+  if (isAllowedOAuthAvatarHost(host)) {
+    return true;
+  }
+
   const marker = '/storage/v1/object/public/avatars/';
   const index = trimmed.indexOf(marker);
   if (index === -1) return false;
+  if (!isSupabaseProjectHost(host, supabaseUrl ?? null)) return false;
+  if (!userId) return false;
   const path = trimmed.slice(index + marker.length);
   return isOwnAvatarStoragePath(userId, path);
+}
+
+/** Matches DB check for uploads tied to a user folder. */
+export function isValidStoredAvatarUrl(
+  url: string | null | undefined,
+  userId: string,
+  supabaseUrl?: string | null,
+) {
+  return isValidProfileAvatarUrl(url, userId, supabaseUrl);
 }

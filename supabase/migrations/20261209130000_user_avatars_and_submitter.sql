@@ -88,4 +88,15 @@ create policy avatars_delete_own
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
--- Public bucket: object reads need no SELECT policy (unguessable object names).
+drop policy if exists avatars_select_own on storage.objects;
+create policy avatars_select_own
+  on storage.objects
+  for select
+  to authenticated
+  using (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+grant usage on schema storage to authenticated;
+grant select, insert, update, delete on table storage.objects to authenticated;

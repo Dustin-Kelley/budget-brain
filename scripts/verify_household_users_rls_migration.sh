@@ -163,4 +163,49 @@ if [[ "$JOINED" != "$HID_A" ]]; then
 fi
 echo "OK add_household_member_by_email"
 
+echo "== add member RPC hides account enumeration =="
+set +e
+ERR_FILE=/tmp/member_add_fail.err
+run_psql -q -t -A <<SQL > /tmp/member_add_fail.out 2>"$ERR_FILE"
+begin;
+select set_config('request.jwt.claim.sub', '$UID_A', true);
+select set_config('request.jwt.claims', '{"email":"a@test.local"}', true);
+set local role authenticated;
+select public.add_household_member_by_email('nobody@test.local')::text;
+commit;
+SQL
+code=$?
+set -e
+if [[ $code -eq 0 ]]; then
+  echo "FAIL add member should fail for unknown email" >&2
+  exit 1
+fi
+if ! grep -q 'member_add_failed' "$ERR_FILE"; then
+  echo "FAIL expected member_add_failed got: $(tr '\n' ' ' <"$ERR_FILE")" >&2
+  exit 1
+fi
+echo "OK generic member_add_failed"
+
+echo "== household_id trigger blocks without bypass (new session) =="
+expect_fail "household_id trigger" \
+  run_psql -c "update public.users set household_id = '$HID_B'::uuid where id = '$UID_A'::uuid;"
+
+echo "== avatars storage SELECT allows owner delete =="
+OBJ_PATH="$UID_A/old-photo.webp"
+run_psql -c "insert into storage.objects (bucket_id, name) values ('avatars', '$OBJ_PATH');"
+BEFORE=$(pg_one "select count(*)::text from storage.objects where bucket_id = 'avatars' and name = '$OBJ_PATH';")
+run_psql <<SQL
+begin;
+select set_config('request.jwt.claim.sub', '$UID_A', true);
+set local role authenticated;
+delete from storage.objects where bucket_id = 'avatars' and name = '$OBJ_PATH';
+commit;
+SQL
+AFTER=$(pg_one "select count(*)::text from storage.objects where bucket_id = 'avatars' and name = '$OBJ_PATH';")
+if [[ "$BEFORE" != "1" || "$AFTER" != "0" ]]; then
+  echo "FAIL storage delete: before=$BEFORE after=$AFTER" >&2
+  exit 1
+fi
+echo "OK avatars storage owner delete"
+
 echo "== all checks passed =="

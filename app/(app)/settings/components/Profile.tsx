@@ -31,6 +31,8 @@ export async function Profile() {
   const displayAvatarUrl = resolveUserAvatarUrl(
     storedAvatarUrl,
     user.user_metadata,
+    currentUser?.id,
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
   );
 
   const householdName =

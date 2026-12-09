@@ -32,7 +32,7 @@ export async function confirmAvatarUpload(
     return { ok: false, message: 'Storage is not configured.' };
   }
   const avatarUrl = publicAvatarStorageUrl(baseUrl, storagePath);
-  if (!isValidStoredAvatarUrl(avatarUrl, user.id)) {
+  if (!isValidStoredAvatarUrl(avatarUrl, user.id, baseUrl)) {
     return { ok: false, message: 'That photo URL is not allowed.' };
   }
 
@@ -85,7 +85,7 @@ export async function removeAvatar(): Promise<AvatarActionResult> {
   if (current?.avatar_url) {
     const path = storagePathFromPublicUrl(current.avatar_url, user.id);
     if (path) {
-      await supabase.storage.from(AVATAR_BUCKET).remove([path]);
+      await removeAvatarObjects(supabase, path);
     }
   }
 
@@ -104,7 +104,23 @@ async function pruneOldAvatarObject(
   if (!previous || previous === nextUrl) return;
   const path = storagePathFromPublicUrl(previous, userId);
   if (!path) return;
-  await supabase.storage.from(AVATAR_BUCKET).remove([path]);
+  await removeAvatarObjects(supabase, path);
+}
+
+async function removeAvatarObjects(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  path: string,
+) {
+  const { data, error } = await supabase.storage.from(AVATAR_BUCKET).remove([
+    path,
+  ]);
+  if (error) {
+    console.error('avatar storage remove:', error);
+    return;
+  }
+  if (!data || data.length === 0) {
+    console.error('avatar storage remove: no objects deleted for', path);
+  }
 }
 
 function storagePathFromPublicUrl(url: string, userId: string) {

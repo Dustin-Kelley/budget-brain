@@ -424,6 +424,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_household_member_by_email: {
+        Args: {
+          member_email: string
+        }
+        Returns: string
+      }
+      register_current_user_with_household: {
+        Args: {
+          household_name?: string
+        }
+        Returns: string
+      }
       swap_category_sort_order: {
         Args: {
           category_id: string

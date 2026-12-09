@@ -49,19 +49,38 @@ describe('avatar storage paths', () => {
 });
 
 describe('resolveUserAvatarUrl', () => {
-  it('prefers the profile row over metadata', () => {
+  const uid = '11111111-1111-1111-1111-111111111111';
+  const supabase = 'http://127.0.0.1:54321';
+
+  it('prefers a valid stored profile URL over metadata', () => {
+    const stored = publicAvatarStorageUrl(supabase, `${uid}/x.webp`);
+    const resolved = resolveUserAvatarUrl(
+      stored,
+      { picture: 'https://lh3.googleusercontent.com/a/default' },
+      uid,
+      supabase,
+    );
+    assert.equal(resolved, stored);
+  });
+
+  it('ignores an invalid profile URL and uses OAuth metadata', () => {
     const resolved = resolveUserAvatarUrl(
       'https://cdn.example/photo.jpg',
-      { picture: 'https://oauth.example/p.jpg' },
+      { picture: 'https://lh3.googleusercontent.com/a/default' },
+      uid,
+      supabase,
     );
-    assert.equal(resolved, 'https://cdn.example/photo.jpg');
+    assert.equal(resolved, 'https://lh3.googleusercontent.com/a/default');
   });
 
   it('falls back to metadata', () => {
-    const resolved = resolveUserAvatarUrl(null, {
-      picture: 'https://oauth.example/p.jpg',
-    });
-    assert.equal(resolved, 'https://oauth.example/p.jpg');
+    const resolved = resolveUserAvatarUrl(
+      null,
+      { picture: 'https://lh3.googleusercontent.com/a/default' },
+      uid,
+      supabase,
+    );
+    assert.equal(resolved, 'https://lh3.googleusercontent.com/a/default');
   });
 });
 
@@ -76,15 +95,37 @@ describe('isValidStoredAvatarUrl', () => {
   const uid = '11111111-1111-1111-1111-111111111111';
 
   it('rejects foreign hosts and paths', () => {
-    assert.equal(isValidStoredAvatarUrl('https://evil.example/a.jpg', uid), false);
-    const ok = publicAvatarStorageUrl('http://127.0.0.1:54321', `${uid}/x.webp`);
-    assert.equal(isValidStoredAvatarUrl(ok, uid), true);
+    const supabase = 'http://127.0.0.1:54321';
+    assert.equal(
+      isValidStoredAvatarUrl('https://evil.example/a.jpg', uid, supabase),
+      false,
+    );
+    const ok = publicAvatarStorageUrl(supabase, `${uid}/x.webp`);
+    assert.equal(isValidStoredAvatarUrl(ok, uid, supabase), true);
     assert.equal(
       isValidStoredAvatarUrl(
-        'http://127.0.0.1:54321/storage/v1/object/public/avatars/other/x.webp',
+        `${supabase}/storage/v1/object/public/avatars/other/x.webp`,
         uid,
+        supabase,
       ),
       false,
+    );
+    assert.equal(
+      isValidStoredAvatarUrl(
+        'https://evil.example/storage/v1/object/public/avatars/' +
+          `${uid}/x.webp`,
+        uid,
+        supabase,
+      ),
+      false,
+    );
+    assert.equal(
+      isValidStoredAvatarUrl(
+        'https://lh3.googleusercontent.com/a/default',
+        uid,
+        supabase,
+      ),
+      true,
     );
   });
 });

@@ -8,6 +8,46 @@ alter table public.users
 -- helpers (search_path hardened)
 -- ---------------------------------------------------------------------------
 
+create or replace function public.is_allowed_oauth_avatar_host(host text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select lower(coalesce(host, '')) in (
+    'lh3.googleusercontent.com',
+    'avatars.githubusercontent.com',
+    'platform-lookaside.fbsbx.com',
+    'graph.facebook.com',
+    'cdn.discordapp.com',
+    'media.licdn.com'
+  );
+$$;
+
+create or replace function public.is_supabase_public_avatars_url(
+  url text,
+  owner_id uuid
+)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select
+    owner_id is not null
+    and url ~ '^https?://[^[:space:]]+$'
+    and position('/storage/v1/object/public/avatars/' in url) > 0
+    and substring(url from '/avatars/([^/]+)/') = owner_id::text
+    and (
+      substring(lower(url) from '^https?://([^/]+)')
+        ~ '^(127\.0\.0\.1|localhost)(:[0-9]+)?$'
+      or substring(lower(url) from '^https?://([^/]+)')
+        ~ '^[a-z0-9-]+\.supabase\.co$'
+      or substring(lower(url) from '^https?://([^/]+)')
+        ~ '^[a-z0-9-]+\.supabase\.in$'
+    );
+$$;
+
 create or replace function public.is_valid_stored_avatar_url(
   url text,
   owner_id uuid
@@ -19,11 +59,12 @@ set search_path = ''
 as $$
   select
     url is null
+    or public.is_supabase_public_avatars_url(url, owner_id)
     or (
-      owner_id is not null
-      and url ~ '^https?://[^[:space:]]+$'
-      and position('/storage/v1/object/public/avatars/' in url) > 0
-      and substring(url from '/avatars/([^/]+)/') = owner_id::text
+      url ~ '^https?://[^[:space:]]+$'
+      and public.is_allowed_oauth_avatar_host(
+        substring(lower(url) from '^https?://([^/]+)')
+      )
     );
 $$;
 
@@ -130,7 +171,7 @@ begin
   if new.email is distinct from old.email then
     raise exception 'users.email is immutable';
   end if;
-  if current_setting('bb.allow_household_id_change', true) <> 'on' then
+  if coalesce(current_setting('bb.allow_household_id_change', true), '') <> 'on' then
     if new.household_id is distinct from old.household_id then
       raise exception 'users.household_id can only change via household admin RPC';
     end if;
@@ -219,13 +260,10 @@ declare
   v_member_hid uuid;
   v_email text := nullif(trim(member_email), '');
 begin
-  if v_email is null then
-    raise exception 'email_required';
-  end if;
-
   v_caller_hid := public.current_household_id();
-  if v_caller_hid is null then
-    raise exception 'no_household';
+
+  if v_email is null or v_caller_hid is null then
+    raise exception 'member_add_failed';
   end if;
 
   select id, household_id
@@ -235,7 +273,7 @@ begin
   limit 1;
 
   if v_member_id is null then
-    raise exception 'user_not_found';
+    raise exception 'member_add_failed';
   end if;
 
   if v_member_hid = v_caller_hid then
@@ -243,7 +281,7 @@ begin
   end if;
 
   if v_member_hid is not null then
-    raise exception 'already_in_another_household';
+    raise exception 'member_add_failed';
   end if;
 
   perform set_config('bb.allow_household_id_change', 'on', true);

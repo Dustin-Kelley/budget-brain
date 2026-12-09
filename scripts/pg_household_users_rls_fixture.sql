@@ -89,6 +89,10 @@ as $$
   select string_to_array(name, '/');
 $$;
 
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated;
+grant select, insert, update, delete on table storage.objects to authenticated;
+
 create or replace function public.current_household_id()
 returns uuid
 language sql

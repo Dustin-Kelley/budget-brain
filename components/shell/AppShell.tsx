@@ -30,6 +30,8 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const imageUrl = resolveUserAvatarUrl(
     currentUser?.avatar_url,
     user.user_metadata,
+    currentUser?.id,
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
   );
 
   const householdId = currentUser?.household_id;
