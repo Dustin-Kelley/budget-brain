@@ -22,6 +22,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { addLineItemExpense } from '../mutations/addLineItemExpense';
@@ -140,9 +141,10 @@ export const AddLineItemExpenseForm = ({
                 <FormItem>
                   <FormLabel>Date</FormLabel>
                   <FormControl>
-                    <Input
-                      type='date'
-                      {...field}
+                    <DatePicker
+                      required
+                      value={field.value}
+                      onChange={field.onChange}
                     />
                   </FormControl>
                   <FormMessage />

@@ -50,7 +50,7 @@ export function AppHeader({
         </span>
       )}
 
-      <div className='ml-auto flex shrink-0 items-center gap-3 md:gap-5'>
+      <div className='ml-auto flex min-w-0 shrink items-center gap-2 md:gap-5'>
         <Suspense
           fallback={
             <span className='h-10 w-[148px] rounded-full bg-[var(--bb-surface-2)] md:h-8 md:w-[168px]' />

@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Label } from '@/components/ui/label';
 import { MoneyInput } from '@/components/ui/money-input';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { DatePicker } from '@/components/ui/date-picker';
 import { DEBT_KINDS } from '@/lib/debts/kinds';
 import type { DebtDraft } from '@/lib/debts/input';
 import { createDebt, deleteDebt, updateDebt } from '../actions';
@@ -159,14 +160,11 @@ export function DebtForm({
         htmlFor='debt-as-of'
         hint='Payments you log after this date come off the balance.'
       >
-        <input
+        <DatePicker
           id='debt-as-of'
-          type='date'
           required
           value={draft.balanceAsOf}
-          onChange={(event) => setText('balanceAsOf', event.target.value)}
-          className='bb-field'
-          style={{ width: '100%' }}
+          onChange={(value) => setText('balanceAsOf', value)}
         />
       </Field>
 
@@ -244,13 +242,11 @@ export function DebtForm({
           </select>
         </Field>
         <Field label='First payment' htmlFor='debt-start'>
-          <input
+          <DatePicker
             id='debt-start'
-            type='date'
             value={draft.startDate}
-            onChange={(event) => setText('startDate', event.target.value)}
-            className='bb-field'
-            style={{ width: '100%' }}
+            onChange={(value) => setText('startDate', value)}
+            placeholder='Optional'
           />
         </Field>
       </div>
@@ -260,13 +256,11 @@ export function DebtForm({
         htmlFor='debt-final'
         hint='Optional date on the lender contract.'
       >
-        <input
+        <DatePicker
           id='debt-final'
-          type='date'
           value={draft.finalPaymentDate}
-          onChange={(event) => setText('finalPaymentDate', event.target.value)}
-          className='bb-field'
-          style={{ width: '100%' }}
+          onChange={(value) => setText('finalPaymentDate', value)}
+          placeholder='Optional'
         />
       </Field>
 

@@ -57,6 +57,7 @@
 
 :root {
   --radius: 0.75rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: light;
   accent-color: var(--bb-accent);
 
@@ -638,6 +639,7 @@
     display: flex;
     align-items: center;
     gap: 14px;
+    min-width: 0;
     padding: 11px 0;
     border-bottom: 1px solid var(--bb-line-2);
     font-size: 13.5px;
@@ -657,7 +659,15 @@
     cursor: pointer;
     transition:
       background 0.12s,
-      color 0.12s;
+      color 0.12s,
+      transform 0.14s var(--ease-out);
+  }
+  .bb-navi:active {
+    transform: scale(0.98);
+  }
+  .bb-navi:focus-visible {
+    outline: 2px solid var(--bb-text);
+    outline-offset: 2px;
   }
   .bb-navi:hover {
     background: var(--bb-surface-2);
@@ -694,7 +704,15 @@
     cursor: pointer;
     transition:
       background 0.12s,
-      color 0.12s;
+      color 0.12s,
+      transform 0.14s var(--ease-out);
+  }
+  .bb-chip:active {
+    transform: scale(0.97);
+  }
+  .bb-chip:focus-visible {
+    outline: 2px solid var(--bb-text);
+    outline-offset: 2px;
   }
   .bb-chip:hover {
     background: var(--bb-line-2);
@@ -719,10 +737,19 @@
     font-family: inherit;
     color: var(--bb-accent-contrast);
     cursor: pointer;
-    transition: opacity 0.12s;
+    transition:
+      opacity 0.12s,
+      transform 0.14s var(--ease-out);
   }
   .bb-solid:hover {
     opacity: 0.88;
+  }
+  .bb-solid:active {
+    transform: scale(0.97);
+  }
+  .bb-solid:focus-visible {
+    outline: 2px solid var(--bb-text);
+    outline-offset: 3px;
   }
 
   .bb-ghost {
@@ -740,7 +767,15 @@
     cursor: pointer;
     transition:
       border-color 0.12s,
-      background 0.12s;
+      background 0.12s,
+      transform 0.14s var(--ease-out);
+  }
+  .bb-ghost:active {
+    transform: scale(0.97);
+  }
+  .bb-ghost:focus-visible {
+    outline: 2px solid var(--bb-text);
+    outline-offset: 3px;
   }
   .bb-ghost:hover {
     border-color: var(--bb-text);
@@ -941,6 +976,10 @@
   .bb-tabbar-item:focus {
     outline: none;
   }
+  .bb-tabbar-item:active {
+    transform: scale(0.96);
+    transition: transform 0.12s var(--ease-out);
+  }
   .bb-tabbar-item:focus-visible {
     outline: 2px solid var(--bb-text);
     outline-offset: 2px;
@@ -969,6 +1008,14 @@
   @media (prefers-reduced-motion: reduce) {
     .bb-tabbar-pill {
       transition: none;
+    }
+    .bb-tabbar-item:active,
+    .bb-navi:active,
+    .bb-chip:active,
+    .bb-solid:active,
+    .bb-ghost:active,
+    .bb-fab:active {
+      transform: none;
     }
   }
   @media (prefers-reduced-transparency: reduce) {
@@ -1110,10 +1157,15 @@
     color: var(--bb-accent-contrast);
     box-shadow: var(--bb-fab-shadow);
     cursor: pointer;
-    transition: opacity 0.12s;
+    transition:
+      opacity 0.12s,
+      transform 0.14s var(--ease-out);
   }
   .bb-fab:hover {
     opacity: 0.9;
+  }
+  .bb-fab:active {
+    transform: scale(0.96);
   }
   .bb-fab:focus-visible {
     outline: 2px solid var(--bb-text);

@@ -38,7 +38,7 @@ export function PlanSummaryCard({ budget }: { budget: BudgetMonth }) {
           {budget.monthLabel}
         </h2>
         <p
-          className='mt-0.5 text-[13.5px]'
+          className='mt-0.5 text-[13.5px] text-pretty'
           style={{ color: statusColor }}
         >
           {status}
@@ -86,7 +86,10 @@ function Total({ label, value }: { label: string; value: number }) {
       <dt className='text-[11px] tracking-[0.08em] text-[var(--bb-dim)] uppercase'>
         {label}
       </dt>
-      <dd className='mt-0.5 text-[15px] font-semibold tracking-[-0.02em] tabular-nums sm:text-[18px]'>
+      <dd
+        className='mt-0.5 truncate text-[15px] font-semibold tracking-[-0.02em] tabular-nums sm:text-[18px]'
+        title={formatCurrency(value)}
+      >
         {formatCurrency(value)}
       </dd>
     </div>

@@ -53,26 +53,31 @@ export async function HouseHold() {
             const isOwner = user.id === currentUser.id;
             return (
               <div key={user.id}>
-                <div className='flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between'>
-                  <div className='flex min-w-0 items-center gap-3'>
-                    <div className='flex items-center justify-center w-10 h-10 rounded-full bg-primary/10'>
+                <div className='flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-start sm:justify-between'>
+                  <div className='flex min-w-0 items-start gap-3'>
+                    <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10'>
                       <User className='h-5 w-5 text-primary' />
                     </div>
                     <div className='flex min-w-0 flex-col gap-1'>
                       <div className='flex flex-wrap items-center gap-2'>
-                        <h3 className='font-medium'>
+                        <h3 className='line-clamp-2 min-w-0 font-medium break-words'>
                           {user.first_name} {user.last_name}
                         </h3>
                         {isOwner && (
-                          <Badge className='text-xs'>
+                          <Badge className='shrink-0 whitespace-nowrap text-xs'>
                             <Crown className=' h-3 w-3' />
                             You
                           </Badge>
                         )}
                       </div>
-                      <div className='flex items-center gap-1 text-sm text-muted-foreground'>
-                        <Mail className='h-3 w-3' />
-                        <span className='truncate'>{user.email}</span>
+                      <div className='flex min-w-0 items-start gap-1 text-sm text-muted-foreground'>
+                        <Mail className='mt-0.5 h-3 w-3 shrink-0' />
+                        <span
+                          className='min-w-0 break-all'
+                          title={user.email ?? undefined}
+                        >
+                          {user.email}
+                        </span>
                       </div>
                     </div>
                   </div>

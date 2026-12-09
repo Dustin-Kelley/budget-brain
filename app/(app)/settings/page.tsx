@@ -136,7 +136,14 @@ async function Connections() {
               className='flex-none'
               color='var(--bb-text)'
             />
-            <span className='min-w-0 flex-1 truncate'>
+            <span
+              className='min-w-0 flex-1 truncate'
+              title={
+                account.institution
+                  ? `${account.institution} — ${account.name}`
+                  : account.name
+              }
+            >
               {account.institution
                 ? `${account.institution} — ${account.name}`
                 : account.name}
@@ -144,7 +151,12 @@ async function Connections() {
             <span className='hidden text-[12.5px] text-[var(--bb-dim)] sm:inline'>
               {account.purpose.replaceAll('_', ' ')}
             </span>
-            <Link href='/accounts'>Manage</Link>
+            <Link
+              href='/accounts'
+              className='shrink-0 whitespace-nowrap'
+            >
+              Manage
+            </Link>
           </div>
         ))
       )}

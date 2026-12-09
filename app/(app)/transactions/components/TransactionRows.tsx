@@ -118,7 +118,12 @@ function TransactionRow({
         onClick={onEdit}
       >
         <span className='min-w-0 flex-1'>
-          <span className='block font-semibold leading-snug'>{title}</span>
+          <span
+            className='line-clamp-2 font-semibold leading-snug break-words'
+            title={title}
+          >
+            {title}
+          </span>
           {txn.lineItemId ? (
             <span className='mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-[var(--bb-dim)]'>
               {txn.groupColor ? (
@@ -127,11 +132,16 @@ function TransactionRow({
                   className='size-2'
                 />
               ) : null}
-              <span className='min-w-0 leading-snug'>{meta}</span>
+              <span
+                className='min-w-0 truncate leading-snug'
+                title={meta}
+              >
+                {meta}
+              </span>
             </span>
           ) : (
             <span className='mt-1 flex min-w-0 flex-wrap items-center gap-1.5'>
-              <span className='inline-flex items-center rounded-full bg-[var(--bb-surface-2)] px-2 py-0.5 text-[11px] font-semibold tracking-[0.04em] text-[var(--bb-sub)] uppercase'>
+              <span className='inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--bb-surface-2)] px-2 py-0.5 text-[11px] font-semibold tracking-[0.04em] text-[var(--bb-sub)] uppercase'>
                 Unassigned
               </span>
               {txn.accountName ? (
@@ -142,7 +152,10 @@ function TransactionRow({
             </span>
           )}
         </span>
-        <span className='shrink-0 text-right font-semibold text-[var(--bb-text)] tabular-nums'>
+        <span
+          className='max-w-[40%] shrink-0 text-right font-semibold text-[var(--bb-text)] tabular-nums sm:max-w-none'
+          title={signedTransactionAmount(txn)}
+        >
           {signedTransactionAmount(txn)}
           {showDate ? (
             <span className='mt-0.5 block text-[12px] font-normal text-[var(--bb-dim)]'>
@@ -183,7 +196,7 @@ function RowMenu({
         <button
           type='button'
           aria-label={`Actions for ${title}`}
-          className='inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--bb-dim)] hover:bg-[var(--bb-surface-2)] hover:text-[var(--bb-text)]'
+          className='inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--bb-dim)] hover:bg-[var(--bb-surface-2)] hover:text-[var(--bb-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bb-text)] active:scale-95 motion-reduce:active:scale-100'
         >
           <Icon
             name='dots-three'

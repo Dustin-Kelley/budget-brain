@@ -17,6 +17,7 @@ import {
   FormLabel,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { CategoryWithLineItems } from '@/types/types';
 import {
   Select,
@@ -185,9 +186,10 @@ export const EditTransactionForm = ({
                 <FormItem>
                   <FormLabel>Date</FormLabel>
                   <FormControl>
-                    <Input
-                      type='date'
-                      {...field}
+                    <DatePicker
+                      required
+                      value={field.value}
+                      onChange={field.onChange}
                     />
                   </FormControl>
                   <FormMessage />
