@@ -43,3 +43,6 @@ next-env.d.ts
 
 # cursor
 .cursor/
+
+# fix-layout-shift skill — Playwright storage state from shifts.cjs login
+auth.json
