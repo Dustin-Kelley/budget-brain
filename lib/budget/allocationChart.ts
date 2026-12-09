@@ -1,0 +1,156 @@
+import { figureFor } from '@/lib/budget/math';
+import type { BudgetView } from '@/lib/budget/types';
+
+export type AllocationChartGroup = {
+  id: string;
+  name: string;
+  color: string;
+  planned: number;
+  spent: number;
+};
+
+export type AllocationChartRow = {
+  id: string;
+  name: string;
+  color: string;
+  amount: number;
+  over: boolean;
+  muted?: boolean;
+};
+
+export type AllocationChartSlice = {
+  name: string;
+  value: number;
+  fill: string;
+};
+
+export type AllocationChartCenter = {
+  title: string;
+  amount: number;
+  /** Income uses whole dollars; spent shows cents. */
+  wholeDollars: boolean;
+};
+
+export type AllocationChartModel = {
+  rows: AllocationChartRow[];
+  slices: AllocationChartSlice[];
+  denominator: number;
+  gapLabel: string | null;
+  gap: number;
+  center: AllocationChartCenter;
+};
+
+const GAP_LABEL: Record<BudgetView, string | null> = {
+  planned: 'Left to budget',
+  spent: null,
+  remaining: null,
+};
+
+const TRACK = 'var(--bb-track)';
+const SLICE_EPSILON = 0.004;
+
+export function percentLabel(amount: number, denominator: number) {
+  if (denominator <= 0) return '0%';
+  const raw = (amount / denominator) * 100;
+  const rounded = Math.round(raw);
+  if (rounded === 0 && raw > 0) return '<1%';
+  return `${rounded}%`;
+}
+
+function sumPositiveAmounts(rows: AllocationChartRow[]) {
+  let total = 0;
+  for (const row of rows) {
+    if (row.amount > 0) total += row.amount;
+  }
+  return total;
+}
+
+function buildRows(
+  view: BudgetView,
+  groups: AllocationChartGroup[],
+  unassignedSpent: number,
+): AllocationChartRow[] {
+  const built: AllocationChartRow[] = groups.map((group) => {
+    const amount = figureFor(view, group.planned, group.spent);
+    let over = false;
+    if (view === 'spent') over = group.spent > group.planned;
+    if (view === 'remaining') over = amount < 0;
+    return {
+      id: group.id,
+      name: group.name,
+      color: group.color,
+      amount,
+      over,
+    };
+  });
+
+  if (view === 'spent' && unassignedSpent > SLICE_EPSILON) {
+    built.push({
+      id: 'unassigned',
+      name: 'Unassigned',
+      color: 'var(--bb-dim)',
+      amount: unassignedSpent,
+      over: false,
+    });
+  }
+
+  return built;
+}
+
+function slicesFromRows(
+  rows: AllocationChartRow[],
+  gap: number,
+): AllocationChartSlice[] {
+  const data = rows
+    .filter((row) => row.amount > SLICE_EPSILON)
+    .map((row) => ({
+      name: row.name,
+      value: row.amount,
+      fill: row.color,
+    }));
+  if (gap > SLICE_EPSILON) {
+    data.push({ name: 'Open', value: gap, fill: TRACK });
+  }
+  if (data.length === 0) {
+    data.push({ name: 'Open', value: 1, fill: TRACK });
+  }
+  return data;
+}
+
+/**
+ * Builds donut slices, list rows, and center label for the home allocation chart.
+ * Planned and remaining treat income as the ring total; spent uses only outflows.
+ */
+export function buildAllocationChartModel(
+  view: BudgetView,
+  groups: AllocationChartGroup[],
+  income: number,
+  unassignedSpent: number,
+): AllocationChartModel {
+  const rows = buildRows(view, groups, unassignedSpent);
+
+  if (view === 'spent') {
+    const totalSpent = sumPositiveAmounts(rows);
+    return {
+      rows,
+      slices: slicesFromRows(rows, 0),
+      denominator: totalSpent,
+      gapLabel: null,
+      gap: 0,
+      center: { title: 'Spent', amount: totalSpent, wholeDollars: false },
+    };
+  }
+
+  const positive = sumPositiveAmounts(rows);
+  const total = Math.max(income, positive);
+  const gap = Math.max(total - positive, 0);
+
+  return {
+    rows,
+    slices: slicesFromRows(rows, gap),
+    denominator: total,
+    gapLabel: GAP_LABEL[view],
+    gap,
+    center: { title: 'Income', amount: income, wholeDollars: true },
+  };
+}

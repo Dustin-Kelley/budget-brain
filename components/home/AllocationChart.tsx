@@ -9,41 +9,21 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { figureFor } from '@/lib/budget/math';
+import {
+  buildAllocationChartModel,
+  percentLabel,
+  type AllocationChartGroup,
+} from '@/lib/budget/allocationChart';
 import type { BudgetView } from '@/lib/budget/types';
 import { formatCurrency } from '@/lib/ledger/constants';
 
-export type AllocationGroup = {
-  id: string;
-  name: string;
-  color: string;
-  planned: number;
-  spent: number;
-};
+export type AllocationGroup = AllocationChartGroup;
 
 const VIEWS: { id: BudgetView; label: string }[] = [
   { id: 'planned', label: 'Planned' },
   { id: 'spent', label: 'Spent' },
   { id: 'remaining', label: 'Remaining' },
 ];
-
-const GAP_LABEL: Record<BudgetView, string | null> = {
-  planned: 'Left to budget',
-  spent: 'Unspent',
-  remaining: null,
-};
-
-const TRACK = 'var(--bb-track)';
-
-type Row = {
-  id: string;
-  name: string;
-  color: string;
-  amount: number;
-  /** Spent past the plan, or a negative remaining. Shown in red. */
-  over: boolean;
-  muted?: boolean;
-};
 
 function wholeDollars(amount: number) {
   return new Intl.NumberFormat('en-US', {
@@ -53,18 +33,15 @@ function wholeDollars(amount: number) {
   }).format(amount);
 }
 
-function percentLabel(amount: number, denominator: number) {
-  if (denominator <= 0) return '0%';
-  const raw = (amount / denominator) * 100;
-  const rounded = Math.round(raw);
-  if (rounded === 0 && raw > 0) return '<1%';
-  return `${rounded}%`;
+function formatCenterAmount(amount: number, wholeDollarsOnly: boolean) {
+  if (wholeDollarsOnly) return wholeDollars(amount);
+  return formatCurrency(amount);
 }
 
 /**
  * Donut plus list showing how much of income each group gets. The ring is the
  * whole income, so every slice reads as a share of it and anything not yet
- * assigned shows as the grey remainder.
+ * assigned shows as the grey remainder. Spent view uses only category outflows.
  */
 export function AllocationChart({
   groups,
@@ -77,54 +54,12 @@ export function AllocationChart({
 }) {
   const [view, setView] = useState<BudgetView>('planned');
 
-  const { rows, denominator, gap } = useMemo(() => {
-    const built: Row[] = groups.map((group) => {
-      const amount = figureFor(view, group.planned, group.spent);
-      let over = false;
-      if (view === 'spent') over = group.spent > group.planned;
-      if (view === 'remaining') over = amount < 0;
-      return {
-        id: group.id,
-        name: group.name,
-        color: group.color,
-        amount,
-        over,
-      };
-    });
+  const model = useMemo(
+    () => buildAllocationChartModel(view, groups, income, unassignedSpent),
+    [groups, income, unassignedSpent, view],
+  );
 
-    if (view === 'spent' && unassignedSpent > 0) {
-      built.push({
-        id: 'unassigned',
-        name: 'Unassigned',
-        color: 'var(--bb-dim)',
-        amount: unassignedSpent,
-        over: false,
-      });
-    }
-
-    let positive = 0;
-    for (const row of built) positive += Math.max(row.amount, 0);
-
-    const total = Math.max(income, positive);
-    return {
-      rows: built,
-      denominator: total,
-      gap: Math.max(total - positive, 0),
-    };
-  }, [groups, income, unassignedSpent, view]);
-
-  const slices = useMemo(() => {
-    const data = rows
-      .filter((row) => row.amount > 0)
-      .map((row) => ({
-        name: row.name,
-        value: row.amount,
-        fill: row.color,
-      }));
-    if (gap > 0.004) data.push({ name: 'Open', value: gap, fill: TRACK });
-    if (data.length === 0) data.push({ name: 'Open', value: 1, fill: TRACK });
-    return data;
-  }, [rows, gap]);
+  const { rows, slices, denominator, gap, gapLabel, center } = model;
 
   const chartConfig = useMemo(() => {
     const config: ChartConfig = {};
@@ -134,13 +69,12 @@ export function AllocationChart({
     return config;
   }, [slices]);
 
-  const gapLabel = GAP_LABEL[view];
   let gapRow: ReactNode = null;
   if (gapLabel && gap > 0.004) {
     gapRow = (
       <AllocationRow
         name={gapLabel}
-        color={TRACK}
+        color='var(--bb-track)'
         amount={gap}
         over={false}
         percent={percentLabel(gap, denominator)}
@@ -212,14 +146,14 @@ export function AllocationChart({
                       y={cy - 12}
                       className='fill-[var(--bb-dim)] text-[10.5px] tracking-[0.14em] uppercase'
                     >
-                      Income
+                      {center.title}
                     </tspan>
                     <tspan
                       x={cx}
                       y={cy + 16}
                       className='fill-foreground text-[26px] font-semibold tracking-[-0.02em]'
                     >
-                      {wholeDollars(income)}
+                      {formatCenterAmount(center.amount, center.wholeDollars)}
                     </tspan>
                   </text>
                 );
