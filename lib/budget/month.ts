@@ -1,4 +1,4 @@
-const MONTH_NAMES = [
+export const MONTH_NAMES = [
   'January',
   'February',
   'March',
@@ -11,6 +11,21 @@ const MONTH_NAMES = [
   'October',
   'November',
   'December',
+] as const;
+
+export const SHORT_MONTH_LABELS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ] as const;
 
 export function shiftMonth(monthNumber: number, year: number, delta: number) {
