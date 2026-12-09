@@ -101,8 +101,8 @@ export function AllocationChart({
                       className='size-2.5 flex-none rounded-[2px]'
                       style={{ background: item.payload.fill }}
                     />
-                    <span className='flex-1'>{name}</span>
-                    <span className='font-medium tabular-nums'>
+                    <span className='min-w-0 flex-1 truncate'>{name}</span>
+                    <span className='shrink-0 font-medium whitespace-nowrap tabular-nums'>
                       {formatCurrency(Number(value))} (
                       {percentLabel(Number(value), denominator)})
                     </span>
@@ -236,12 +236,19 @@ function AllocationRow({
         <span
           className='truncate font-semibold'
           style={{ color: nameColor }}
+          title={name}
         >
           {name}
         </span>
       </span>
-      <span className='flex flex-none items-baseline gap-2 tabular-nums'>
-        <span style={{ color: amountColor }}>{formatCurrency(amount)}</span>
+      <span className='flex max-w-[52%] flex-none items-baseline justify-end gap-2 tabular-nums sm:max-w-none'>
+        <span
+          className='truncate'
+          style={{ color: amountColor }}
+          title={formatCurrency(amount)}
+        >
+          {formatCurrency(amount)}
+        </span>
         <span className='w-11 text-right text-[13px] text-[var(--bb-sub)]'>
           ({percent})
         </span>

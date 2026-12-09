@@ -44,6 +44,7 @@ export function SideNav({
             <Icon
               name={item.icon}
               size={19}
+              className='shrink-0'
             />
             {item.label}
           </Link>
@@ -59,6 +60,7 @@ export function SideNav({
           <Icon
             name={SETTINGS_ITEM.icon}
             size={19}
+            className='shrink-0'
           />
           {SETTINGS_ITEM.label}
         </Link>

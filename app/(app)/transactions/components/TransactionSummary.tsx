@@ -47,12 +47,17 @@ export function TransactionSummary({
       {summary.unassigned > 0 || unassignedOn ? (
         <button
           type='button'
-          className={unassignedClass}
+          className={`${unassignedClass} gap-3`}
           data-on={unassignedOn}
           aria-pressed={unassignedOn}
           onClick={onUnassigned}
         >
-          <span className='text-[14px] font-semibold'>{unassignedText}</span>
+          <span
+            className='min-w-0 truncate text-[14px] font-semibold'
+            title={unassignedText}
+          >
+            {unassignedText}
+          </span>
           <span className='text-[13px] text-[var(--bb-sub)]'>
             {unassignedOn ? 'Showing' : 'Show'}
           </span>

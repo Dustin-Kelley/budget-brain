@@ -23,19 +23,23 @@ function toDate(value: string) {
 
 type DatePickerProps = Omit<
   React.ComponentProps<"button">,
-  "value" | "onChange"
+  "value" | "onChange" | "type"
 > & {
   /** Date as `yyyy-MM-dd`, the same string a native date input uses. */
   value: string
   onChange: (value: string) => void
   placeholder?: string
+  required?: boolean
 }
 
 function DatePicker({
   value,
   onChange,
   placeholder = "Pick a date",
+  required = false,
   className,
+  disabled,
+  id,
   ...props
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false)
@@ -46,50 +50,80 @@ function DatePicker({
     setOpen(false)
   }
 
+  function clear() {
+    onChange("")
+    setOpen(false)
+  }
+
   let label = placeholder
   if (selected) label = format(selected, "MMM d, yyyy")
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          data-slot="date-picker"
-          className={cn(
-            "bb-field flex cursor-pointer items-center justify-between gap-2 pr-3.5 pl-4 text-left data-[state=open]:border-[var(--bb-text)]",
-            !selected && "text-[var(--bb-dim)]",
-            className
-          )}
-          {...props}
-        >
-          <span className="truncate">{label}</span>
-          <CalendarIcon className="size-4 flex-none text-[var(--bb-dim)]" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="z-[90] w-auto rounded-2xl p-0"
-      >
-        <Calendar
-          mode="single"
+    <div className="relative w-full">
+      {required ? (
+        <input
+          tabIndex={-1}
+          aria-hidden
+          className="pointer-events-none absolute h-px w-px opacity-0"
+          value={value}
           required
-          autoFocus
-          selected={selected}
-          defaultMonth={selected}
-          onSelect={(date) => pick(date)}
+          readOnly
+          onChange={() => {}}
         />
-        <div className="flex justify-end border-t border-[var(--bb-line-2)] px-3 py-2">
-          <Button
+      ) : null}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => pick(new Date())}
+            id={id}
+            disabled={disabled}
+            data-slot="date-picker"
+            className={cn(
+              "bb-field flex w-full cursor-pointer items-center justify-between gap-2 pr-3.5 pl-4 text-left data-[state=open]:border-[var(--bb-text)] disabled:cursor-not-allowed disabled:opacity-50",
+              !selected && "text-[var(--bb-dim)]",
+              className
+            )}
+            {...props}
           >
-            Today
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+            <span className="truncate">{label}</span>
+            <CalendarIcon className="size-4 flex-none text-[var(--bb-dim)]" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          className="z-[90] w-auto rounded-2xl p-0"
+        >
+          <Calendar
+            mode="single"
+            required
+            autoFocus
+            selected={selected}
+            defaultMonth={selected}
+            onSelect={(date) => pick(date)}
+          />
+          <div className="flex justify-end gap-1 border-t border-[var(--bb-line-2)] px-3 py-2">
+            {!required && selected ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={clear}
+              >
+                Clear
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => pick(new Date())}
+            >
+              Today
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
   )
 }
 

@@ -63,7 +63,7 @@ export function TopNav() {
     >
       <span
         aria-hidden
-        className={`bg-primary pointer-events-none absolute top-0 bottom-0 left-0 rounded-full ease-[cubic-bezier(0.32,0.72,0,1)] ${
+        className={`bg-primary pointer-events-none absolute top-0 bottom-0 left-0 rounded-full ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
           animated ? 'transition-[transform,width] duration-300' : 'transition-none'
         } ${highlight ? '' : 'opacity-0'}`}
         style={{

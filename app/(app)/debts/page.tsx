@@ -116,18 +116,30 @@ function DebtList({
                   />
                 </span>
                 <div className='min-w-0 flex-1'>
-                  <div className='truncate text-[16px] font-semibold'>
+                  <div
+                    className='truncate text-[16px] font-semibold'
+                    title={card.name}
+                  >
                     {card.name}
                   </div>
-                  <div className='truncate text-[12.5px] text-[var(--bb-dim)]'>
+                  <div
+                    className='truncate text-[12.5px] text-[var(--bb-dim)]'
+                    title={card.meta}
+                  >
                     {card.meta}
                     {card.archived ? ' · Archived' : ''}
                   </div>
-                  <div className='mt-1 text-[22px] font-semibold tracking-[-0.03em] tabular-nums sm:hidden'>
+                  <div
+                    className='mt-1 truncate text-[22px] font-semibold tracking-[-0.03em] tabular-nums sm:hidden'
+                    title={card.balanceLabel}
+                  >
                     {card.balanceLabel}
                   </div>
                 </div>
-                <div className='hidden text-[22px] font-semibold tracking-[-0.03em] tabular-nums sm:block'>
+                <div
+                  className='hidden max-w-[42%] truncate text-[22px] font-semibold tracking-[-0.03em] tabular-nums sm:block'
+                  title={card.balanceLabel}
+                >
                   {card.balanceLabel}
                 </div>
               </div>
