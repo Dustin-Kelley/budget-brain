@@ -142,7 +142,6 @@ export const AddLineItemExpenseForm = ({
                   <FormLabel>Date</FormLabel>
                   <FormControl>
                     <DatePicker
-                      id={field.name}
                       required
                       value={field.value}
                       onChange={field.onChange}
