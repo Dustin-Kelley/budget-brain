@@ -1,5 +1,8 @@
 import { formatCurrency } from '@/lib/ledger/constants';
-import { dateFallsOutsideBudgetMonth } from '@/lib/budget/month';
+import {
+  calendarDay,
+  dateFallsOutsideBudgetMonth,
+} from '@/lib/budget/month';
 import { money, transactionTitle } from '@/lib/budget/math';
 import { resolveCategoryColor } from '@/lib/category-colors';
 import type {
@@ -185,14 +188,14 @@ export function sectionTransactions(
   }
   const sections: TransactionSection[] = [];
   for (const row of rows) {
-    const key = row.date ?? 'none';
+    const key = calendarDay(row.date) ?? 'none';
     const last = sections[sections.length - 1];
     if (last && last.key === key) {
       last.rows.push(row);
       continue;
     }
     let label = 'No date';
-    if (row.date) label = transactionDateLabel(row.date, monthParam);
+    if (key !== 'none') label = transactionDateLabel(key, monthParam);
     sections.push({ key, label, rows: [row] });
   }
   return sections;
@@ -279,8 +282,11 @@ export function assignLineItem(
 }
 
 export function transactionDateLabel(iso: string, monthParam: string) {
-  const date = new Date(`${iso}T00:00:00`);
-  const outside = dateFallsOutsideBudgetMonth(iso, monthParam);
+  const day = calendarDay(iso);
+  if (!day) return 'No date';
+  const date = new Date(`${day}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return 'No date';
+  const outside = dateFallsOutsideBudgetMonth(day, monthParam);
   return date.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
@@ -293,9 +299,11 @@ export function transactionShortDate(
   iso: string | null,
   monthParam: string,
 ) {
-  if (!iso) return 'No date';
-  const date = new Date(`${iso}T00:00:00`);
-  const outside = dateFallsOutsideBudgetMonth(iso, monthParam);
+  const day = calendarDay(iso);
+  if (!day) return 'No date';
+  const date = new Date(`${day}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return 'No date';
+  const outside = dateFallsOutsideBudgetMonth(day, monthParam);
   return date.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',

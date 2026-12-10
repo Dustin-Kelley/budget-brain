@@ -66,12 +66,21 @@ export function withMonth(path: string, month: string | undefined) {
   return `${pathname}?${params.toString()}`;
 }
 
+/** Calendar day `YYYY-MM-DD` from a date or timestamptz string. */
+export function calendarDay(value: string | null | undefined) {
+  if (!value) return null;
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(value.trim());
+  if (!match) return null;
+  return match[1];
+}
+
 /** True when a transaction date is not inside the budget month it was filed in. */
 export function dateFallsOutsideBudgetMonth(
   date: string | null,
   monthParam: string,
 ) {
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const day = calendarDay(date);
+  if (!day) return false;
   const [name, yearStr] = monthParam.split('-');
   const index = MONTH_NAMES.findIndex(
     (month) => month.toLowerCase() === name?.toLowerCase(),
@@ -79,7 +88,7 @@ export function dateFallsOutsideBudgetMonth(
   const year = Number(yearStr);
   if (index < 0 || !Number.isFinite(year)) return false;
   const month = String(index + 1).padStart(2, '0');
-  return !date.startsWith(`${year}-${month}`);
+  return !day.startsWith(`${year}-${month}`);
 }
 
 export function localIsoDate(date: Date) {

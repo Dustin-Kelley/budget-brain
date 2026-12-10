@@ -56,7 +56,6 @@ export function TransactionSections({
   onDelete: (txn: BudgetTransaction) => void;
   onAssign: (txn: BudgetTransaction) => Promise<boolean>;
 }) {
-  const lastKey = sections[sections.length - 1]?.key;
   return (
     <div>
       {sections.map((section) => (
@@ -64,7 +63,7 @@ export function TransactionSections({
           {section.label ? (
             <h2 className='bb-day'>{section.label}</h2>
           ) : null}
-          {section.rows.map((txn) => (
+          {section.rows.map((txn, index) => (
             <SwipeToDelete
               key={txn.id}
               onDelete={() => onDelete(txn)}
@@ -74,7 +73,7 @@ export function TransactionSections({
                 monthParam={monthParam}
                 groups={groups}
                 showDate={showDates}
-                last={section.key === lastKey && txn === section.rows[section.rows.length - 1]}
+                last={index === section.rows.length - 1}
                 onEdit={() => onEdit(txn)}
                 onDelete={() => onDelete(txn)}
                 onAssign={onAssign}

@@ -1094,8 +1094,9 @@
     position: sticky;
     z-index: 10;
     top: calc(3.5rem + env(safe-area-inset-top, 0px) + 1px);
-    margin: 0 -1rem;
-    padding: 12px 1rem 4px;
+    margin: 0;
+    padding: 12px 0 4px;
+    border-top: 1px solid var(--bb-line-2);
     background: var(--bb-surface);
     color: var(--bb-dim);
     font-size: 12.5px;
@@ -1103,13 +1104,8 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
-  @media (min-width: 640px) {
-    .bb-day {
-      margin-left: -1.5rem;
-      margin-right: -1.5rem;
-      padding-left: 1.5rem;
-      padding-right: 1.5rem;
-    }
+  .bb-card > div > div:first-child > .bb-day {
+    border-top: none;
   }
   .bb-sidenav {
     padding-top: calc(20px + env(safe-area-inset-top, 0px));
