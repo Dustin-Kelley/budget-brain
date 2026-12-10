@@ -17,7 +17,7 @@ Use the HTTP API at `{APP_ORIGIN}/api/v1`. Send `Authorization: Bearer bb_live_.
 
 - Income, groups, line items, and budget transactions, with `budget:write`.
 - Debts, with `debts:write`.
-- More API keys, with `profile:write`.
+- More API keys, with `profile:write`. A key can only grant scopes it already has. A retry of that create does not return the token again.
 
 ## What this version does not do
 

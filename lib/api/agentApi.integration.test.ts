@@ -14,6 +14,23 @@ type Seed = {
   keyId: string;
 };
 
+async function insertKey(
+  userId: string,
+  householdId: string,
+  label: string,
+  scopes: string[],
+) {
+  const token = `bb_live_${randomUUID().replaceAll('-', '')}${randomUUID().replaceAll('-', '')}`;
+  const key = await getPool().query<{ id: string }>(
+    `insert into public.api_keys
+       (user_id, household_id, label, key_hash, key_prefix, scopes)
+     values ($1, $2, $3, $4, $5, $6)
+     returning id`,
+    [userId, householdId, label, hashApiKey(token), token.slice(0, 16), scopes],
+  );
+  return { token, keyId: key.rows[0].id };
+}
+
 async function seedUser(label: string, scopes: string[]): Promise<Seed> {
   const pool = getPool();
   const userId = randomUUID();
@@ -253,6 +270,66 @@ test('agent API isolates households and honors keys, scopes, and retries', async
       { description: 'Stolen' },
     );
     assert.equal(crossPatch.status, 404);
+
+    const profileKey = await insertKey(homeA.userId, homeA.householdId, 'profile', [
+      'profile:write',
+    ]);
+    const tooWide = await call(
+      'POST',
+      '/api/v1/api-keys',
+      profileKey.token,
+      {
+        label: 'Too wide',
+        scopes: ['budget:write', 'debts:write', 'budget:danger', 'household:admin'],
+      },
+      { 'idempotency-key': '77777777-7777-4777-8777-777777777777' },
+    );
+    assert.equal(tooWide.status, 403);
+
+    const minted = await call(
+      'POST',
+      '/api/v1/api-keys',
+      profileKey.token,
+      { label: 'Narrow', scopes: ['profile:write'] },
+      { 'idempotency-key': '88888888-8888-4888-8888-888888888888' },
+    );
+    assert.equal(minted.status, 201);
+    const mintedToken = String(minted.json.token);
+    assert.match(mintedToken, /^bb_live_/);
+
+    const stored = await getPool().query<{ body: string }>(
+      `select row_to_json(r)::text as body
+       from bb_private.api_idempotency r
+       where user_id = $1`,
+      [homeA.userId],
+    );
+    assert.ok(stored.rows.length > 0);
+    for (const row of stored.rows) {
+      assert.equal(row.body.includes(mintedToken), false);
+      const record = JSON.parse(row.body) as { response_body?: { token?: string } };
+      assert.equal(record.response_body?.token, undefined);
+    }
+
+    const replayKey = await call(
+      'POST',
+      '/api/v1/api-keys',
+      profileKey.token,
+      { label: 'Narrow', scopes: ['profile:write'] },
+      { 'idempotency-key': '88888888-8888-4888-8888-888888888888' },
+    );
+    assert.equal(replayKey.status, 409);
+    const replayText = JSON.stringify(replayKey.json);
+    assert.equal(replayText.includes(mintedToken), false);
+    assert.equal(replayText.includes('bb_live_'), false);
+
+    const moved = await insertKey(homeA.userId, homeB.householdId, 'moved', ['budget:read']);
+    const mismatch = await call(
+      'GET',
+      '/api/v1/budget-months/January-2026/income',
+      moved.token,
+    );
+    assert.equal(mismatch.status, 403);
+    assert.match(String(mismatch.json.detail), /household/i);
 
     await getPool().query(
       `update public.api_keys set revoked_at = now() where id = $1`,

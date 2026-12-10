@@ -3,7 +3,7 @@ import { unknownField } from './fields';
 import { buildApiKey, isUuid } from './keys';
 import { isApiScope } from './scopes';
 import { isoTimestamp } from './fields';
-import { notFound, validation, type ApiResult } from './problems';
+import { notFound, problem, validation, type ApiResult } from './problems';
 
 type UserRow = {
   id: string;
@@ -155,6 +155,7 @@ export async function listApiKeys(db: UserDb): Promise<ApiResult> {
 export async function createApiKeyRecord(
   db: UserDb,
   body: Record<string, unknown>,
+  callerScopes: string[],
 ): Promise<ApiResult> {
   const extra = unknownField(body, ['label', 'scopes']);
   if (extra) return validation(`Unknown field ${extra}.`, extra);
@@ -164,6 +165,15 @@ export async function createApiKeyRecord(
   }
   const built = buildApiKey(body.label, body.scopes as string[]);
   if (!built.ok) return validation(built.error, 'scopes');
+  const outside = built.key.scopes.find((scope) => !callerScopes.includes(scope));
+  if (outside) {
+    return problem(
+      403,
+      'forbidden',
+      'Insufficient scope',
+      `This key cannot grant ${outside}.`,
+    );
+  }
 
   const inserted = await db.sql.query<KeyRow>(
     `insert into public.api_keys

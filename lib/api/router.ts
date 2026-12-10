@@ -53,6 +53,7 @@ type RouteMatch = {
     db: Parameters<Parameters<typeof withUser>[1]>[0],
     body: Record<string, unknown>,
     url: URL,
+    callerScopes: string[],
   ) => Promise<ApiResult>;
 };
 
@@ -201,7 +202,7 @@ function matchRoute(method: string, parts: string[], url: URL): RouteMatch | 'mi
       return {
         scope: 'profile:write',
         create: true,
-        run: (db, body) => createApiKeyRecord(db, body),
+        run: (db, body, _url, callerScopes) => createApiKeyRecord(db, body, callerScopes),
       };
     }
   }
@@ -354,14 +355,22 @@ export async function handleAgentRequest(request: Request, path: string[]) {
 
   try {
     const result = await withUser(key.user_id, async (db) => {
-      if (!matched.create) return matched.run(db, body, url);
+      if (db.householdId !== key.household_id) {
+        return problem(
+          403,
+          'forbidden',
+          'Wrong household',
+          'This API key was issued for a different household.',
+        );
+      }
+      if (!matched.create) return matched.run(db, body, url, key.scopes);
       const route = `${request.method} /${parts.join('/')}`;
       return withCreateIdempotency(
         db,
         request.headers.get('idempotency-key'),
         route,
         body,
-        () => matched.run(db, body, url),
+        () => matched.run(db, body, url, key.scopes),
       );
     });
     return toResponse(result, requestId);

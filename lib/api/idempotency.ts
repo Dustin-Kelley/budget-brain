@@ -1,4 +1,5 @@
 import type { UserDb } from './db';
+import { isRecord } from './fields';
 import { hashBody, isUuidV4 } from './keys';
 import { problem, type ApiResult } from './problems';
 
@@ -49,6 +50,14 @@ export async function withCreateIdempotency(
     );
   }
   if (result.state === 'replay') {
+    if (isRecord(result.body) && result.body.token_omitted === true) {
+      return problem(
+        409,
+        'idempotency-conflict',
+        'Key already created',
+        'This API key was already created. The token was shown once and is not stored.',
+      );
+    }
     return { status: result.status ?? 200, body: result.body ?? {} };
   }
   if (result.state === 'conflict') {
@@ -62,7 +71,18 @@ export async function withCreateIdempotency(
   const outcome = await run();
   await db.sql.query(
     `select bb_private.finish_idempotency($1::uuid, $2, $3::jsonb)`,
-    [result.id, outcome.status, JSON.stringify(outcome.body ?? null)],
+    [result.id, outcome.status, JSON.stringify(bodyForStorage(outcome.body))],
   );
   return outcome;
+}
+
+/** The bearer token is shown once. It is never written to the idempotency store. */
+function bodyForStorage(body: unknown): unknown {
+  if (!isRecord(body) || !('token' in body)) return body ?? null;
+  const stored: Record<string, unknown> = { token_omitted: true };
+  for (const [key, value] of Object.entries(body)) {
+    if (key === 'token') continue;
+    stored[key] = value;
+  }
+  return stored;
 }
