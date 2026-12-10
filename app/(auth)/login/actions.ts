@@ -7,7 +7,6 @@ import { redirect } from 'next/navigation'
 
 import { createClient } from '@/utils/supabase/server'
 import { clearColorThemeCookie } from '@/app/queries/colorThemeCookie'
-import { syncColorThemeCookieFromAccount } from '@/app/queries/syncColorTheme'
 import { registerCurrentUserWithHousehold } from '@/lib/household/registerUser'
 
 export async function sendOtp(email: string) {
@@ -59,7 +58,7 @@ export async function verifyOtp(email: string, token: string) {
   }
 
   if (data.user) {
-    await syncColorThemeCookieFromAccount(data.user.id)
+    await clearColorThemeCookie()
   }
 
   revalidatePath('/', 'layout')

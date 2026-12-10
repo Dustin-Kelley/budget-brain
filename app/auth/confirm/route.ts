@@ -2,7 +2,7 @@ import { type EmailOtpType } from '@supabase/supabase-js';
 import { type NextRequest } from 'next/server';
 
 import { createClient } from '@/utils/supabase/server';
-import { syncColorThemeCookieFromAccount } from '@/app/queries/syncColorTheme';
+import { clearColorThemeCookie } from '@/app/queries/colorThemeCookie';
 import { registerCurrentUserWithHousehold } from '@/lib/household/registerUser';
 import { redirect } from 'next/navigation';
 
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (data.user?.id) {
-    await syncColorThemeCookieFromAccount(data.user.id);
+    await clearColorThemeCookie();
   }
 
   // If we get here, verification was successful

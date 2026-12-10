@@ -7,10 +7,7 @@ const COOKIE_OPTIONS = {
   sameSite: 'lax' as const,
 };
 
-export async function readColorThemeCookie(): Promise<null> {
-  return null;
-}
-
+/** Clear a legacy accent-theme cookie so pre-removal picks cannot tint chrome. */
 export async function clearColorThemeCookie() {
   const jar = await cookies();
   jar.set(COLOR_THEME_COOKIE, '', COOKIE_OPTIONS);
