@@ -114,7 +114,7 @@ function NavPicker({ current }: { current: NavMode }) {
           selected={selected === 'top'}
           onSelect={() => choose('top')}
           title='Top bar'
-          blurb='Home, Budget, Transactions, and Accounts'
+          blurb='Home, Budget, Transactions, and Debts'
           preview={
             <div className='flex h-[74px] flex-col overflow-hidden rounded-md border border-[var(--bb-line)] bg-[var(--bb-bg)]'>
               <div className='flex h-4 items-center gap-1.5 bg-[var(--bb-surface-2)] px-1.5'>

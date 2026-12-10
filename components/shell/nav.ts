@@ -6,7 +6,6 @@ export const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: 'house' },
   { href: '/plan', label: 'Budget', icon: 'target' },
   { href: '/transactions', label: 'Transactions', icon: 'arrows-left-right' },
-  { href: '/accounts', label: 'Accounts', icon: 'bank' },
   { href: '/debts', label: 'Debts', icon: 'credit-card' },
 ] as const;
 
