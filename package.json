@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "tsx --test lib/debts/*.test.ts lib/budget/*.test.ts lib/householdSync/*.test.ts lib/avatar.test.ts",
+    "test": "tsx --test lib/debts/*.test.ts lib/budget/*.test.ts lib/householdSync/*.test.ts lib/avatar.test.ts lib/api/*.test.ts",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -46,6 +46,7 @@
     "motion": "^12.7.4",
     "next": "15.2.8",
     "next-themes": "^0.4.6",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-day-picker": "^10.0.2",
     "react-dom": "^19.0.0",
@@ -61,6 +62,7 @@
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

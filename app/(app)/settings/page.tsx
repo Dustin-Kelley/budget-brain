@@ -12,7 +12,9 @@ import {
 } from '@/components/skeletons/SettingsSkeleton';
 import LogoutButton from '@/components/app/LogoutButton';
 import { ResetBudgetButton } from '@/app/components/ResetBudgetButton';
+import { createClient } from '@/utils/supabase/server';
 import { AppearanceSettings } from './components/AppearanceSettings';
+import { ApiKeys, type ApiKeyListItem } from './components/ApiKeys';
 import { HouseHold } from './components/HouseHold';
 import { Profile } from './components/Profile';
 
@@ -70,6 +72,24 @@ export default async function SettingsPage({
         </p>
       </section>
 
+      <section>
+        <div className='bb-kicker mb-3'>API keys</div>
+        <p className='mb-3 text-[13.5px] text-[var(--bb-sub)]'>
+          A personal key lets an advisor read and update this household. Copy
+          the key when you create it. It is not shown again.
+        </p>
+        <Suspense
+          fallback={
+            <div
+              aria-hidden
+              className='bb-card h-24'
+            />
+          }
+        >
+          <ApiKeysSection />
+        </Suspense>
+      </section>
+
       <section className='flex flex-col gap-4'>
         <div className='bb-kicker'>Household &amp; profile</div>
         <Suspense fallback={<HouseholdSkeleton />}>
@@ -98,6 +118,47 @@ export default async function SettingsPage({
         </span>
       </div>
     </div>
+  );
+}
+
+async function ApiKeysSection() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('api_keys')
+    .select('id, label, key_prefix, scopes, created_at, last_used_at, revoked_at')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    const message = error.message.toLowerCase();
+    const unavailable =
+      message.includes('api_keys') &&
+      (error.code === 'PGRST205' ||
+        message.includes('schema cache') ||
+        message.includes('does not exist'));
+    return (
+      <ApiKeys
+        keys={[]}
+        unavailable={unavailable}
+        loadError={unavailable ? null : 'Could not load API keys.'}
+      />
+    );
+  }
+
+  const keys: ApiKeyListItem[] = (data ?? []).map((row) => ({
+    id: row.id,
+    label: row.label,
+    prefix: row.key_prefix,
+    scopes: row.scopes,
+    createdAt: row.created_at,
+    lastUsedAt: row.last_used_at,
+    revokedAt: row.revoked_at,
+  }));
+
+  return (
+    <ApiKeys
+      keys={keys}
+      unavailable={false}
+    />
   );
 }
 

@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ['pg'],
   experimental: {
     // Client router cache for dynamic segments (default dynamic staleTime is 0).
     staleTimes: {
