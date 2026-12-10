@@ -1,7 +1,7 @@
 /**
- * Budget Brain mark — brain outline with a bolt through it. Inline SVG so it
- * stays crisp at the 25–30px the app chrome uses, and follows the theme via
- * currentColor. Replaces the 1.4MB raster that had a grey gradient baked in.
+ * Budget Brain app mark — brain outline, bolt, and rounded-square frame from
+ * the 1408×1408 brand icon. Inline SVG keeps chrome crisp; fixed brand colors
+ * (white on black) match favicons and the PWA, not theme text color.
  */
 export function Logo({
   size = 30,
@@ -20,30 +20,44 @@ export function Logo({
       role='img'
       aria-label='Budget Brain'
     >
+      <rect
+        x='1'
+        y='1'
+        width='30'
+        height='30'
+        rx='6.5'
+        fill='#000000'
+      />
+      <rect
+        x='1.5'
+        y='1.5'
+        width='29'
+        height='29'
+        rx='6'
+        stroke='#434445'
+        strokeWidth='1.1'
+      />
       <g
-        stroke='currentColor'
-        strokeWidth='1.7'
+        stroke='#ffffff'
+        strokeWidth='1.35'
         strokeLinecap='round'
         strokeLinejoin='round'
+        fill='none'
       >
-        {/* left hemisphere */}
-        <path d='M14.2 5.6a3.4 3.4 0 0 0-5.5 2.1 3.3 3.3 0 0 0-3 3.5 3.3 3.3 0 0 0-1.2 5.3 3.4 3.4 0 0 0 1.6 4.8 3.4 3.4 0 0 0 3.5 3.6 3.4 3.4 0 0 0 4.6 1.5' />
-        {/* right hemisphere */}
-        <path d='M17.8 5.6a3.4 3.4 0 0 1 5.5 2.1 3.3 3.3 0 0 1 3 3.5 3.3 3.3 0 0 1 1.2 5.3 3.4 3.4 0 0 1-1.6 4.8 3.4 3.4 0 0 1-3.5 3.6 3.4 3.4 0 0 1-4.6 1.5' />
-        {/* folds */}
+        <path d='M13.1 6.2a2.9 2.9 0 0 0-4.7 1.8 2.8 2.8 0 0 0-2.6 3 2.8 2.8 0 0 0-1 4.5 2.9 2.9 0 0 0 1.4 4.1 2.9 2.9 0 0 0 3 3.1 2.9 2.9 0 0 0 3.9 1.3' />
+        <path d='M18.9 6.2a2.9 2.9 0 0 1 4.7 1.8 2.8 2.8 0 0 1 2.6 3 2.8 2.8 0 0 1 1 4.5 2.9 2.9 0 0 1-1.4 4.1 2.9 2.9 0 0 1-3 3.1 2.9 2.9 0 0 1-3.9 1.3' />
         <path
-          d='M9.6 10.4a2.2 2.2 0 0 0 2.4 1.9M9.8 18.2a2.2 2.2 0 0 1 2.4 1.7'
+          d='M9 10.5a1.8 1.8 0 0 0 2 1.6M9.2 17.6a1.8 1.8 0 0 1 2 1.4'
           opacity='.55'
         />
         <path
-          d='M22.4 10.4a2.2 2.2 0 0 1-2.4 1.9M22.2 18.2a2.2 2.2 0 0 0-2.4 1.7'
+          d='M23 10.5a1.8 1.8 0 0 1-2 1.6M22.8 17.6a1.8 1.8 0 0 0-2 1.4'
           opacity='.55'
         />
       </g>
-      {/* bolt */}
       <path
-        d='M17.4 4.5 12.2 16h3.6l-1.2 11.5L21 15.4h-3.7l.1-10.9Z'
-        fill='currentColor'
+        d='M17.1 5.1 12.4 15.5h3.1l-1 9.8L20.6 14.9h-3.2l-.3-9.8Z'
+        fill='#ffffff'
       />
     </svg>
   );

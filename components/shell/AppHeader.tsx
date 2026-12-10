@@ -36,7 +36,7 @@ export function AppHeader({
           >
             <Logo
               size={32}
-              className='flex-none text-[var(--bb-text)]'
+              className='flex-none'
             />
             <span className='hidden truncate text-[15.5px] font-semibold tracking-[-0.01em] sm:inline'>
               Budget Brain

@@ -24,7 +24,7 @@ export function SideNav({
       >
         <Logo
           size={30}
-          className='flex-none text-[var(--bb-text)]'
+          className='flex-none'
         />
         <span className='text-[16.5px] font-semibold tracking-[-0.01em]'>
           Budget Brain
