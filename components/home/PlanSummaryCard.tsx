@@ -8,7 +8,6 @@ import {
 } from '@/lib/budget/math';
 import { withMonth } from '@/lib/budget/month';
 import type { BudgetMonth } from '@/lib/budget/types';
-
 export function PlanSummaryCard({ budget }: { budget: BudgetMonth }) {
   const totals = budgetTotals(budget);
   const groups = groupFigures(budget);
