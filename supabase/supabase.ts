@@ -9,6 +9,45 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      api_keys: {
+        Row: {
+          created_at: string
+          household_id: string
+          id: string
+          key_hash: string
+          key_prefix: string
+          label: string
+          last_used_at: string | null
+          revoked_at: string | null
+          scopes: string[]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          household_id: string
+          id?: string
+          key_hash: string
+          key_prefix: string
+          label: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          scopes: string[]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          household_id?: string
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          label?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          scopes?: string[]
+          user_id?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           color: string | null
@@ -523,6 +562,7 @@ export type Database = {
           created_by: string | null
           date: string | null
           description: string | null
+          external_id: string | null
           household_id: string
           id: string
           line_item_id: string | null
@@ -538,6 +578,7 @@ export type Database = {
           created_by?: string | null
           date?: string | null
           description?: string | null
+          external_id?: string | null
           household_id: string
           id?: string
           line_item_id?: string | null
@@ -553,6 +594,7 @@ export type Database = {
           created_by?: string | null
           date?: string | null
           description?: string | null
+          external_id?: string | null
           household_id?: string
           id?: string
           line_item_id?: string | null

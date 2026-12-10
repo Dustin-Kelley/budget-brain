@@ -22,6 +22,7 @@ import {
   revalidateBudgetPeers,
   revalidateBudgetViews,
 } from '@/app/mutations/revalidateAppPaths';
+import { cleanDescription, cleanName } from '@/lib/budget/names';
 import type { BudgetKind } from '@/lib/budget/types';
 
 function ok(): { error: null };
@@ -46,13 +47,6 @@ async function context() {
     userId: currentUser.id,
     householdId: currentUser.household_id,
   };
-}
-
-function cleanName(value: string) {
-  const name = value.trim();
-  if (!name) return null;
-  if (name.length > 80) return name.slice(0, 80);
-  return name;
 }
 
 async function categoryOwned(
@@ -457,7 +451,7 @@ export async function saveTransaction(input: {
     lineItemId = null;
   }
 
-  const description = input.description.trim().slice(0, 200) || null;
+  const description = cleanDescription(input.description);
   const { monthNumber, yearNumber } = getMonthAndYearNumberFromDate(
     input.monthParam,
   );
