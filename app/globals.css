@@ -566,9 +566,6 @@
     background: transparent;
     box-shadow: var(--bb-glass-shadow);
   }
-  .bb-tabbar[data-fab='true'] {
-    right: calc(1rem + 56px + 12px + env(safe-area-inset-right, 0px));
-  }
   /* Blur lives on this layer, not the bar. WebKit paints a transformed
      child of a backdrop-filter (the sliding pill) as a black disc. */
   .bb-tabbar::before {
@@ -653,7 +650,9 @@
     outline-offset: 2px;
   }
   body:has([data-slot='drawer-content'][data-state='open']) .bb-tabbar,
-  body:has([data-slot='drawer-overlay'][data-state='open']) .bb-tabbar {
+  body:has([data-slot='drawer-overlay'][data-state='open']) .bb-tabbar,
+  body:has([data-slot='drawer-content'][data-state='open']) .bb-fab,
+  body:has([data-slot='drawer-overlay'][data-state='open']) .bb-fab {
     visibility: hidden;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -863,7 +862,11 @@
     }
     .bb-fab {
       right: calc(1rem + env(safe-area-inset-right, 0px));
-      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      /* Tab bar: 10px inset + 64px height + 12px gap above bar */
+      bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+    }
+    body:has(.bb-fab) .bb-page {
+      padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
     }
     .bb-segments {
       display: flex;

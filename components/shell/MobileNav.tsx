@@ -33,9 +33,6 @@ export function MobileNav() {
   const [slide, setSlide] = useState(false);
   const [squash, setSquash] = useState(false);
 
-  const hasFab =
-    pathname.startsWith('/plan') || pathname.startsWith('/transactions');
-
   useLayoutEffect(() => {
     const nav = navRef.current;
     if (!nav) return;
@@ -94,9 +91,6 @@ export function MobileNav() {
     }
   }
 
-  let fab = 'false';
-  if (hasFab) fab = 'true';
-
   let sliding = 'false';
   if (slide) sliding = 'true';
 
@@ -105,7 +99,6 @@ export function MobileNav() {
       ref={navRef}
       className='bb-tabbar md:hidden'
       aria-label='Primary'
-      data-fab={fab}
     >
       {pill ? (
         <span
