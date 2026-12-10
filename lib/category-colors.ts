@@ -1,41 +1,39 @@
 /**
  * Category identity colors. Stored on `categories.color` as a key, never a hex.
  *
- * One palette for every category. No blue, no green, and no true red, so
- * these tags stay clear of the under-budget green, the over-budget red, and
- * the white or near-black page. The same keys are retinted in
- * `app/globals.css` for each Settings theme, in light and dark, as
- * `--bb-cat-<key>`.
+ * One bright rainbow palette for every category. Blues are allowed. True green
+ * and true red are still out of the palette so category tags stay clear of
+ * under-budget green and over-budget red. Hex values live in `app/globals.css`
+ * as `--bb-cat-<key>` for light and dark mode.
  *
- * The key is the stable id. The name is the hue people see. Keys are not
- * renamed, so the existing `categories_color_palette` check still accepts a
- * saved choice: clay is Orange, sand is Peach, rose is Pink, orchid is
- * Purple, copper is Brown, taupe is Tan, and graphite is Stone.
+ * Keys are stable ids and are not renamed, so saved choices and the
+ * `categories_color_palette` check keep working. Display names match the hue
+ * people see after the Option B retint.
  *
- * This array is the app's source of truth, and its order is the default
- * sequence. A group with no saved color uses its place in the month
- * (`sort_order`, then `created_at`, then `id`). The first group gets Honey.
- * A stored value that is not one of these keys uses that same place.
+ * Array order is the default sequence. A group with no saved color uses its
+ * place in the month (`sort_order`, then `created_at`, then `id`). The first
+ * group gets Lemon (honey). A stored key outside the palette uses that same
+ * place.
  *
  * The SQL check constraint in
  * `supabase/migrations/20261125160000_category_color.sql` repeats these keys
- * in this same order for the one-time backfill. That list has to be kept in
- * sync by hand when a key is added or renamed.
+ * in this same order for the one-time backfill. Keep that list in sync by
+ * hand when a key is added or renamed.
  */
 
 export const CATEGORY_COLORS = [
-  { key: 'honey', name: 'Honey', cssVar: '--bb-cat-honey' },
-  { key: 'violet', name: 'Violet', cssVar: '--bb-cat-violet' },
-  { key: 'sand', name: 'Peach', cssVar: '--bb-cat-sand' },
-  { key: 'plum', name: 'Plum', cssVar: '--bb-cat-plum' },
+  { key: 'honey', name: 'Lemon', cssVar: '--bb-cat-honey' },
   { key: 'clay', name: 'Orange', cssVar: '--bb-cat-clay' },
+  { key: 'sand', name: 'Coral', cssVar: '--bb-cat-sand' },
+  { key: 'mauve', name: 'Bubblegum', cssVar: '--bb-cat-mauve' },
   { key: 'rose', name: 'Pink', cssVar: '--bb-cat-rose' },
-  { key: 'mustard', name: 'Mustard', cssVar: '--bb-cat-mustard' },
-  { key: 'orchid', name: 'Purple', cssVar: '--bb-cat-orchid' },
-  { key: 'copper', name: 'Brown', cssVar: '--bb-cat-copper' },
-  { key: 'mauve', name: 'Mauve', cssVar: '--bb-cat-mauve' },
-  { key: 'taupe', name: 'Tan', cssVar: '--bb-cat-taupe' },
-  { key: 'graphite', name: 'Stone', cssVar: '--bb-cat-graphite' },
+  { key: 'orchid', name: 'Orchid', cssVar: '--bb-cat-orchid' },
+  { key: 'violet', name: 'Violet', cssVar: '--bb-cat-violet' },
+  { key: 'plum', name: 'Indigo', cssVar: '--bb-cat-plum' },
+  { key: 'copper', name: 'Blue', cssVar: '--bb-cat-copper' },
+  { key: 'mustard', name: 'Sky', cssVar: '--bb-cat-mustard' },
+  { key: 'taupe', name: 'Cyan', cssVar: '--bb-cat-taupe' },
+  { key: 'graphite', name: 'Teal', cssVar: '--bb-cat-graphite' },
 ] as const;
 
 export type CategoryColorKey = (typeof CATEGORY_COLORS)[number]['key'];

@@ -58,15 +58,15 @@ update public.categories as category
 set color = (
   array[
     'honey',
-    'violet',
-    'sand',
-    'plum',
     'clay',
-    'rose',
-    'mustard',
-    'orchid',
-    'copper',
+    'sand',
     'mauve',
+    'rose',
+    'orchid',
+    'violet',
+    'plum',
+    'copper',
+    'mustard',
     'taupe',
     'graphite'
   ]
