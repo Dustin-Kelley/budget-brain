@@ -3,7 +3,6 @@ import { Geist, Geist_Mono } from 'next/font/google';
 
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
-import { ColorThemeBootstrap } from '@/components/color-theme-bootstrap';
 import { RegisterServiceWorker } from '@/components/pwa/RegisterServiceWorker';
 import { Toaster } from 'sonner';
 import { COLOR_THEME_BOOT_SCRIPT } from '@/lib/color-themes';
@@ -84,7 +83,6 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <ColorThemeBootstrap />
         <ThemeProvider
           attribute='class'
           defaultTheme='system'
