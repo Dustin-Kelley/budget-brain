@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { budgetProjection, monthPhase } from '@/lib/budget/projection';
+import {
+  budgetProjection,
+  calendarMonthInTimeZone,
+  monthPhase,
+  projectionHeadline,
+} from '@/lib/budget/projection';
 import type { BudgetGroup, BudgetIncome, BudgetTransaction } from '@/lib/budget/types';
 
 const jan2026 = new Date(2026, 0, 15);
@@ -27,10 +32,22 @@ function txn(
 }
 
 describe('monthPhase', () => {
-  it('classifies past, current, and future months', () => {
+  it('classifies past, current, and future months in America/Chicago', () => {
+    assert.deepEqual(calendarMonthInTimeZone(jan2026), { year: 2026, month: 1 });
     assert.equal(monthPhase('December-2025', jan2026), 'past');
     assert.equal(monthPhase('January-2026', jan2026), 'current');
     assert.equal(monthPhase('March-2026', jan2026), 'future');
+  });
+
+  it('uses Chicago local date, not UTC, at month boundaries', () => {
+    const feb1Chicago = new Date('2026-02-01T06:00:00.000Z');
+    assert.deepEqual(calendarMonthInTimeZone(feb1Chicago), {
+      year: 2026,
+      month: 2,
+    });
+    assert.equal(monthPhase('January-2026', feb1Chicago), 'past');
+    const janLastMinuteChicago = new Date('2026-02-01T05:59:00.000Z');
+    assert.equal(monthPhase('January-2026', janLastMinuteChicago), 'current');
   });
 });
 
@@ -107,6 +124,19 @@ describe('budgetProjection', () => {
     assert.equal(model.projectedSpend, 790);
     assert.equal(model.projectedSurplus, 2210);
     assert.equal(model.vsBudgeted, -90);
+  });
+
+  it('uses a spending-only headline when there is no plan', () => {
+    const model = budgetProjection({
+      monthParam: 'January-2026',
+      income: [],
+      groups: [],
+      transactions: [txn({ id: 't1', amount: 42 })],
+    }, jan2026);
+    assert.ok(model);
+    const headline = projectionHeadline(model);
+    assert.equal(headline.title, 'Spending without a plan');
+    assert.match(headline.detail, /\$42\.00/);
   });
 
   it('flags projected spending above income', () => {

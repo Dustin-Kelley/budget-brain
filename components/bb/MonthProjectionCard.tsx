@@ -11,13 +11,9 @@ type MonthProjectionCardProps = {
     BudgetMonth,
     'monthParam' | 'income' | 'groups' | 'transactions'
   >;
-  compact?: boolean;
 };
 
-export function MonthProjectionCard({
-  budget,
-  compact = false,
-}: MonthProjectionCardProps) {
+export function MonthProjectionCard({ budget }: MonthProjectionCardProps) {
   const projection = budgetProjection(budget);
   if (!projection) return null;
 
@@ -28,81 +24,56 @@ export function MonthProjectionCard({
 
   return (
     <section
-      aria-live='polite'
-      className={
-        compact
-          ? 'bb-card flex flex-col gap-3 px-4 py-3 sm:px-5'
-          : 'bb-card flex flex-col gap-4 px-4 py-4 sm:px-6 sm:py-5'
-      }
+      className='bb-card flex flex-col gap-4 px-4 py-4 sm:px-6 sm:py-5'
       style={{
         background: headline.background,
         borderColor: headline.border,
       }}
     >
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
+      <div className='flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between'>
         <div className='min-w-0'>
-          <ProjectionEyebrow compact={compact} phase={projection.phase} />
-          <h2
-            className='text-[13px] font-semibold'
-            style={{ color: headline.tone }}
+          <ProjectionEyebrow phase={projection.phase} />
+          <div
+            className='min-w-0'
+            aria-live='polite'
+            aria-atomic='true'
           >
-            {headline.title}
-          </h2>
-          <p
-            className={
-              compact
-                ? 'bb-display mt-0.5 text-[28px]'
-                : 'bb-display mt-1'
-            }
-            style={{ color: headline.tone }}
-          >
-            {amount}
-          </p>
-          <p className='mt-1 text-[13px] text-[var(--bb-sub)] sm:max-w-[52ch]'>
+            <h2
+              className='text-[13px] font-semibold'
+              style={{ color: headline.tone }}
+            >
+              {headline.title}
+            </h2>
+            <p
+              className='bb-display mt-1'
+              style={{ color: headline.tone }}
+            >
+              {amount}
+            </p>
+          </div>
+          <p className='mt-1 text-[13px] text-[var(--bb-sub)] lg:max-w-[52ch]'>
             {headline.detail}
           </p>
         </div>
-        <ProjectionStats projection={projection} compact={compact} />
+        <ProjectionStats projection={projection} />
       </div>
     </section>
   );
 }
 
-function ProjectionEyebrow({
-  compact,
-  phase,
-}: {
-  compact: boolean;
-  phase: BudgetProjection['phase'];
-}) {
+function ProjectionEyebrow({ phase }: { phase: BudgetProjection['phase'] }) {
   let label = 'End-of-month projection';
   if (phase === 'past') label = 'Month result';
   if (phase === 'future') label = 'Planned month outlook';
 
   return (
-    <p
-      className={
-        compact
-          ? 'text-[11px] tracking-[0.06em] text-[var(--bb-dim)] uppercase'
-          : 'text-[11px] tracking-[0.08em] text-[var(--bb-dim)] uppercase'
-      }
-    >
+    <p className='text-[11px] tracking-[0.08em] text-[var(--bb-dim)] uppercase'>
       {label}
     </p>
   );
 }
 
-function ProjectionStats({
-  projection,
-  compact,
-}: {
-  projection: BudgetProjection;
-  compact: boolean;
-}) {
-  const gridClass = compact
-    ? 'grid w-full grid-cols-2 gap-2 sm:max-w-[20rem]'
-    : 'grid w-full grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 sm:text-right';
-
+function ProjectionStats({ projection }: { projection: BudgetProjection }) {
   const vsPlanTone =
     projection.vsBudgeted < -0.004
       ? 'var(--bb-bad-text)'
@@ -110,16 +81,36 @@ function ProjectionStats({
         ? 'var(--bb-good-text)'
         : undefined;
 
+  const spentTone =
+    projection.budgeted > 0.004 && projection.actualSpend > projection.budgeted
+      ? 'var(--bb-bad-text)'
+      : undefined;
+
   return (
-    <dl className={gridClass}>
-      <Stat label='Projected spend' value={projection.projectedSpend} />
-      <Stat label='Planned' value={projection.budgeted} />
-      <Stat label='Income' value={projection.projectedIncome} />
+    <dl className='grid w-full grid-cols-2 gap-2 sm:grid-cols-3 lg:max-w-[28rem] lg:grid-cols-2 lg:gap-2.5 xl:max-w-[34rem] xl:grid-cols-3'>
+      <Stat
+        label='Spent so far'
+        value={projection.actualSpend}
+        tone={spentTone}
+      />
+      <Stat
+        label='Planned'
+        value={projection.budgeted}
+      />
+      <Stat
+        label='Projected spend'
+        value={projection.projectedSpend}
+      />
+      <Stat
+        label='Income'
+        value={projection.projectedIncome}
+      />
       <Stat
         label='Vs plan'
         value={projection.vsBudgeted}
         tone={vsPlanTone}
         signed
+        className='col-span-2 sm:col-span-1'
       />
     </dl>
   );
@@ -130,17 +121,21 @@ function Stat({
   value,
   tone,
   signed = false,
+  className,
 }: {
   label: string;
   value: number;
   tone?: string;
   signed?: boolean;
+  className?: string;
 }) {
   let shown = formatCurrency(value);
   if (signed && value > 0.004) shown = `+${shown}`;
 
   return (
-    <div className='rounded-[10px] bg-[color-mix(in_srgb,var(--bb-surface)_72%,transparent)] px-2.5 py-2'>
+    <div
+      className={`rounded-[10px] bg-[color-mix(in_srgb,var(--bb-surface)_72%,transparent)] px-2.5 py-2 ${className ?? ''}`}
+    >
       <dt className='text-[10px] tracking-[0.06em] text-[var(--bb-dim)] uppercase'>
         {label}
       </dt>

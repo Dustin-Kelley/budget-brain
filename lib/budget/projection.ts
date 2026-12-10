@@ -6,6 +6,10 @@ import {
   spentByItemId,
 } from '@/lib/budget/math';
 import type { BudgetGroup, BudgetIncome, BudgetTransaction } from '@/lib/budget/types';
+import { formatCurrency } from '@/lib/ledger/constants';
+
+/** Household calendar month for budget phase (past / current / future). */
+export const BUDGET_CALENDAR_TIME_ZONE = 'America/Chicago';
 
 export type MonthPhase = 'past' | 'current' | 'future';
 
@@ -28,19 +32,33 @@ export type BudgetProjection = {
   overIncome: boolean;
 };
 
+export function calendarMonthInTimeZone(
+  date: Date,
+  timeZone: string = BUDGET_CALENDAR_TIME_ZONE,
+) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: 'numeric',
+  }).formatToParts(date);
+  const year = Number(parts.find((part) => part.type === 'year')?.value);
+  const month = Number(parts.find((part) => part.type === 'month')?.value);
+  return { year, month };
+}
+
 export function monthPhase(
   monthParam: string,
   now: Date = new Date(),
+  timeZone: string = BUDGET_CALENDAR_TIME_ZONE,
 ): MonthPhase | null {
   const parsed = parseMonthParam(monthParam);
   if (!parsed) return null;
 
-  const y = now.getFullYear();
-  const m = now.getMonth() + 1;
-  if (parsed.year < y) return 'past';
-  if (parsed.year > y) return 'future';
-  if (parsed.monthNumber < m) return 'past';
-  if (parsed.monthNumber > m) return 'future';
+  const { year, month } = calendarMonthInTimeZone(now, timeZone);
+  if (parsed.year < year) return 'past';
+  if (parsed.year > year) return 'future';
+  if (parsed.monthNumber < month) return 'past';
+  if (parsed.monthNumber > month) return 'future';
   return 'current';
 }
 
@@ -103,7 +121,17 @@ export function budgetProjection(
 }
 
 export function projectionHeadline(projection: BudgetProjection) {
-  if (projection.projectedIncome === 0 && projection.budgeted === 0) {
+  const noPlan = projection.projectedIncome === 0 && projection.budgeted === 0;
+  if (noPlan && projection.actualSpend > 0.004) {
+    return {
+      title: 'Spending without a plan',
+      detail: `${formatCurrency(projection.actualSpend)} recorded so far with no income or envelopes for this month. Set up Plan to compare spend against what you intended.`,
+      tone: 'var(--bb-bad-text)',
+      background: 'var(--bb-bad-tint)',
+      border: 'var(--bb-bad)',
+    };
+  }
+  if (noPlan) {
     return {
       title: 'Month-end outlook',
       detail:
