@@ -8,6 +8,7 @@ import {
 } from '@/lib/budget/math';
 import { withMonth } from '@/lib/budget/month';
 import type { BudgetMonth } from '@/lib/budget/types';
+import { MonthProjectionCard } from '@/components/bb/MonthProjectionCard';
 
 export function PlanSummaryCard({ budget }: { budget: BudgetMonth }) {
   const totals = budgetTotals(budget);
@@ -59,6 +60,8 @@ export function PlanSummaryCard({ budget }: { budget: BudgetMonth }) {
           value={totals.spent}
         />
       </dl>
+
+      <MonthProjectionCard budget={budget} compact />
 
       {hasGroups ? (
         <AllocationChart

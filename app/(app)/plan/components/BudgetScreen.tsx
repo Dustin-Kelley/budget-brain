@@ -75,6 +75,7 @@ import {
   CategoryDot,
 } from '@/components/bb/CategoryColorPicker';
 import { SpendBar } from '@/components/bb/SpendBar';
+import { MonthProjectionCard } from '@/components/bb/MonthProjectionCard';
 import { MoneyField, NameField } from './BudgetFields';
 import { CategoryOrderButtons } from './CategoryOrderButtons';
 import { AddTransactionFab } from './AddTransactionFab';
@@ -329,6 +330,8 @@ export function BudgetScreen({
         left={totals.left}
         zero={zero}
       />
+
+      <MonthProjectionCard budget={budget} />
 
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <Tabs
