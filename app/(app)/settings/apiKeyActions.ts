@@ -2,9 +2,16 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/utils/supabase/server';
-import { buildApiKey, type BuiltApiKey } from '@/lib/api/keys';
+import { buildApiKey } from '@/lib/api/keys';
+import type { ApiScope } from '@/lib/api/scopes';
 
-export type CreatedApiKey = BuiltApiKey & { id: string };
+export type CreatedApiKey = {
+  id: string;
+  token: string;
+  prefix: string;
+  label: string;
+  scopes: ApiScope[];
+};
 
 export type ApiKeyActionResult =
   | { ok: true; key?: CreatedApiKey }
@@ -72,7 +79,13 @@ export async function createApiKeyAction(
   revalidatePath('/settings');
   return {
     ok: true,
-    key: { ...built.key, id: data.id },
+    key: {
+      id: data.id,
+      token: built.key.token,
+      prefix: built.key.prefix,
+      label: built.key.label,
+      scopes: built.key.scopes,
+    },
   };
 }
 

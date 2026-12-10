@@ -32,9 +32,11 @@ function formatWhen(value: string | null) {
 export function ApiKeys({
   keys,
   unavailable,
+  loadError,
 }: {
   keys: ApiKeyListItem[];
   unavailable: boolean;
+  loadError?: string | null;
 }) {
   const [label, setLabel] = useState('Financial advisor');
   const [scopes, setScopes] = useState<ApiScope[]>(DEFAULT_API_SCOPES);
@@ -85,6 +87,14 @@ export function ApiKeys({
         <p className='text-[13.5px] text-[var(--bb-sub)]'>
           API keys show up after the database update is applied.
         </p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className='bb-card px-4 py-4 sm:px-[22px]'>
+        <p className='text-[13.5px] text-[var(--bb-sub)]'>{loadError}</p>
       </div>
     );
   }
@@ -147,7 +157,7 @@ export function ApiKeys({
           <label className='flex flex-col gap-1.5 text-[13px]'>
             Name
             <input
-              className='h-10 rounded-[10px] border border-[var(--bb-line)] bg-[var(--bb-bg)] px-3 text-[14px] text-[var(--bb-text)] outline-none'
+              className='h-10 rounded-[10px] border border-[var(--bb-line)] bg-[var(--bb-bg)] px-3 text-[14px] text-[var(--bb-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--bb-text)] focus-visible:ring-offset-2'
               value={label}
               maxLength={80}
               onChange={(event) => setLabel(event.target.value)}
@@ -162,7 +172,7 @@ export function ApiKeys({
               >
                 <input
                   type='checkbox'
-                  className='mt-1'
+                  className='mt-1 outline-none focus-visible:ring-2 focus-visible:ring-[var(--bb-text)]'
                   checked={scopes.includes(scope.id)}
                   onChange={() => toggleScope(scope.id)}
                 />

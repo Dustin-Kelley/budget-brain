@@ -78,7 +78,16 @@ export default async function SettingsPage({
           A personal key lets an advisor read and update this household. Copy
           the key when you create it. It is not shown again.
         </p>
-        <ApiKeysSection />
+        <Suspense
+          fallback={
+            <div
+              aria-hidden
+              className='bb-card h-24'
+            />
+          }
+        >
+          <ApiKeysSection />
+        </Suspense>
       </section>
 
       <section className='flex flex-col gap-4'>
@@ -130,6 +139,7 @@ async function ApiKeysSection() {
       <ApiKeys
         keys={[]}
         unavailable={unavailable}
+        loadError={unavailable ? null : 'Could not load API keys.'}
       />
     );
   }
