@@ -7,7 +7,7 @@
     .bolt { fill: #ffffff }
     @media (prefers-color-scheme: light) {
       .frame { fill: #ffffff }
-      .border { stroke: #5c5c5e }
+      .border { stroke: none }
       .brain { stroke: #141414 }
       .bolt { fill: #141414 }
     }

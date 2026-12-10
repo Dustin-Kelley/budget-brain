@@ -51,7 +51,7 @@ def maskable_icon(im: Image.Image, size: int, pad_ratio: float = 0.12) -> Image.
 
 
 def light_variant(im: Image.Image) -> Image.Image:
-    """Invert for light browser chrome / installed icon on white splash."""
+    """Invert for light browser chrome: dark strokes on white, no frame ring."""
     rgba = im.convert("RGBA")
     px = rgba.load()
     w, h = rgba.size
@@ -60,16 +60,29 @@ def light_variant(im: Image.Image) -> Image.Image:
             r, g, b, a = px[x, y]
             if a == 0:
                 continue
-            lum = (r + g + b) / 3
-            # Near-black background → white
-            if lum < 24:
-                px[x, y] = (255, 255, 255, a)
-            # Near-white strokes → near-black
-            elif lum > 230:
+            lum = (int(r) + int(g) + int(b)) / 3
+            # White strokes (and anti-alias down to ~151) → near-black.
+            # Gray border, black fill, and border halos stay below 145 → white.
+            if lum >= 145:
                 px[x, y] = (24, 24, 24, a)
-            # Gray border → slightly darker gray on white
-            elif 40 < lum < 110:
-                px[x, y] = (72, 72, 74, a)
+            else:
+                px[x, y] = (255, 255, 255, a)
+    return rgba
+
+
+def snap_light_icon(im: Image.Image) -> Image.Image:
+    """Drop resampling halos on light icons (binary dark on white only)."""
+    rgba = im.convert("RGBA")
+    px = rgba.load()
+    w, h = rgba.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            lum = (int(r) + int(g) + int(b)) / 3
+            if lum >= 128:
+                px[x, y] = (255, 255, 255, a)
+            else:
+                px[x, y] = (24, 24, 24, a)
     return rgba
 
 
@@ -117,7 +130,7 @@ def write_favicon_svg(path: Path) -> None:
     .bolt { fill: #ffffff }
     @media (prefers-color-scheme: light) {
       .frame { fill: #ffffff }
-      .border { stroke: #5c5c5e }
+      .border { stroke: none }
       .brain { stroke: #141414 }
       .bolt { fill: #141414 }
     }
@@ -155,7 +168,10 @@ def main() -> None:
         ICONS / "favicon-16x16.png": resize_square(tab, 16),
         ICONS / "favicon-32x32.png": resize_square(tab, 32),
         ICONS / "favicon-48x48.png": resize_square(tab, 48),
-        ICONS / "favicon-light-32x32.png": resize_square(light_tab, 32),
+        # Nearest keeps light assets binary (no gray ring from downscale).
+        ICONS / "favicon-light-32x32.png": snap_light_icon(
+            light_tab.resize((32, 32), Image.Resampling.LANCZOS)
+        ),
         ICONS / "budget-brain-favicon.png": resize_square(tab, 32),
         ICONS / "budget-brain-logo.png": resize_square(art, 1024),
         ICONS / "budget-brain-pwa-logo.png": resize_square(art, 1024),
@@ -177,7 +193,10 @@ def main() -> None:
     )
 
     write_favicon_svg(ICONS / "favicon.svg")
-    write_png(ICONS / "icon-light-192.png", resize_square(light_art, 192))
+    write_png(
+        ICONS / "icon-light-192.png",
+        snap_light_icon(resize_square(light_art, 192)),
+    )
 
     app_icon_svg = APP / "icon.svg"
     app_icon_svg.write_text((ICONS / "favicon.svg").read_text(encoding="utf-8"), encoding="utf-8")
