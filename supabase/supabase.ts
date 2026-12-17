@@ -184,6 +184,48 @@ export type Database = {
         }
         Relationships: []
       }
+      household_invitations: {
+        Row: {
+          created_at: string
+          email: string
+          household_id: string
+          id: string
+          invited_by: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          household_id: string
+          id?: string
+          invited_by: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          household_id?: string
+          id?: string
+          invited_by?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_invitations_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "household_invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_sync: {
         Row: {
           household_id: string
@@ -680,11 +722,35 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_household_invitation: {
+        Args: { invitation_id: string }
+        Returns: undefined
+      }
+      add_household_member_by_email: {
+        Args: {
+          member_email: string
+        }
+        Returns: string
+      }
+      register_current_user_with_household: {
+        Args: {
+          household_name?: string
+        }
+        Returns: string
+      }
+      remove_household_member: {
+        Args: { member_user_id: string }
+        Returns: undefined
+      }
       swap_category_sort_order: {
         Args: {
           category_id: string
           neighbor_id: string
         }
+        Returns: undefined
+      }
+      update_current_household_name: {
+        Args: { household_name: string }
         Returns: undefined
       }
     }

@@ -11,7 +11,8 @@ do $$ begin create role service_role nologin bypassrls; exception when duplicate
 create schema if not exists auth;
 
 create table if not exists auth.users (
-  id uuid primary key
+  id uuid primary key,
+  email text
 );
 
 create or replace function auth.uid()

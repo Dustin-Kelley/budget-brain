@@ -223,6 +223,63 @@ echo "== household_id trigger blocks without bypass (new session) =="
 expect_fail "household_id trigger" \
   run_psql -c "update public.users set household_id = '$HID_B'::uuid where id = '$UID_A'::uuid;"
 
+echo "== household management RPCs =="
+INVITE_ID=$(pg_one "insert into public.household_invitations (household_id, invited_by, email, status)
+  values ('$HID_A'::uuid, '$UID_A'::uuid, 'invitee@test.local', 'accepted')
+  returning id::text")
+run_psql -c "insert into auth.users (id) values ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'::uuid);
+insert into public.users (id, email, household_id) values ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'::uuid, 'invitee@test.local', null);"
+UID_E='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+expect_ok "accept_household_invitation" \
+  run_psql <<SQL
+begin;
+select set_config('request.jwt.claim.sub', '$UID_E', true);
+select set_config('request.jwt.claims', '{"email":"invitee@test.local"}', true);
+set local role authenticated;
+select public.accept_household_invitation('$INVITE_ID'::uuid);
+commit;
+SQL
+JOINED_E=$(pg_one "select household_id::text from public.users where id = '$UID_E'::uuid;")
+if [[ "$JOINED_E" != "$HID_A" ]]; then
+  echo "FAIL accept invite household: $JOINED_E" >&2
+  exit 1
+fi
+expect_ok "update_current_household_name" \
+  run_psql <<SQL
+begin;
+select set_config('request.jwt.claim.sub', '$UID_A', true);
+set local role authenticated;
+select public.update_current_household_name('  House A Renamed  ');
+commit;
+SQL
+RENAMED=$(pg_one "select name from public.household where id = '$HID_A'::uuid;")
+if [[ "$RENAMED" != "House A Renamed" ]]; then
+  echo "FAIL rename household: $RENAMED" >&2
+  exit 1
+fi
+expect_ok "remove_household_member" \
+  run_psql <<SQL
+begin;
+select set_config('request.jwt.claim.sub', '$UID_A', true);
+set local role authenticated;
+select public.remove_household_member('$UID_E'::uuid);
+commit;
+SQL
+REMOVED=$(pg_one "select household_id is null from public.users where id = '$UID_E'::uuid;")
+if [[ "$REMOVED" != "t" ]]; then
+  echo "FAIL remove member: household_id still set" >&2
+  exit 1
+fi
+expect_fail "cannot_remove_self" \
+  run_psql <<SQL
+begin;
+select set_config('request.jwt.claim.sub', '$UID_A', true);
+set local role authenticated;
+select public.remove_household_member('$UID_A'::uuid);
+rollback;
+SQL
+echo "OK household management RPCs"
+
 echo "== avatars storage SELECT allows owner delete =="
 OBJ_PATH="$UID_A/old-photo.webp"
 run_psql -c "insert into storage.objects (bucket_id, name) values ('avatars', '$OBJ_PATH');"
