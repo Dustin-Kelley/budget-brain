@@ -278,6 +278,25 @@ set local role authenticated;
 select public.remove_household_member('$UID_A'::uuid);
 rollback;
 SQL
+expect_fail "reaccept_after_remove" \
+  run_psql <<SQL
+begin;
+select set_config('request.jwt.claim.sub', '$UID_E', true);
+select set_config('request.jwt.claims', '{"email":"invitee@test.local"}', true);
+set local role authenticated;
+select public.accept_household_invitation('$INVITE_ID'::uuid);
+rollback;
+SQL
+expect_fail "cross_household_invite_insert" \
+  run_psql <<SQL
+begin;
+select set_config('request.jwt.claim.sub', '$UID_B', true);
+select set_config('request.jwt.claims', '{"email":"b@test.local"}', true);
+set local role authenticated;
+insert into public.household_invitations (household_id, invited_by, email)
+  values ('$HID_A'::uuid, '$UID_B'::uuid, 'attacker@test.local');
+rollback;
+SQL
 echo "OK household management RPCs"
 
 echo "== avatars storage SELECT allows owner delete =="
