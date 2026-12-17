@@ -287,6 +287,15 @@ set local role authenticated;
 select public.accept_household_invitation('$INVITE_ID'::uuid);
 rollback;
 SQL
+expect_fail "reopen_declined_invite_status" \
+  run_psql <<SQL
+begin;
+select set_config('request.jwt.claim.sub', '$UID_E', true);
+select set_config('request.jwt.claims', '{"email":"invitee@test.local"}', true);
+set local role authenticated;
+update public.household_invitations set status = 'pending' where id = '$INVITE_ID'::uuid;
+rollback;
+SQL
 expect_fail "cross_household_invite_insert" \
   run_psql <<SQL
 begin;

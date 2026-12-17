@@ -37,7 +37,8 @@ alter table public.household_invitations enable row level security;
 revoke all on table public.household_invitations from anon;
 revoke all on table public.household_invitations from authenticated;
 
-grant select, insert, update, delete on table public.household_invitations to authenticated;
+grant select, insert, delete on table public.household_invitations to authenticated;
+grant update (status) on table public.household_invitations to authenticated;
 grant all on table public.household_invitations to service_role;
 
 do $$
@@ -76,12 +77,40 @@ create policy household_invitations_insert_own_household
     and invited_by = auth.uid()
   );
 
-create policy household_invitations_update_invitee_status
+create policy household_invitations_update_invitee_decline
   on public.household_invitations
   for update
   to authenticated
   using (lower(trim(email)) = (select public.current_user_email_lower()))
-  with check (lower(trim(email)) = (select public.current_user_email_lower()));
+  with check (
+    lower(trim(email)) = (select public.current_user_email_lower())
+    and status = 'declined'
+  );
+
+create or replace function public.trg_household_invitations_immutable_fields()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.household_id is distinct from old.household_id then
+    raise exception 'household_invitations.household_id is immutable';
+  end if;
+  if new.invited_by is distinct from old.invited_by then
+    raise exception 'household_invitations.invited_by is immutable';
+  end if;
+  if new.email is distinct from old.email then
+    raise exception 'household_invitations.email is immutable';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists household_invitations_immutable_fields on public.household_invitations;
+create trigger household_invitations_immutable_fields
+  before update on public.household_invitations
+  for each row
+  execute function public.trg_household_invitations_immutable_fields();
 
 create policy household_invitations_delete_own_household
   on public.household_invitations
