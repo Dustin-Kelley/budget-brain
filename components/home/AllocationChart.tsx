@@ -39,9 +39,8 @@ function formatCenterAmount(amount: number, wholeDollarsOnly: boolean) {
 }
 
 /**
- * Donut plus list showing how much of income each group gets. The ring is the
- * whole income, so every slice reads as a share of it and anything not yet
- * assigned shows as the grey remainder. Spent view uses only category outflows.
+ * Donut plus list for planned (share of income), spent (outflows), or remaining
+ * (envelope balances left to spend). Planned leaves unassigned income as grey.
  */
 export function AllocationChart({
   groups,
@@ -151,7 +150,12 @@ export function AllocationChart({
                     <tspan
                       x={cx}
                       y={cy + 16}
-                      className='fill-foreground text-[26px] font-semibold tracking-[-0.02em]'
+                      className='text-[26px] font-semibold tracking-[-0.02em]'
+                      fill={
+                        center.over
+                          ? 'var(--bb-bad-text)'
+                          : 'var(--foreground)'
+                      }
                     >
                       {formatCenterAmount(center.amount, center.wholeDollars)}
                     </tspan>

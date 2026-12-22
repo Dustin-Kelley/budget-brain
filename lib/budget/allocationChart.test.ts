@@ -96,3 +96,85 @@ describe('buildAllocationChartModel — planned', () => {
     assert.ok(model.slices.some((s) => s.name === 'Open'));
   });
 });
+
+describe('buildAllocationChartModel — remaining', () => {
+  it('uses left to spend in the center and remaining shares in the ring', () => {
+    const groups = [
+      group({ id: 'housing', name: 'Housing', planned: 1000, spent: 774.62 }),
+      group({ id: 'giving', name: 'Giving', planned: 800, spent: 136.5 }),
+    ];
+    const income = 8318;
+    const budgeted = 1800;
+    const assignedSpent = 774.62 + 136.5;
+    const unassigned = 0;
+    const left = budgeted - assignedSpent - unassigned;
+
+    const model = buildAllocationChartModel('remaining', groups, income, unassigned);
+
+    assert.equal(model.center.title, 'Left to spend');
+    assert.equal(model.center.amount, left);
+    assert.equal(model.center.wholeDollars, false);
+    assert.equal(model.gap, 0);
+    assert.equal(model.gapLabel, null);
+
+    const ringTotal = 225.38 + 663.5;
+    assert.equal(model.denominator, ringTotal);
+    assert.deepEqual(
+      model.slices.map((s) => s.name),
+      ['Housing', 'Giving'],
+    );
+    assert.ok(!model.slices.some((s) => s.name === 'Open'));
+
+    assert.equal(percentLabel(225.38, model.denominator), '25%');
+    assert.equal(percentLabel(663.5, model.denominator), '75%');
+
+    const housing = model.rows.find((r) => r.id === 'housing');
+    assert.equal(housing?.over, false);
+  });
+
+  it('marks overspent categories over and omits them from the ring', () => {
+    const groups = [
+      group({ id: 'a', planned: 100, spent: 250 }),
+      group({ id: 'b', planned: 500, spent: 100 }),
+    ];
+    const model = buildAllocationChartModel('remaining', groups, 2000, 0);
+
+    assert.equal(model.center.amount, 250);
+    assert.equal(model.denominator, 400);
+    assert.deepEqual(model.slices.map((s) => s.name), ['b']);
+    assert.equal(percentLabel(400, model.denominator), '100%');
+
+    const overspent = model.rows.find((r) => r.id === 'a');
+    assert.equal(overspent?.amount, -150);
+    assert.equal(overspent?.over, true);
+    assert.equal(percentLabel(-150, model.denominator), '0%');
+  });
+
+  it('subtracts unassigned spent from left to spend', () => {
+    const groups = [group({ id: 'a', planned: 500, spent: 200 })];
+    const model = buildAllocationChartModel('remaining', groups, 1000, 50);
+
+    assert.equal(model.center.amount, 250);
+    assert.equal(model.denominator, 300);
+  });
+
+  it('flags the center when the month is over spent overall', () => {
+    const groups = [group({ id: 'a', planned: 100, spent: 400 })];
+    const model = buildAllocationChartModel('remaining', groups, 500, 50);
+
+    assert.equal(model.center.amount, -350);
+    assert.equal(model.center.over, true);
+  });
+
+  it('does not show negative zero when budgeted equals spent', () => {
+    const groups = [
+      group({ id: 'a', planned: 100.1, spent: 50 }),
+      group({ id: 'b', planned: 200.2, spent: 250.3 }),
+    ];
+    const model = buildAllocationChartModel('remaining', groups, 1000, 0);
+
+    assert.equal(model.center.amount, 0);
+    assert.equal(model.center.over, false);
+    assert.equal(Object.is(model.center.amount, -0), false);
+  });
+});
