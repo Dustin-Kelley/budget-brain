@@ -1,4 +1,4 @@
-import { figureFor } from '@/lib/budget/math';
+import { figureFor, money } from '@/lib/budget/math';
 import type { BudgetView } from '@/lib/budget/types';
 
 export type AllocationChartGroup = {
@@ -159,7 +159,7 @@ export function buildAllocationChartModel(
   if (view === 'remaining') {
     const budgeted = sumPlanned(groups);
     const totalSpent = sumGroupSpent(groups) + unassignedSpent;
-    const leftToSpend = budgeted - totalSpent;
+    const leftToSpend = money(budgeted - totalSpent) || 0;
     const ringTotal = sumPositiveAmounts(rows);
 
     return {

@@ -165,4 +165,16 @@ describe('buildAllocationChartModel — remaining', () => {
     assert.equal(model.center.amount, -350);
     assert.equal(model.center.over, true);
   });
+
+  it('does not show negative zero when budgeted equals spent', () => {
+    const groups = [
+      group({ id: 'a', planned: 100.1, spent: 50 }),
+      group({ id: 'b', planned: 200.2, spent: 250.3 }),
+    ];
+    const model = buildAllocationChartModel('remaining', groups, 1000, 0);
+
+    assert.equal(model.center.amount, 0);
+    assert.equal(model.center.over, false);
+    assert.equal(Object.is(model.center.amount, -0), false);
+  });
 });
