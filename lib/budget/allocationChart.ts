@@ -29,6 +29,8 @@ export type AllocationChartCenter = {
   amount: number;
   /** Income uses whole dollars; spent shows cents. */
   wholeDollars: boolean;
+  /** Center amount is over budget (remaining view only). */
+  over?: boolean;
 };
 
 export type AllocationChartModel = {
@@ -50,7 +52,7 @@ const TRACK = 'var(--bb-track)';
 const SLICE_EPSILON = 0.004;
 
 export function percentLabel(amount: number, denominator: number) {
-  if (denominator <= 0) return '0%';
+  if (denominator <= 0 || amount <= 0) return '0%';
   const raw = (amount / denominator) * 100;
   const rounded = Math.round(raw);
   if (rounded === 0 && raw > 0) return '<1%';
@@ -117,9 +119,22 @@ function slicesFromRows(
   return data;
 }
 
+function sumPlanned(groups: AllocationChartGroup[]) {
+  let total = 0;
+  for (const group of groups) total += group.planned;
+  return total;
+}
+
+function sumGroupSpent(groups: AllocationChartGroup[]) {
+  let total = 0;
+  for (const group of groups) total += group.spent;
+  return total;
+}
+
 /**
  * Builds donut slices, list rows, and center label for the home allocation chart.
- * Planned and remaining treat income as the ring total; spent uses only outflows.
+ * Planned sizes the ring to income (unassigned budget). Spent uses total outflows.
+ * Remaining uses budgeted minus spent and only positive envelope balances in the ring.
  */
 export function buildAllocationChartModel(
   view: BudgetView,
@@ -138,6 +153,27 @@ export function buildAllocationChartModel(
       gapLabel: null,
       gap: 0,
       center: { title: 'Spent', amount: totalSpent, wholeDollars: false },
+    };
+  }
+
+  if (view === 'remaining') {
+    const budgeted = sumPlanned(groups);
+    const totalSpent = sumGroupSpent(groups) + unassignedSpent;
+    const leftToSpend = budgeted - totalSpent;
+    const ringTotal = sumPositiveAmounts(rows);
+
+    return {
+      rows,
+      slices: slicesFromRows(rows, 0),
+      denominator: ringTotal,
+      gapLabel: null,
+      gap: 0,
+      center: {
+        title: 'Left to spend',
+        amount: leftToSpend,
+        wholeDollars: false,
+        over: leftToSpend < -SLICE_EPSILON,
+      },
     };
   }
 
