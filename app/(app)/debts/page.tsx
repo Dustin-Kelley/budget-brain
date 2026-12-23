@@ -106,7 +106,7 @@ function DebtList({
               key={card.id}
               href={`/debts/${card.id}`}
               prefetch={false}
-              className='bb-card flex flex-col gap-4 p-4 no-underline hover:no-underline sm:p-6'
+              className='bb-card flex flex-col gap-4 p-4 no-underline transition-[border-color,box-shadow] duration-150 hover:border-[color-mix(in_srgb,var(--bb-accent)_35%,var(--bb-line))] hover:no-underline sm:p-6'
             >
               <div className='flex items-start gap-3'>
                 <span className='flex size-11 flex-none items-center justify-center rounded-xl bg-[var(--bb-surface-2)]'>
@@ -153,7 +153,9 @@ function DebtList({
                   <div className='text-[var(--bb-sub)]'>{card.plannedLine}</div>
                 ) : null}
                 {card.savingsLine ? (
-                  <div className='font-medium'>{card.savingsLine}</div>
+                  <div className='font-medium text-[var(--bb-good-text)]'>
+                    {card.savingsLine}
+                  </div>
                 ) : null}
               </div>
             </Link>

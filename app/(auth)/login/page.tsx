@@ -8,7 +8,7 @@ export default function Page() {
       <div className='flex w-full max-w-md flex-col items-center gap-8'>
         <Link
           href='/welcome'
-          className='flex flex-col items-center gap-2 text-base font-medium'
+          className='flex flex-col items-center gap-2 text-base font-medium text-[var(--bb-text)]'
         >
           <Logo />
           Budget Brain

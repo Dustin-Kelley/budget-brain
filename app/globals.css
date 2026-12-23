@@ -501,8 +501,10 @@
     border-color: var(--bb-text);
   }
   .bb-opt[data-on='true'] {
-    border-color: var(--bb-text);
-    box-shadow: 0 0 0 3px var(--bb-surface-2), var(--bb-shadow);
+    border-color: var(--bb-accent);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--bb-accent) 22%, transparent),
+      var(--bb-shadow);
   }
 
   .bb-dot {
