@@ -73,11 +73,16 @@ export const getBudgetMonth = cache(async function getBudgetMonth(
 
   const supabaseForEnsure = await createClient();
   const ensured = await invokeEnsureBudgetMonthFromRecent(supabaseForEnsure, date);
-  if (ensured.ok && ensured.copied) {
+  if (!ensured.ok) {
+    console.error('ensure_budget_month_from_recent:', ensured.error);
+    return loaded;
+  }
+
+  if (ensured.copied || ensured.status === 'already_has_plan') {
     return loadBudgetMonth(date, scope);
   }
 
-  if (ensured.ok && ensured.status === 'no_source') {
+  if (ensured.status === 'no_source') {
     const seeded = await ensureBudgetDefaults(date);
     if (seeded.seeded) return loadBudgetMonth(date, scope);
   }
@@ -143,20 +148,20 @@ async function loadBudgetMonth(
       supabase.rpc('find_recent_planned_budget_month', ensureMonthRpcArgs(date)),
     ]);
 
-  const template = templateMonthLabels(
-    parseRecentPlannedMonthRpc(templateRpc.data),
-  );
+  if (templateRpc.error) {
+    console.error('find_recent_planned_budget_month:', templateRpc.error);
+  }
+
+  const template = templateRpc.error
+    ? null
+    : templateMonthLabels(parseRecentPlannedMonthRpc(templateRpc.data));
   const previousMonthParam =
     template?.param ??
     toMonthParam(calendarPrevious.monthNumber, calendarPrevious.year);
   const previousLabel =
     template?.label ?? monthLabel(calendarPrevious.monthNumber, calendarPrevious.year);
 
-  const failed =
-    incomeRes.error ??
-    categoryRes.error ??
-    txnLoad.error ??
-    templateRpc.error;
+  const failed = incomeRes.error ?? categoryRes.error ?? txnLoad.error;
   if (failed) {
     console.error(failed);
     return emptyMonth(
