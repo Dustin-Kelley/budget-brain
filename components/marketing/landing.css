@@ -1,0 +1,229 @@
+/* Marketing landing — Linear-style tokens scoped to .bb-landing only. */
+
+.bb-landing {
+  --landing-bg: #f8f8f9;
+  --landing-card: #ffffff;
+  --landing-border: #e6e6e8;
+  --landing-text: #0c0d0e;
+  --landing-sub: #6b6f76;
+  --landing-dim: #9b9ea4;
+  --landing-indigo: #5e6ad2;
+  --landing-indigo-hover: #4f5bc4;
+  --landing-good: #4cb782;
+  --landing-bad: #c0362c;
+  --landing-orange: #e87040;
+  --landing-max: 1050px;
+  --landing-pad: 16px;
+
+  background: var(--landing-bg);
+  color: var(--landing-text);
+  font-family: var(--font-landing), ui-sans-serif, system-ui, sans-serif;
+}
+
+.dark .bb-landing {
+  --landing-bg: #08090a;
+  --landing-card: #141518;
+  --landing-border: #23252a;
+  --landing-text: #f7f8f8;
+  --landing-sub: #8a8f98;
+  --landing-dim: #6b7078;
+  --landing-bad: #eb5757;
+}
+
+.bb-landing .landing-shell {
+  max-width: var(--landing-max);
+  margin-inline: auto;
+  padding-inline: var(--landing-pad);
+}
+
+.bb-landing .landing-h1 {
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.bb-landing .landing-h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  white-space: pre-line;
+}
+
+.bb-landing .landing-sub {
+  color: var(--landing-sub);
+  font-size: 1.125rem;
+  line-height: 1.55;
+  max-width: 36rem;
+}
+
+.bb-landing .landing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--landing-border);
+  background: color-mix(in srgb, var(--landing-card) 88%, transparent);
+  font-size: 0.8125rem;
+  color: var(--landing-sub);
+}
+
+.bb-landing .landing-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--landing-good);
+  flex-shrink: 0;
+}
+
+.bb-landing .landing-btn-indigo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 1.35rem;
+  border-radius: 999px;
+  background: var(--landing-indigo);
+  color: #ffffff;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  border: none;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.bb-landing .landing-btn-indigo:hover {
+  background: var(--landing-indigo-hover);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.bb-landing .landing-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--landing-border);
+  background: transparent;
+  color: var(--landing-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.bb-landing .landing-btn-outline:hover {
+  background: color-mix(in srgb, var(--landing-card) 70%, var(--landing-border));
+  text-decoration: none;
+  color: var(--landing-text);
+}
+
+.bb-landing .landing-feature-card {
+  background: var(--landing-card);
+  border: 1px solid var(--landing-border);
+  border-radius: 12px;
+  padding: 1.25rem 1.35rem;
+}
+
+.bb-landing .landing-feature-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  margin-bottom: 0.75rem;
+}
+
+.bb-landing .landing-closing-card {
+  background: var(--landing-card);
+  border: 1px solid var(--landing-border);
+  border-radius: 20px;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .bb-landing .landing-closing-card {
+    padding: 3rem;
+  }
+}
+
+.bb-landing .landing-mock {
+  --mock-bg: var(--landing-card);
+  --mock-side: #f3f3f4;
+  --mock-line: var(--landing-border);
+  --mock-text: var(--landing-text);
+  --mock-sub: var(--landing-sub);
+  --mock-dim: var(--landing-dim);
+  --mock-track: #ececee;
+  --mock-indigo: var(--landing-indigo);
+  --mock-good: var(--landing-good);
+  --mock-bad: var(--landing-bad);
+  font-size: 11px;
+  color: var(--mock-text);
+}
+
+.dark .bb-landing .landing-mock {
+  --mock-side: #0e0f11;
+  --mock-track: #2a2c31;
+}
+
+.bb-landing .landing-hero-glow {
+  position: relative;
+  margin-top: 2.5rem;
+}
+
+.bb-landing .landing-hero-glow::before {
+  content: '';
+  position: absolute;
+  inset: -8% 5% auto 5%;
+  height: 55%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--landing-indigo) 42%, transparent),
+    transparent 68%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bb-landing .landing-hero-fade {
+  position: relative;
+  z-index: 1;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+
+.bb-landing .landing-phone {
+  border-radius: 28px;
+  border: 1px solid var(--landing-border);
+  background: var(--landing-card);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 24px 48px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.dark .bb-landing .landing-phone {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 24px 48px rgba(0, 0, 0, 0.45);
+}
+
+/* Beat app/globals unlayered `a:not(...)` reset for muted text links. */
+.bb-landing a.landing-link:not(.bb-solid):not(.bb-ghost):not(.bb-navi):not(
+    .bb-tabbar-item
+  ):not(.bb-chip):not(.bb-offline-action):not(.bb-avatar-link):not(.bb-card):not(
+    [data-slot='button']
+  ) {
+  color: var(--landing-sub);
+  text-decoration: none;
+}
+
+.bb-landing a.landing-link:not(.bb-solid):not(.bb-ghost):not(.bb-navi):not(
+    .bb-tabbar-item
+  ):not(.bb-chip):not(.bb-offline-action):not(.bb-avatar-link):not(.bb-card):not(
+    [data-slot='button']
+  ):hover {
+  color: var(--landing-text);
+  text-decoration: none;
+}
