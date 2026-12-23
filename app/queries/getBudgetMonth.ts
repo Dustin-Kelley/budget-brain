@@ -74,7 +74,6 @@ export const getBudgetMonth = cache(async function getBudgetMonth(
   const supabaseForEnsure = await createClient();
   const ensured = await invokeEnsureBudgetMonthFromRecent(supabaseForEnsure, date);
   if (!ensured.ok) {
-    console.error('ensure_budget_month_from_recent:', ensured.error);
     return loaded;
   }
 
