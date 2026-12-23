@@ -58,6 +58,9 @@
   --radius-lg: 0.625rem;
   --radius-xl: 0.75rem;
   --radius-2xl: 0.875rem;
+  --radius-card: var(--bb-radius-card);
+  --shadow-card: var(--bb-card-shadow);
+  --color-border-card: var(--bb-card-border);
 }
 
 /* Linear-style chrome. Indigo accent (#5E6AD2); on-track and over budget use
@@ -78,6 +81,11 @@
   --bb-line-2: #efeff1;
   --bb-track: #e8e8eb;
   --bb-shadow: 0 1px 2px rgba(15, 16, 20, 0.04);
+  --bb-radius-card: 16px;
+  --bb-card-border: rgba(16, 24, 40, 0.06);
+  --bb-card-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 18px rgba(16, 24, 40, 0.07);
+  --bb-outline-button-fg: #222326;
   --bb-fab-shadow: 0 2px 8px rgba(15, 16, 20, 0.12), 0 8px 24px rgba(94, 106, 210, 0.28);
   --bb-glass: color-mix(in srgb, var(--bb-surface) 92%, transparent);
   --bb-glass-sheen: rgba(255, 255, 255, 0.65);
@@ -199,6 +207,10 @@
   --bb-line-2: #1c1e23;
   --bb-track: #2a2c32;
   --bb-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --bb-card-border: rgba(255, 255, 255, 0.06);
+  --bb-card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px rgba(0, 0, 0, 0.5);
+  --bb-outline-button-fg: #f7f8f8;
   --bb-fab-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(94, 106, 210, 0.35);
   --bb-glass: color-mix(in srgb, var(--bb-surface) 88%, transparent);
   --bb-glass-sheen: rgba(255, 255, 255, 0.08);
@@ -299,9 +311,9 @@
 @layer components {
   .bb-card {
     background: var(--bb-surface);
-    border: 1px solid var(--bb-line);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--bb-shadow);
+    border: 1px solid var(--bb-card-border);
+    border-radius: var(--bb-radius-card);
+    box-shadow: var(--bb-card-shadow);
   }
   .bb-card-accent {
     border-color: var(--bb-text);
@@ -455,14 +467,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 9px;
-    padding: 9px 16px;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 16px;
     background: transparent;
-    border: 1px solid var(--bb-line);
+    border: 1px solid var(--bb-accent);
     border-radius: 999px;
-    font-size: 14px;
+    font-size: 13px;
+    font-weight: 500;
     font-family: inherit;
-    color: var(--bb-text);
+    color: var(--bb-outline-button-fg);
     cursor: pointer;
     transition:
       border-color 0.12s,
@@ -477,16 +491,14 @@
     outline-offset: 3px;
   }
   .bb-ghost:hover {
-    border-color: var(--bb-line);
-    background: var(--bb-surface-2);
+    border-color: var(--bb-accent);
+    background: color-mix(in srgb, var(--bb-surface-2) 55%, transparent);
   }
   .bb-ghost-accent {
-    border-color: var(--bb-accent);
-    color: var(--bb-accent);
+    background: var(--bb-accent-tint);
   }
   .bb-ghost-accent:hover {
-    border-color: var(--bb-accent);
-    color: var(--bb-accent);
+    background: var(--bb-accent-tint-strong);
   }
   .bb-ghost:disabled,
   .bb-solid:disabled {
@@ -500,9 +512,9 @@
     gap: 10px;
     padding: 14px;
     background: var(--bb-surface);
-    border: 1px solid var(--bb-line);
-    border-radius: 16px;
-    box-shadow: var(--bb-shadow);
+    border: 1px solid var(--bb-card-border);
+    border-radius: var(--bb-radius-card);
+    box-shadow: var(--bb-card-shadow);
     cursor: pointer;
     text-align: left;
     transition:
@@ -910,6 +922,10 @@
     .bb-solid,
     .bb-ghost {
       min-height: 44px;
+    }
+    .bb-ghost {
+      padding-left: 14px;
+      padding-right: 14px;
     }
     .bb-row {
       min-height: 48px;
