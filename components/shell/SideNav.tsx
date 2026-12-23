@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Logo } from '@/components/ui/logo';
+import { Wordmark } from '@/components/ui/wordmark';
 import { Icon } from './Icon';
 import { UserAvatar } from './UserAvatar';
 import { NAV_ITEMS, SETTINGS_ITEM, isNavActive } from './nav';
@@ -22,13 +22,11 @@ export function SideNav({
         href='/'
         className='flex items-center gap-[11px] px-2 pt-0.5 pb-5 text-[var(--bb-text)] hover:text-[var(--bb-text)]'
       >
-        <Logo
-          size={30}
-          className='flex-none'
+        <Wordmark
+          iconSize={30}
+          className='min-w-0 text-[var(--bb-text)]'
+          textClassName='text-[16.5px] font-semibold tracking-[-0.035em]'
         />
-        <span className='text-[16.5px] font-semibold tracking-[-0.01em]'>
-          Budget Brain
-        </span>
       </Link>
 
       <nav className='flex flex-col gap-[3px]'>

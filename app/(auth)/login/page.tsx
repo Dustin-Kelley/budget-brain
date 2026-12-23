@@ -1,5 +1,5 @@
 import { LoginForm } from '../components/LoginForm';
-import { Logo } from '@/components/ui/logo';
+import { Wordmark } from '@/components/ui/wordmark';
 import Link from 'next/link';
 
 export default function Page() {
@@ -8,10 +8,13 @@ export default function Page() {
       <div className='flex w-full max-w-md flex-col items-center gap-8'>
         <Link
           href='/welcome'
-          className='flex flex-col items-center gap-2 text-base font-medium text-[var(--bb-text)]'
+          className='text-[var(--bb-text)] hover:no-underline'
         >
-          <Logo />
-          Budget Brain
+          <Wordmark
+            iconSize={36}
+            className='flex-col gap-2 text-[var(--bb-text)]'
+            textClassName='text-base font-semibold tracking-[-0.035em]'
+          />
         </Link>
         <LoginForm className='w-full' />
       </div>

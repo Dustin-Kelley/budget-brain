@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Logo } from '@/components/ui/logo';
+import { Wordmark } from '@/components/ui/wordmark';
 
 export default function PrivacyPolicyPage() {
   return (
@@ -8,10 +8,9 @@ export default function PrivacyPolicyPage() {
         <div className='container flex h-16 items-center'>
           <Link
             href='/welcome'
-            className='flex items-center gap-2 font-medium'
+            className='text-[var(--bb-text)] hover:no-underline'
           >
-            <Logo />
-            Budget Brain
+            <Wordmark iconSize={28} />
           </Link>
         </div>
       </header>

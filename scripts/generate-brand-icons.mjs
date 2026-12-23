@@ -1,5 +1,5 @@
 /**
- * Rasterize lib/brand/app-icon.svg into PNG favicons and PWA icons.
+ * Rasterize lib/brand/svg sources into favicons and PWA icons.
  * Run: node scripts/generate-brand-icons.mjs
  */
 import { readFile, writeFile } from 'node:fs/promises';
@@ -9,28 +9,34 @@ import sharp from 'sharp';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
-const svgPath = path.join(root, 'lib/brand/app-icon.svg');
-const svg = await readFile(svgPath);
-
+const svgDir = path.join(root, 'lib/brand/svg');
 const iconDir = path.join(root, 'public/icons');
 const appDir = path.join(root, 'app');
 
-const sizes = [
-  { file: 'favicon-16x16.png', size: 16 },
-  { file: 'favicon-32x32.png', size: 32 },
-  { file: 'favicon-48x48.png', size: 48 },
-  { file: 'icon-192.png', size: 192 },
-  { file: 'icon-512.png', size: 512 },
-  { file: 'apple-touch-icon.png', size: 180 },
+async function readSvg(name) {
+  return readFile(path.join(svgDir, name));
+}
+
+const favicon64 = await readSvg('favicon.svg');
+const favicon32 = await readSvg('favicon-32.svg');
+const appIcon = await readSvg('app-icon-ios-1024.svg');
+
+const pngJobs = [
+  { file: 'favicon-16x16.png', input: favicon32, size: 16 },
+  { file: 'favicon-32x32.png', input: favicon32, size: 32 },
+  { file: 'favicon-48x48.png', input: favicon64, size: 48 },
+  { file: 'icon-192.png', input: appIcon, size: 192 },
+  { file: 'icon-512.png', input: appIcon, size: 512 },
+  { file: 'apple-touch-icon.png', input: appIcon, size: 180 },
 ];
 
-for (const { file, size } of sizes) {
-  const png = await sharp(svg).resize(size, size).png().toBuffer();
+for (const { file, input, size } of pngJobs) {
+  const png = await sharp(input).resize(size, size, { fit: 'fill' }).png().toBuffer();
   await writeFile(path.join(iconDir, file), png);
 }
 
-const maskable = await sharp(svg)
-  .resize(512, 512, { fit: 'contain', background: '#5E6AD2' })
+const maskable = await sharp(appIcon)
+  .resize(512, 512, { fit: 'fill' })
   .extend({
     top: 64,
     bottom: 64,
@@ -43,7 +49,6 @@ const maskable = await sharp(svg)
   .toBuffer();
 await writeFile(path.join(iconDir, 'icon-512-maskable.png'), maskable);
 
-/** Pack PNG buffers into a standard multi-size ICO (PNG payloads). */
 function buildIco(images) {
   const count = images.length;
   const headerBytes = 6 + count * 16;
@@ -80,19 +85,20 @@ function buildIco(images) {
   return ico;
 }
 
-const icoSizes = [16, 32, 48];
+const icoSizes = [16, 32];
 const icoImages = [];
 for (const size of icoSizes) {
-  const png = await sharp(svg).resize(size, size).png().toBuffer();
+  const input = favicon32;
+  const png = await sharp(input)
+    .resize(size, size, { fit: 'fill' })
+    .png()
+    .toBuffer();
   icoImages.push({ size, png });
 }
 const faviconIco = buildIco(icoImages);
 await writeFile(path.join(root, 'app/favicon.ico'), faviconIco);
 await writeFile(path.join(iconDir, 'favicon.ico'), faviconIco);
 
-await writeFile(
-  path.join(appDir, 'apple-icon.png'),
-  await sharp(svg).resize(180, 180).png().toBuffer(),
-);
+await writeFile(path.join(appDir, 'apple-icon.png'), await sharp(appIcon).resize(180, 180).png().toBuffer());
 
-console.log('Wrote brand PNG icons to public/icons and app/');
+console.log('Wrote brand PNG/ICO icons from lib/brand/svg/');
