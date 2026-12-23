@@ -50,7 +50,7 @@ export function HouseholdSkeleton() {
   return (
     <div
       aria-hidden
-      className='flex flex-col gap-6 rounded-3xl border bg-card py-6'
+      className='flex flex-col gap-6 rounded-card border border-border-card bg-card py-6 shadow-card'
     >
       <div className='flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6'>
         <div className='flex flex-col gap-2'>
@@ -77,7 +77,7 @@ export function ProfileSkeleton() {
   return (
     <div
       aria-hidden
-      className='flex flex-col gap-6 rounded-3xl border bg-card py-6'
+      className='flex flex-col gap-6 rounded-card border border-border-card bg-card py-6 shadow-card'
     >
       <div className='flex flex-col gap-2 px-4 sm:px-6'>
         <Skeleton className='h-4 w-44 rounded-md' />

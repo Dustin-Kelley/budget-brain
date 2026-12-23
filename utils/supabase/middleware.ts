@@ -73,6 +73,7 @@ export async function updateSession(request: NextRequest) {
     !request.nextUrl.pathname.startsWith('/reset-password') &&
     !request.nextUrl.pathname.startsWith('/privacy') &&
     !request.nextUrl.pathname.startsWith('/support') &&
+    !request.nextUrl.pathname.startsWith('/design-fixtures') &&
     !request.nextUrl.pathname.startsWith('/api/v1') &&
     !request.nextUrl.pathname.startsWith('/llms.txt')
   ) {

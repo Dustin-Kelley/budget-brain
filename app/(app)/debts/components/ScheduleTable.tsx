@@ -4,7 +4,7 @@ export function ScheduleTable({ schedule }: { schedule: ScheduleView }) {
   if (schedule.rows.length === 0) return null;
 
   return (
-    <details className='rounded-2xl border border-[var(--bb-line)] bg-[var(--bb-surface)]'>
+    <details className='bb-card overflow-hidden'>
       <summary className='cursor-pointer list-none px-4 py-3 text-[14px] font-semibold [&::-webkit-details-marker]:hidden'>
         <span className='flex items-center justify-between gap-3'>
           <span>{schedule.title} table</span>

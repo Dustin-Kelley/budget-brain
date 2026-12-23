@@ -73,7 +73,7 @@ export function CategoryColorPicker({
       </PopoverTrigger>
       <PopoverContent
         align='start'
-        className='w-[17.5rem] rounded-3xl p-3 shadow-[var(--bb-shadow)]'
+        className='w-[17.5rem] rounded-card border border-border-card p-3 shadow-card'
       >
         <p
           id={labelId}
