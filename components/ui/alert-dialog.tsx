@@ -136,7 +136,7 @@ function AlertDialogCancel({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
   return (
     <AlertDialogPrimitive.Cancel
-      className={cn("bb-ghost", className)}
+      className={cn("bb-ghost h-11 font-medium md:h-9", className)}
       {...props}
     />
   )
