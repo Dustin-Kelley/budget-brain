@@ -100,9 +100,20 @@ function StatusPill({
   projection: BudgetProjection;
   tone: string;
 }) {
+  const noPlan =
+    projection.projectedIncome <= 0.004 && projection.budgeted <= 0.004;
+  if (noPlan && projection.actualSpend <= 0.004) {
+    return null;
+  }
+
   let label = 'Projected surplus';
-  if (projection.overIncome) label = 'Projected over';
-  if (projection.zeroesOut) label = 'On track';
+  if (noPlan) {
+    label = 'Spending without a plan';
+  } else if (projection.overIncome) {
+    label = 'Projected over';
+  } else if (projection.zeroesOut) {
+    label = 'On track';
+  }
 
   return (
     <span
