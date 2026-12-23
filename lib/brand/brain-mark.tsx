@@ -93,14 +93,18 @@ function MarkShapes({
 }
 
 /** Brain + bolt mark from brand-v2 `mark.svg` — uses currentColor in UI chrome. */
-export function BrainMark(props: SVGProps<SVGSVGElement>) {
+export function BrainMark({
+  'aria-label': ariaLabel,
+  ...props
+}: SVGProps<SVGSVGElement>) {
   const maskId = useId().replace(/:/g, '');
   return (
     <svg
       viewBox='0 0 64 64'
       fill='none'
-      aria-hidden
       {...props}
+      aria-label={ariaLabel}
+      aria-hidden={ariaLabel ? undefined : true}
     >
       <defs>
         <MarkBoltMask maskId={maskId} />

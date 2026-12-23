@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist_Mono, Plus_Jakarta_Sans } from 'next/font/google';
-import localFont from 'next/font/local';
 
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -13,20 +12,6 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   display: 'swap',
-});
-
-const interNumbers = localFont({
-  src: '../public/fonts/InterVariable.woff2',
-  variable: '--font-inter-numbers',
-  weight: '100 900',
-  display: 'swap',
-  declarations: [
-    {
-      prop: 'unicode-range',
-      value:
-        'U+0030-0039, U+002E, U+002C, U+0024, U+0025, U+002D, U+002B',
-    },
-  ],
 });
 
 const geistMono = Geist_Mono({
@@ -54,7 +39,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: '/icons/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/favicon.ico', sizes: '16x16 32x32' },
       { url: '/icons/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
       { url: '/icons/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
       { url: '/icons/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
@@ -97,7 +82,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${plusJakartaSans.variable} ${interNumbers.variable} ${geistMono.variable} antialiased`}
+        className={`${plusJakartaSans.variable} ${geistMono.variable} antialiased`}
       >
         <ThemeProvider
           attribute='class'

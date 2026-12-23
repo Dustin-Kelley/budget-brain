@@ -22,7 +22,7 @@ const favicon32 = await readSvg('favicon-32.svg');
 const appIcon = await readSvg('app-icon-ios-1024.svg');
 
 const pngJobs = [
-  { file: 'favicon-16x16.png', input: favicon64, size: 16 },
+  { file: 'favicon-16x16.png', input: favicon32, size: 16 },
   { file: 'favicon-32x32.png', input: favicon32, size: 32 },
   { file: 'favicon-48x48.png', input: favicon64, size: 48 },
   { file: 'icon-192.png', input: appIcon, size: 192 },
@@ -88,7 +88,7 @@ function buildIco(images) {
 const icoSizes = [16, 32];
 const icoImages = [];
 for (const size of icoSizes) {
-  const input = size <= 16 ? favicon64 : favicon32;
+  const input = favicon32;
   const png = await sharp(input)
     .resize(size, size, { fit: 'fill' })
     .png()
