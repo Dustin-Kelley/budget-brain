@@ -472,6 +472,10 @@
     border-color: var(--bb-accent);
     color: var(--bb-accent);
   }
+  .bb-ghost-accent:hover {
+    border-color: var(--bb-accent);
+    color: var(--bb-accent);
+  }
   .bb-ghost:disabled,
   .bb-solid:disabled {
     opacity: 0.45;
