@@ -132,6 +132,11 @@ export function MonthStepper() {
     setOpen(false);
   };
 
+  const pickThisMonth = () => {
+    pushMonth(now.getMonth(), now.getFullYear());
+    setOpen(false);
+  };
+
   const onOpenChange = (next: boolean) => {
     if (canHover && !next && hoverInsideRef.current) {
       return;
@@ -170,7 +175,7 @@ export function MonthStepper() {
       open={open}
       onOpenChange={onOpenChange}
     >
-      <span className='inline-flex h-10 max-w-full min-w-0 items-center rounded-full border border-[var(--bb-line)] bg-[var(--bb-surface-2)] text-[13px] whitespace-nowrap text-[var(--bb-text)] md:h-8'>
+      <span className='inline-flex h-10 max-w-full min-w-0 items-center rounded-full border border-[var(--bb-line)] bg-[var(--bb-surface)] text-[13px] whitespace-nowrap text-[var(--bb-text)] md:h-8'>
         <button
           type='button'
           onClick={() => step(-1)}
@@ -255,6 +260,7 @@ export function MonthStepper() {
           todayMonthIndex={now.getMonth()}
           todayYear={now.getFullYear()}
           onPickMonth={pickMonth}
+          onThisMonth={pickThisMonth}
         />
       </PopoverContent>
     </Popover>
