@@ -43,9 +43,56 @@ const maskable = await sharp(svg)
   .toBuffer();
 await writeFile(path.join(iconDir, 'icon-512-maskable.png'), maskable);
 
-const faviconIco = await sharp(svg).resize(48, 48).png().toBuffer();
+/** Pack PNG buffers into a standard multi-size ICO (PNG payloads). */
+function buildIco(images) {
+  const count = images.length;
+  const headerBytes = 6 + count * 16;
+  let dataOffset = headerBytes;
+  const parts = images.map(({ size, png }) => {
+    const entry = { size, png, offset: dataOffset };
+    dataOffset += png.length;
+    return entry;
+  });
+
+  const ico = Buffer.alloc(dataOffset);
+  ico.writeUInt16LE(0, 0);
+  ico.writeUInt16LE(1, 2);
+  ico.writeUInt16LE(count, 4);
+
+  let dirPos = 6;
+  for (const { size, png, offset } of parts) {
+    const dim = size >= 256 ? 0 : size;
+    ico.writeUInt8(dim, dirPos);
+    ico.writeUInt8(dim, dirPos + 1);
+    ico.writeUInt8(0, dirPos + 2);
+    ico.writeUInt8(0, dirPos + 3);
+    ico.writeUInt16LE(1, dirPos + 4);
+    ico.writeUInt16LE(32, dirPos + 6);
+    ico.writeUInt32LE(png.length, dirPos + 8);
+    ico.writeUInt32LE(offset, dirPos + 12);
+    dirPos += 16;
+  }
+
+  for (const { png, offset } of parts) {
+    png.copy(ico, offset);
+  }
+
+  return ico;
+}
+
+const icoSizes = [16, 32, 48];
+const icoImages = [];
+for (const size of icoSizes) {
+  const png = await sharp(svg).resize(size, size).png().toBuffer();
+  icoImages.push({ size, png });
+}
+const faviconIco = buildIco(icoImages);
 await writeFile(path.join(root, 'app/favicon.ico'), faviconIco);
 await writeFile(path.join(iconDir, 'favicon.ico'), faviconIco);
-await writeFile(path.join(appDir, 'apple-icon.png'), await sharp(svg).resize(180, 180).png().toBuffer());
+
+await writeFile(
+  path.join(appDir, 'apple-icon.png'),
+  await sharp(svg).resize(180, 180).png().toBuffer(),
+);
 
 console.log('Wrote brand PNG icons to public/icons and app/');

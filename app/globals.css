@@ -89,7 +89,7 @@
   --bb-header-fg: var(--bb-text);
 
   --bb-good: #4cb782;
-  --bb-good-text: #2f9a62;
+  --bb-good-text: #1f7a4d;
   --bb-good-tint: color-mix(in srgb, var(--bb-good) 12%, var(--bb-surface));
   --bb-bad: #c0362c;
   --bb-bad-text: #c0362c;
