@@ -858,8 +858,13 @@
     .bb-chip:active,
     .bb-solid:active,
     .bb-ghost:active,
-    .bb-fab:active {
+    .bb-fab:active,
+    .bb-month-pill:active,
+    .bb-month-step:active {
       transform: none;
+    }
+    .bb-month-pill-chevron {
+      transition: none;
     }
   }
   @media (prefers-reduced-transparency: reduce) {

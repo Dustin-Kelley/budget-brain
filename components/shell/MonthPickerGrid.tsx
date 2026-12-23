@@ -73,7 +73,7 @@ export function MonthPickerGrid({
   };
 
   return (
-    <div className='flex w-full min-w-[248px] max-w-[272px] flex-col'>
+    <div className='mx-auto flex w-full max-w-[360px] flex-col md:mx-0 md:max-w-none'>
       <div className='flex items-center justify-between'>
         <button
           type='button'

@@ -14,7 +14,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { MonthPickerGrid } from './MonthPickerGrid';
 import {
   MONTH_NAMES,
@@ -271,8 +271,8 @@ export function MonthStepper() {
             align='end'
             sideOffset={8}
             className={cn(
-              'bb-month-menu z-50 w-[272px] max-w-[calc(100vw-2rem)]',
-              'rounded-xl border-0 bg-transparent p-0 shadow-none',
+              'z-50 w-[272px] max-w-[calc(100vw-2rem)]',
+              'border-0 bg-transparent p-0 shadow-none',
               'data-[state=open]:animate-in data-[state=closed]:animate-out',
               'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
               'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
@@ -316,9 +316,10 @@ export function MonthStepper() {
           >
             <SheetContent
               side='bottom'
-              aria-label='Choose month'
+              aria-describedby={undefined}
               className='gap-0 border-0 bg-transparent p-0 shadow-none [&_[data-slot=close-button]]:hidden'
             >
+              <SheetTitle className='sr-only'>Choose month</SheetTitle>
               <div className='bb-month-sheet'>
                 <div
                   className='bb-month-sheet-handle'
