@@ -25,10 +25,10 @@ create table if not exists public.categories (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
   household_id uuid not null references public.household (id) on delete cascade,
-  month integer,
+  month numeric,
   name text,
   updated_at timestamptz,
-  year integer
+  year numeric
 );
 
 create table if not exists public.line_items (
@@ -36,11 +36,11 @@ create table if not exists public.line_items (
   category_id uuid not null references public.categories (id) on delete cascade,
   created_at timestamptz not null default now(),
   created_by uuid references public.users (id) on delete set null,
-  month integer,
+  month numeric,
   name text,
   planned_amount numeric,
   updated_at timestamptz,
-  year integer
+  year numeric
 );
 
 create table if not exists public.income (
@@ -49,10 +49,10 @@ create table if not exists public.income (
   created_at timestamptz not null default now(),
   created_by uuid not null default auth.uid() references public.users (id) on delete cascade,
   household_id uuid not null references public.household (id) on delete cascade,
-  month integer,
+  month numeric,
   name text,
   updated_at timestamptz,
-  year integer
+  year numeric
 );
 
 create table if not exists public.transactions (
@@ -64,10 +64,10 @@ create table if not exists public.transactions (
   description text,
   household_id uuid not null references public.household (id) on delete cascade,
   line_item_id uuid references public.line_items (id) on delete set null,
-  month integer,
+  month numeric,
   type text,
   updated_at timestamptz,
-  year integer
+  year numeric
 );
 
 grant usage on schema public to anon, authenticated, service_role;

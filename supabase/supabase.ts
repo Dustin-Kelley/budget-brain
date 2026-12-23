@@ -732,6 +732,14 @@ export type Database = {
         }
         Returns: string
       }
+      ensure_budget_month_from_recent: {
+        Args: { p_month: number; p_year: number }
+        Returns: Json
+      }
+      find_recent_planned_budget_month: {
+        Args: { p_month: number; p_year: number }
+        Returns: Json
+      }
       register_current_user_with_household: {
         Args: {
           household_name?: string

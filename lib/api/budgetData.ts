@@ -88,8 +88,8 @@ const TXN_SELECT = `
     t.created_by,
     t.external_id,
     t.updated_at,
-    t.month,
-    t.year,
+    trunc(t.month)::int as month,
+    trunc(t.year)::int as year,
     li.name as line_item_name,
     c.id as group_id,
     c.name as group_name
@@ -168,7 +168,7 @@ export function transactionJson(row: TxnRow, householdId: string) {
 }
 
 async function loadMonthRows(db: UserDb, monthNumber: number, year: number) {
-  const [incomeRes, categoryRes, itemRes, txnRes, prevRes, syncRes] =
+  const [incomeRes, categoryRes, itemRes, txnRes, templateRes, syncRes] =
     await Promise.all([
       db.sql.query<IncomeRow>(
         `select id, name, amount
@@ -198,14 +198,15 @@ async function loadMonthRows(db: UserDb, monthNumber: number, year: number) {
          where t.month = $1 and t.year = $2`,
         [monthNumber, year],
       ),
-      db.sql.query<{ n: number }>(
-        `select count(*)::int as n
-         from public.categories
-         where month = $1 and year = $2`,
-        [
-          shiftMonth(monthNumber, year, -1).monthNumber,
-          shiftMonth(monthNumber, year, -1).year,
-        ],
+      db.sql.query<{ year: number; month: number }>(
+        `select trunc(c.year)::int as year, trunc(c.month)::int as month
+         from public.categories c
+         where c.household_id = public.current_household_id()
+           and public.budget_month_sort_key(c.year, c.month)
+             < public.budget_month_sort_key($2::numeric, $1::numeric)
+         order by public.budget_month_sort_key(c.year, c.month) desc
+         limit 1`,
+        [monthNumber, year],
       ),
       db.sql.query<{ version: string; updated_at: string }>(
         `select version::text as version, updated_at
@@ -219,7 +220,7 @@ async function loadMonthRows(db: UserDb, monthNumber: number, year: number) {
     categories: categoryRes.rows,
     items: itemRes.rows,
     transactions: txnRes.rows,
-    previousCount: prevRes.rows[0]?.n ?? 0,
+    templateMonth: templateRes.rows[0] ?? null,
     syncVersion: Number(syncRes.rows[0]?.version ?? 0),
   };
 }
@@ -279,7 +280,11 @@ export async function budgetMonthContext(
   const totals = budgetTotals(models);
   const figures = groupFigures(models);
   const spent = spentByItemId(models.transactions);
-  const previous = shiftMonth(month.monthNumber, month.year, -1);
+  const calendarPrevious = shiftMonth(month.monthNumber, month.year, -1);
+  const template = rows.templateMonth;
+  const templateParam = template
+    ? toMonthParam(template.month, template.year)
+    : toMonthParam(calendarPrevious.monthNumber, calendarPrevious.year);
   const phase = monthPhase(month.param);
 
   const groups = rows.categories.map((category, index) => {
@@ -305,8 +310,8 @@ export async function budgetMonthContext(
       label: monthLabel(month.monthNumber, month.year),
       year: month.year,
       month_number: month.monthNumber,
-      previous_month_param: toMonthParam(previous.monthNumber, previous.year),
-      can_copy_previous: rows.categories.length === 0 && rows.previousCount > 0,
+      previous_month_param: templateParam,
+      can_copy_previous: rows.categories.length === 0 && template !== null,
       phase,
     },
     income: rows.income.map((row) => incomeJson(row, db.householdId, month.param)),
@@ -488,7 +493,7 @@ export async function updateIncome(
     `update public.income
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, amount, month, year`,
+     returning id, name, amount, trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
   const row = updated.rows[0];
@@ -608,7 +613,8 @@ export async function updateCategory(
     `update public.categories
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, color, sort_order, created_at, month, year`,
+     returning id, name, color, sort_order, created_at,
+               trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
   const row = updated.rows[0];
@@ -671,7 +677,8 @@ export async function reorderCategory(
 
 async function categoryMonth(db: UserDb, categoryId: string) {
   const result = await db.sql.query<{ month: number; year: number }>(
-    `select month, year from public.categories where id = $1`,
+    `select trunc(month)::int as month, trunc(year)::int as year
+     from public.categories where id = $1`,
     [categoryId],
   );
   return result.rows[0] ?? null;
@@ -794,7 +801,8 @@ export async function updateLineItem(
     `update public.line_items
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, planned_amount, due_day, debt_id, category_id, created_at, month, year`,
+     returning id, name, planned_amount, due_day, debt_id, category_id, created_at,
+               trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
   const row = updated.rows[0];
@@ -979,7 +987,7 @@ export async function listTransactions(
 
 async function lineItemForMonth(db: UserDb, lineItemId: string, month: number, year: number) {
   const result = await db.sql.query<{ month: number | null; year: number | null }>(
-    `select c.month, c.year
+    `select trunc(c.month)::int as month, trunc(c.year)::int as year
      from public.line_items li
      join public.categories c on c.id = li.category_id
      where li.id = $1`,
@@ -1260,13 +1268,15 @@ export async function deleteTransaction(db: UserDb, id: string): Promise<ApiResu
 export async function copyPreviousMonth(db: UserDb, monthParam: string): Promise<ApiResult> {
   const month = parseMonthOrProblem(monthParam);
   if (isProblem(month)) return month;
-  const previous = shiftMonth(month.monthNumber, month.year, -1);
 
-  const count = await db.sql.query<{ n: number }>(
-    `select count(*)::int as n from public.categories where month = $1 and year = $2`,
+  const result = await db.sql.query<{ payload: Record<string, unknown> }>(
+    `select public.ensure_budget_month_from_recent($1::numeric, $2::numeric) as payload`,
     [month.monthNumber, month.year],
   );
-  if ((count.rows[0]?.n ?? 0) > 0) {
+  const payload = result.rows[0]?.payload;
+  const status = typeof payload?.status === 'string' ? payload.status : '';
+
+  if (status === 'already_has_plan') {
     return {
       status: 409,
       body: {
@@ -1277,80 +1287,17 @@ export async function copyPreviousMonth(db: UserDb, monthParam: string): Promise
       },
     };
   }
-
-  const categories = await db.sql.query<
-    CategoryRow & { month: number; year: number }
-  >(
-    `select id, name, color, sort_order, created_at
-     from public.categories
-     where month = $1 and year = $2
-     order by sort_order asc, created_at asc, id asc`,
-    [previous.monthNumber, previous.year],
-  );
-  const items = await db.sql.query<ItemRow>(
-    `select li.id, li.name, li.planned_amount, li.due_day, li.debt_id,
-            li.category_id, li.created_at
-     from public.line_items li
-     join public.categories c on c.id = li.category_id
-     where c.month = $1 and c.year = $2
-     order by li.created_at asc, li.id asc`,
-    [previous.monthNumber, previous.year],
-  );
-
-  for (const [index, category] of categories.rows.entries()) {
-    const inserted = await db.sql.query<{ id: string }>(
-      `insert into public.categories
-         (name, household_id, month, year, color, sort_order)
-       values ($1, public.current_household_id(), $2, $3, $4, $5)
-       returning id`,
-      [
-        category.name,
-        month.monthNumber,
-        month.year,
-        resolveCategoryColorKey(category.color, index),
-        category.sort_order,
-      ],
-    );
-    const newId = inserted.rows[0]?.id;
-    if (!newId) return validation('Could not copy last month.');
-    const groupItems = items.rows.filter((item) => item.category_id === category.id);
-    for (const item of groupItems) {
-      await db.sql.query(
-        `insert into public.line_items
-           (name, category_id, created_by, planned_amount, month, year, debt_id, due_day)
-         values ($1, $2, auth.uid(), $3, $4, $5, $6, $7)`,
-        [
-          item.name,
-          newId,
-          item.planned_amount,
-          month.monthNumber,
-          month.year,
-          item.debt_id,
-          item.due_day,
-        ],
-      );
-    }
+  if (status === 'no_source') {
+    return validation('No earlier month has a plan to copy.');
+  }
+  if (status !== 'copied') {
+    return validation('Could not copy last month.');
   }
 
-  await db.sql.query(
-    `delete from public.income where month = $1 and year = $2`,
+  const count = await db.sql.query<{ n: number }>(
+    `select count(*)::int as n from public.categories where month = $1 and year = $2`,
     [month.monthNumber, month.year],
   );
-  const income = await db.sql.query<IncomeRow & { created_by: string }>(
-    `select id, name, amount, created_by
-     from public.income
-     where month = $1 and year = $2
-     order by created_at asc, id asc`,
-    [previous.monthNumber, previous.year],
-  );
-  for (const line of income.rows) {
-    await db.sql.query(
-      `insert into public.income
-         (name, amount, created_by, household_id, month, year)
-       values ($1, $2, $3, public.current_household_id(), $4, $5)`,
-      [line.name, line.amount, line.created_by, month.monthNumber, month.year],
-    );
-  }
 
   return {
     status: 200,
@@ -1358,7 +1305,7 @@ export async function copyPreviousMonth(db: UserDb, monthParam: string): Promise
       household_id: db.householdId,
       month: month.param,
       copied: true,
-      groups: categories.rows.length,
+      groups: count.rows[0]?.n ?? 0,
     },
   };
 }
