@@ -6,8 +6,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-serif: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-inter);
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -45,53 +45,55 @@
   --color-card: var(--card);
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-lg: 0.625rem;
   --radius-xl: 0.75rem;
-  --radius-2xl: 1rem;
+  --radius-2xl: 0.875rem;
 }
 
-/* Default chrome is white and near-black. Under-budget green and over-budget
-   red stay on --bb-good* and --bb-bad*. Category swatches use the rainbow
-   palette in --bb-cat-* and avoid true green and true red. */
+/* Linear-style chrome. Indigo accent (#5E6AD2); on-track and over budget use
+   --bb-good* and --bb-bad*. Category swatches use --bb-cat-* (see
+   lib/category-colors.ts). */
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.625rem;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: light;
   accent-color: var(--bb-accent);
 
-  --bb-bg: #ffffff;
+  --bb-bg: #f8f8f9;
   --bb-surface: #ffffff;
-  --bb-surface-2: #f5f5f5;
-  --bb-side: #ffffff;
-  --bb-line: rgba(10, 10, 10, 0.1);
-  --bb-line-2: rgba(10, 10, 10, 0.06);
-  --bb-track: #ececec;
-  --bb-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.06);
-  --bb-fab-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.14);
-  --bb-glass: color-mix(in srgb, var(--bb-surface) 88%, transparent);
-  --bb-glass-sheen: rgba(255, 255, 255, 0.55);
-  --bb-glass-line: rgba(10, 10, 10, 0.1);
-  --bb-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px rgba(0, 0, 0, 0.1);
-  --bb-glass-pill: #d4d4d4;
+  --bb-surface-2: #f0f0f2;
+  --bb-side: #f8f8f9;
+  --bb-line: #e6e6e8;
+  --bb-line-2: #efeff1;
+  --bb-track: #e8e8eb;
+  --bb-shadow: 0 1px 2px rgba(15, 16, 20, 0.04);
+  --bb-fab-shadow: 0 2px 8px rgba(15, 16, 20, 0.12), 0 8px 24px rgba(94, 106, 210, 0.28);
+  --bb-glass: color-mix(in srgb, var(--bb-surface) 92%, transparent);
+  --bb-glass-sheen: rgba(255, 255, 255, 0.65);
+  --bb-glass-line: #e6e6e8;
+  --bb-glass-shadow: 0 1px 2px rgba(15, 16, 20, 0.06), 0 8px 24px rgba(15, 16, 20, 0.08);
+  --bb-glass-pill: #e4e4e8;
 
-  --bb-text: #0a0a0a;
-  --bb-sub: #5c5c5c;
-  --bb-dim: #8a8a8a;
+  --bb-text: #0f1014;
+  --bb-sub: #5c5e66;
+  --bb-dim: #8b8d96;
 
-  --bb-accent: #0a0a0a;
+  --bb-accent: #5e6ad2;
   --bb-accent-contrast: #ffffff;
-  --bb-grad-from: #0a0a0a;
-  --bb-grad-to: #0a0a0a;
+  --bb-accent-tint: color-mix(in srgb, var(--bb-accent) 14%, transparent);
+  --bb-accent-tint-strong: color-mix(in srgb, var(--bb-accent) 22%, transparent);
+  --bb-grad-from: #5e6ad2;
+  --bb-grad-to: #5e6ad2;
   --bb-header-bg: var(--bb-bg);
   --bb-header-fg: var(--bb-text);
 
-  --bb-good: #1f7a4d;
-  --bb-good-text: #14663c;
-  --bb-good-tint: #eef8f2;
-  --bb-bad: #d4524c;
-  --bb-bad-text: #b42318;
-  --bb-bad-tint: #fdf2f2;
+  --bb-good: #4cb782;
+  --bb-good-text: #2f9a62;
+  --bb-good-tint: color-mix(in srgb, var(--bb-good) 12%, var(--bb-surface));
+  --bb-bad: #c0362c;
+  --bb-bad-text: #c0362c;
+  --bb-bad-tint: color-mix(in srgb, var(--bb-bad) 10%, var(--bb-surface));
 
   /* Category identity tags. Keys match lib/category-colors.ts (Option B). */
   --bb-cat-honey: #ffd60a;
@@ -179,34 +181,36 @@
   color-scheme: dark;
   accent-color: var(--bb-accent);
 
-  --bb-bg: #0a0a0a;
-  --bb-surface: #141414;
-  --bb-surface-2: #1c1c1c;
-  --bb-side: #0a0a0a;
-  --bb-line: rgba(255, 255, 255, 0.12);
-  --bb-line-2: rgba(255, 255, 255, 0.06);
-  --bb-track: #262626;
-  --bb-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --bb-fab-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 32px rgba(0, 0, 0, 0.55);
-  --bb-glass: color-mix(in srgb, var(--bb-surface) 84%, transparent);
-  --bb-glass-sheen: rgba(255, 255, 255, 0.2);
-  --bb-glass-line: rgba(255, 255, 255, 0.16);
-  --bb-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.5);
-  --bb-glass-pill: #3a3a3a;
+  --bb-bg: #08090a;
+  --bb-surface: #141518;
+  --bb-surface-2: #1a1b20;
+  --bb-side: #08090a;
+  --bb-line: #23252a;
+  --bb-line-2: #1c1e23;
+  --bb-track: #2a2c32;
+  --bb-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --bb-fab-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(94, 106, 210, 0.35);
+  --bb-glass: color-mix(in srgb, var(--bb-surface) 88%, transparent);
+  --bb-glass-sheen: rgba(255, 255, 255, 0.08);
+  --bb-glass-line: #23252a;
+  --bb-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 10px 28px rgba(0, 0, 0, 0.4);
+  --bb-glass-pill: #25272d;
 
-  --bb-text: #fafafa;
-  --bb-sub: #a3a3a3;
-  --bb-dim: #737373;
+  --bb-text: #f1f2f4;
+  --bb-sub: #9a9ca6;
+  --bb-dim: #6c6f78;
 
-  --bb-accent: #ffffff;
-  --bb-accent-contrast: #0a0a0a;
+  --bb-accent: #5e6ad2;
+  --bb-accent-contrast: #ffffff;
+  --bb-accent-tint: color-mix(in srgb, var(--bb-accent) 18%, transparent);
+  --bb-accent-tint-strong: color-mix(in srgb, var(--bb-accent) 28%, transparent);
 
-  --bb-good: #3d9a6a;
-  --bb-good-text: #8fd4ae;
-  --bb-good-tint: rgba(61, 154, 106, 0.16);
-  --bb-bad: #e07a74;
-  --bb-bad-text: #f0b0ab;
-  --bb-bad-tint: rgba(224, 122, 116, 0.16);
+  --bb-good: #4cb782;
+  --bb-good-text: #4cb782;
+  --bb-good-tint: color-mix(in srgb, var(--bb-good) 14%, var(--bb-surface));
+  --bb-bad: #eb5757;
+  --bb-bad-text: #eb5757;
+  --bb-bad-tint: color-mix(in srgb, var(--bb-bad) 14%, var(--bb-surface));
 
   --bb-cat-honey: #ffe566;
   --bb-cat-clay: #ffb340;
@@ -240,7 +244,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     font-size: 15px;
     line-height: 1.45;
     letter-spacing: -0.011em;
@@ -286,7 +290,7 @@
   .bb-card {
     background: var(--bb-surface);
     border: 1px solid var(--bb-line);
-    border-radius: 24px;
+    border-radius: var(--radius-lg);
     box-shadow: var(--bb-shadow);
   }
   .bb-card-accent {
@@ -348,7 +352,7 @@
     transform: scale(0.98);
   }
   .bb-navi:focus-visible {
-    outline: 2px solid var(--bb-text);
+    outline: 2px solid var(--bb-accent);
     outline-offset: 2px;
   }
   .bb-navi:hover {
@@ -357,8 +361,9 @@
   }
   .bb-navi[data-on='true'],
   .bb-navi[data-on='true']:hover {
-    background: var(--bb-accent);
-    color: var(--bb-accent-contrast);
+    background: var(--bb-accent-tint-strong);
+    color: var(--bb-text);
+    font-weight: 500;
   }
 
   .bb-segments {
@@ -393,7 +398,7 @@
     transform: scale(0.97);
   }
   .bb-chip:focus-visible {
-    outline: 2px solid var(--bb-text);
+    outline: 2px solid var(--bb-accent);
     outline-offset: 2px;
   }
   .bb-chip:hover {
@@ -430,7 +435,7 @@
     transform: scale(0.97);
   }
   .bb-solid:focus-visible {
-    outline: 2px solid var(--bb-text);
+    outline: 2px solid var(--bb-accent);
     outline-offset: 3px;
   }
 
@@ -456,16 +461,16 @@
     transform: scale(0.97);
   }
   .bb-ghost:focus-visible {
-    outline: 2px solid var(--bb-text);
+    outline: 2px solid var(--bb-accent);
     outline-offset: 3px;
   }
   .bb-ghost:hover {
-    border-color: var(--bb-text);
+    border-color: var(--bb-line);
     background: var(--bb-surface-2);
   }
   .bb-ghost-accent {
-    border-color: var(--bb-text);
-    color: var(--bb-text);
+    border-color: var(--bb-accent);
+    color: var(--bb-accent);
   }
   .bb-ghost:disabled,
   .bb-solid:disabled {
@@ -707,12 +712,13 @@
     outline: none;
   }
   .bb-field:focus {
-    border-color: var(--bb-text);
+    border-color: var(--bb-accent);
+    box-shadow: 0 0 0 3px var(--bb-accent-tint);
   }
   input[type='date'],
   input[type='time'],
   input[type='datetime-local'] {
-    accent-color: var(--bb-text);
+    accent-color: var(--bb-accent);
   }
   input[type='date']::-webkit-datetime-edit-month-field:focus,
   input[type='date']::-webkit-datetime-edit-day-field:focus,

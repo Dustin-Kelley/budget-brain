@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "test": "tsx --test lib/debts/*.test.ts lib/budget/*.test.ts lib/householdSync/*.test.ts lib/avatar.test.ts lib/api/*.test.ts",
+    "brand:icons": "node scripts/generate-brand-icons.mjs",
     "prepare": "husky"
   },
   "lint-staged": {
