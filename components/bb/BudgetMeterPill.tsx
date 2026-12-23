@@ -33,23 +33,28 @@ export function BudgetMeterPill({
   const empty = income <= 0.004 && budgeted <= 0.004;
 
   let statusTitle = 'Left to budget';
-  let detail = 'Add income, then assign every dollar';
+  let detail: string | null = 'Add income, then assign every dollar';
   let tone = 'var(--bb-good-text)';
   if (empty) {
     tone = 'var(--bb-sub)';
   } else if (zero) {
     statusTitle = 'Every dollar has a job';
-    detail = `${formatCurrency(income)} of ${formatCurrency(income)} assigned`;
+    detail = 'Income and planned spending match.';
     tone = 'var(--bb-good-text)';
   } else if (over) {
     statusTitle = 'Over budget';
     detail = `${formatCurrency(Math.abs(left))} over assigned`;
     tone = 'var(--bb-bad-text)';
   } else {
-    detail = `${formatCurrency(budgeted)} of ${formatCurrency(income)} assigned`;
+    detail = null;
   }
 
-  const assignRatio = income > 0.004 ? Math.min(1, budgeted / income) : 0;
+  let assignRatio = 0;
+  if (over) {
+    assignRatio = 1;
+  } else if (income > 0.004) {
+    assignRatio = Math.min(1, budgeted / income);
+  }
   let ringColor = 'var(--bb-good)';
   if (over) ringColor = 'var(--bb-bad)';
   if (empty) ringColor = 'var(--bb-dim)';
@@ -79,9 +84,11 @@ export function BudgetMeterPill({
           <p className='truncate text-[15px] font-semibold tracking-[-0.02em] tabular-nums'>
             {empty ? '—' : zero ? formatCurrency(0) : formatCurrency(Math.abs(left))}
           </p>
-          <p className='truncate text-[12.5px] text-[var(--bb-sub)] tabular-nums'>
-            {detail}
-          </p>
+          {detail ? (
+            <p className='truncate text-[12.5px] text-[var(--bb-sub)] tabular-nums'>
+              {detail}
+            </p>
+          ) : null}
         </div>
         {showAssign ? (
           <button
@@ -102,12 +109,14 @@ export function BudgetMeterPill({
         />
       ) : null}
 
-      <footer className='flex items-center justify-between gap-3 text-[12px] text-[var(--bb-sub)] tabular-nums'>
-        <span>
-          {formatCurrency(budgeted)} of {formatCurrency(income)} assigned
-        </span>
-        <span>{formatCurrency(spent)} spent</span>
-      </footer>
+      {!empty ? (
+        <footer className='flex items-center justify-between gap-3 text-[12px] text-[var(--bb-sub)] tabular-nums'>
+          <span>
+            {formatCurrency(budgeted)} of {formatCurrency(income)} assigned
+          </span>
+          <span>{formatCurrency(spent)} spent</span>
+        </footer>
+      ) : null}
     </section>
   );
 }
