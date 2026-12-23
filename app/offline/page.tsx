@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Logo } from '@/components/ui/logo';
+import { Wordmark } from '@/components/ui/wordmark';
 
 export const dynamic = 'force-static';
 
@@ -67,7 +67,11 @@ export default function OfflinePage() {
   return (
     <main className='bb-offline'>
       <style>{OFFLINE_CSS}</style>
-      <Logo size={48} />
+      <Wordmark
+        iconSize={48}
+        className='flex-col gap-3'
+        textClassName='text-lg font-semibold tracking-[-0.035em]'
+      />
       <h1>You&apos;re offline</h1>
       <p>
         Budget Brain needs a connection to load your household. Reconnect,

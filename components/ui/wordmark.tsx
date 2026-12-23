@@ -1,7 +1,7 @@
-import { BrainMarkMono } from '@/lib/brand/brain-mark';
+import { BrainMark } from '@/lib/brand/brain-mark';
 import { cn } from '@/lib/utils';
 
-/** Brain icon plus "Budget Brain" — black on light chrome, white on dark. */
+/** Brain mark plus “Budget Brain” wordmark. */
 export function Wordmark({
   iconSize = 28,
   className,
@@ -18,14 +18,14 @@ export function Wordmark({
         className,
       )}
     >
-      <BrainMarkMono
+      <BrainMark
         width={iconSize}
         height={iconSize}
         className='shrink-0'
       />
       <span
         className={cn(
-          'truncate text-[16px] font-semibold tracking-[-0.02em] sm:text-[17px]',
+          'truncate text-[16px] font-semibold tracking-[-0.035em] sm:text-[17px]',
           textClassName,
         )}
       >

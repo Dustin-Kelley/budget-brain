@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { Logo } from '@/components/ui/logo';
+import { Wordmark } from '@/components/ui/wordmark';
 import { DesktopBudgetMockup } from './mockups/DesktopBudgetMockup';
 import { MobileBudgetRemainingMockup } from './mockups/MobileBudgetRemainingMockup';
 import { MobileHomeMockup } from './mockups/MobileHomeMockup';
@@ -31,10 +31,13 @@ export function LandingPage() {
         <div className='landing-shell flex h-14 items-center justify-between md:h-16'>
           <Link
             href='/welcome'
-            className='flex items-center gap-2 text-[15px] font-semibold tracking-[-0.02em] text-[var(--landing-text)] hover:no-underline'
+            className='text-[var(--landing-text)] hover:no-underline'
           >
-            <Logo />
-            Budget Brain
+            <Wordmark
+              iconSize={28}
+              className='text-[var(--landing-text)]'
+              textClassName='text-[15px] font-semibold tracking-[-0.035em] md:text-[16px]'
+            />
           </Link>
           <div className='flex items-center gap-3 md:gap-4'>
             <a

@@ -1,9 +1,7 @@
-import { BRAND_INDIGO, BrainMarkWhitePaths } from '@/lib/brand/brain-mark';
+import { BrainMark } from '@/lib/brand/brain-mark';
+import { cn } from '@/lib/utils';
 
-/**
- * Budget Brain app mark — indigo rounded square with a white brain outline.
- * Fixed brand colors match favicons and the PWA, not theme text color.
- */
+/** In-app brain mark — square, `currentColor` (#222326 light / #F7F8F8 dark). */
 export function Logo({
   size = 30,
   className,
@@ -12,24 +10,12 @@ export function Logo({
   className?: string;
 }) {
   return (
-    <svg
+    <BrainMark
       width={size}
       height={size}
-      viewBox='0 0 32 32'
-      fill='none'
-      className={className}
+      className={cn('shrink-0', className)}
       role='img'
       aria-label='Budget Brain'
-    >
-      <rect
-        x='1'
-        y='1'
-        width='30'
-        height='30'
-        rx='6.5'
-        fill={BRAND_INDIGO}
-      />
-      <BrainMarkWhitePaths />
-    </svg>
+    />
   );
 }

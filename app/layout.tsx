@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Geist_Mono } from 'next/font/google';
+import { Geist_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -7,10 +8,25 @@ import { RegisterServiceWorker } from '@/components/pwa/RegisterServiceWorker';
 import { Toaster } from 'sonner';
 import { COLOR_THEME_BOOT_SCRIPT } from '@/lib/color-themes';
 
-const inter = Inter({
-  variable: '--font-inter',
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: '--font-jakarta',
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
+});
+
+const interNumbers = localFont({
+  src: '../public/fonts/InterVariable.woff2',
+  variable: '--font-inter-numbers',
+  weight: '100 900',
+  display: 'swap',
+  declarations: [
+    {
+      prop: 'unicode-range',
+      value:
+        'U+0030-0039, U+002E, U+002C, U+0024, U+0025, U+002D, U+002B',
+    },
+  ],
 });
 
 const geistMono = Geist_Mono({
@@ -81,7 +97,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${geistMono.variable} antialiased`}
+        className={`${plusJakartaSans.variable} ${interNumbers.variable} ${geistMono.variable} antialiased`}
       >
         <ThemeProvider
           attribute='class'

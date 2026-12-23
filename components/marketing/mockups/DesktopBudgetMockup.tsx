@@ -1,4 +1,4 @@
-import { Logo } from '@/components/ui/logo';
+import { Wordmark } from '@/components/ui/wordmark';
 import { MockSpendBar, MockTabs } from './shared';
 
 const NAV = [
@@ -37,9 +37,12 @@ export function DesktopBudgetMockup({ className = '' }: { className?: string }) 
             background: 'var(--mock-side)',
           }}
         >
-          <div className='mb-4 flex items-center gap-1.5 font-semibold'>
-            <Logo size={22} />
-            <span className='text-[11px]'>Budget Brain</span>
+          <div className='mb-4'>
+            <Wordmark
+              iconSize={22}
+              className='text-[var(--mock-text)]'
+              textClassName='text-[11px] font-semibold tracking-[-0.035em]'
+            />
           </div>
           <nav className='flex flex-col gap-0.5'>
             {NAV.map((item) => (

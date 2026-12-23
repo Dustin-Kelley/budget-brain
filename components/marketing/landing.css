@@ -17,7 +17,8 @@
 
   background: var(--landing-bg);
   color: var(--landing-text);
-  font-family: var(--font-landing), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-inter-numbers), var(--font-jakarta), system-ui,
+    sans-serif;
 }
 
 .dark .bb-landing {

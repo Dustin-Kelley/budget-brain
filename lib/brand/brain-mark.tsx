@@ -1,61 +1,143 @@
-import type { SVGProps } from 'react';
+'use client';
 
-const BRAIN_STROKE = 1.35;
+import { useId, type SVGProps } from 'react';
 
-function brainPaths(stroke: string) {
+export const BRAND_INDIGO = '#5E6AD2';
+
+const BOLT_PATH =
+  'M38 3 19 35h11l-4 26 20-34H35Z';
+
+function MarkBoltMask({ maskId }: { maskId: string }) {
   return (
-    <g
-      stroke={stroke}
-      strokeWidth={BRAIN_STROKE}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      fill='none'
+    <mask
+      id={maskId}
+      maskUnits='userSpaceOnUse'
+      x='0'
+      y='0'
+      width='64'
+      height='64'
     >
-      <path d='M13.1 6.2a2.9 2.9 0 0 0-4.7 1.8 2.8 2.8 0 0 0-2.6 3 2.8 2.8 0 0 0-1 4.5 2.9 2.9 0 0 0 1.4 4.1 2.9 2.9 0 0 0 3 3.1 2.9 2.9 0 0 0 3.9 1.3' />
-      <path d='M18.9 6.2a2.9 2.9 0 0 1 4.7 1.8 2.8 2.8 0 0 1 2.6 3 2.8 2.8 0 0 1 1 4.5 2.9 2.9 0 0 1-1.4 4.1 2.9 2.9 0 0 1-3 3.1 2.9 2.9 0 0 1-3.9 1.3' />
-      <path
-        d='M9 10.5a1.8 1.8 0 0 0 2 1.6M9.2 17.6a1.8 1.8 0 0 1 2 1.4'
-        opacity={0.55}
+      <rect
+        width='64'
+        height='64'
+        fill='#fff'
       />
       <path
-        d='M23 10.5a1.8 1.8 0 0 1-2 1.6M22.8 17.6a1.8 1.8 0 0 0-2 1.4'
-        opacity={0.55}
+        d={BOLT_PATH}
+        fill='#000'
+        stroke='#000'
+        strokeWidth='3'
+        strokeLinejoin='round'
       />
+    </mask>
+  );
+}
+
+function MarkShapes({
+  maskId,
+  fill,
+}: {
+  maskId: string;
+  fill: string;
+}) {
+  return (
+    <g mask={`url(#${maskId})`}>
+      <g fill={fill}>
+        <circle
+          cx='23'
+          cy='18'
+          r='10'
+        />
+        <circle
+          cx='17'
+          cy='32'
+          r='11'
+        />
+        <circle
+          cx='23'
+          cy='46'
+          r='10'
+        />
+        <rect
+          x='20'
+          y='8'
+          width='11'
+          height='48'
+          rx='5'
+        />
+        <circle
+          cx='41'
+          cy='18'
+          r='10'
+        />
+        <circle
+          cx='47'
+          cy='32'
+          r='11'
+        />
+        <circle
+          cx='41'
+          cy='46'
+          r='10'
+        />
+        <rect
+          x='33'
+          y='8'
+          width='11'
+          height='48'
+          rx='5'
+        />
+      </g>
     </g>
   );
 }
 
-/** White brain lobes for the indigo app icon. */
-export function BrainMarkWhite(props: SVGProps<SVGSVGElement>) {
+/** Brain + bolt mark from brand-v2 `mark.svg` — uses currentColor in UI chrome. */
+export function BrainMark(props: SVGProps<SVGSVGElement>) {
+  const maskId = useId().replace(/:/g, '');
   return (
     <svg
-      viewBox='0 0 32 32'
+      viewBox='0 0 64 64'
       fill='none'
       aria-hidden
       {...props}
     >
-      {brainPaths('#ffffff')}
+      <defs>
+        <MarkBoltMask maskId={maskId} />
+      </defs>
+      <MarkShapes
+        maskId={maskId}
+        fill='currentColor'
+      />
     </svg>
   );
 }
 
-/** Brain paths only, for nesting inside the app icon svg. */
-export function BrainMarkWhitePaths() {
-  return brainPaths('#ffffff');
-}
-
-/** Brain outline for wordmarks — uses currentColor on light and dark chrome. */
-export function BrainMarkMono(props: SVGProps<SVGSVGElement>) {
+/** White mark paths for indigo tiles (favicons / OG), 51/64 scale inside a 64px tile. */
+export function BrainMarkOnIndigoTile(props: SVGProps<SVGSVGElement>) {
+  const maskId = useId().replace(/:/g, '');
   return (
     <svg
-      viewBox='0 0 32 32'
+      viewBox='0 0 64 64'
       fill='none'
       aria-hidden
       {...props}
     >
-      {brainPaths('currentColor')}
+      <defs>
+        <MarkBoltMask maskId={maskId} />
+      </defs>
+      <rect
+        width='64'
+        height='64'
+        rx='15'
+        fill={BRAND_INDIGO}
+      />
+      <g transform='translate(6.5 6.5) scale(0.796875)'>
+        <MarkShapes
+          maskId={maskId}
+          fill='#fff'
+        />
+      </g>
     </svg>
   );
 }
-
-export const BRAND_INDIGO = '#5E6AD2';

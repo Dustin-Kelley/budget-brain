@@ -3,7 +3,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Logo } from '@/components/ui/logo';
+import { Wordmark } from '@/components/ui/wordmark';
 import { MonthStepper } from './MonthStepper';
 import { UserAvatar } from './UserAvatar';
 import { screenTitle, type NavMode } from './nav';
@@ -34,13 +34,11 @@ export function AppHeader({
             href='/'
             className='flex min-w-0 items-center gap-2.5 text-[var(--bb-text)] hover:text-[var(--bb-text)]'
           >
-            <Logo
-              size={32}
-              className='flex-none'
+            <Wordmark
+              iconSize={32}
+              className='min-w-0 text-[var(--bb-text)]'
+              textClassName='hidden truncate text-[15.5px] font-semibold tracking-[-0.035em] sm:inline'
             />
-            <span className='hidden truncate text-[15.5px] font-semibold tracking-[-0.01em] sm:inline'>
-              Budget Brain
-            </span>
           </Link>
           <TopNav />
         </div>
