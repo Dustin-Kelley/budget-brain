@@ -16,20 +16,21 @@ export function TransactionSummary({
 }) {
   const unassignedText = unassignedLabel(summary);
   let unassignedClass =
-    'mt-3 flex min-h-11 w-full cursor-pointer items-center justify-between rounded-2xl bg-[var(--bb-surface-2)] px-3 py-3 text-left';
+    'mt-3 flex min-h-11 w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] border border-[var(--bb-line)] bg-[var(--bb-surface-2)] px-3 py-2.5 text-left';
   if (unassignedOn) {
-    unassignedClass = `${unassignedClass} ring-1 ring-inset ring-[var(--bb-text)]`;
+    unassignedClass = `${unassignedClass} ring-1 ring-inset ring-[var(--bb-accent)]`;
   }
 
   return (
-    <section className='bb-card px-4 py-4 sm:px-6 sm:py-5'>
-      <p className='text-[13.5px] text-[var(--bb-sub)]'>
-        Recorded in {monthLabel}.
-      </p>
-      <dl className='mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3'>
+    <section
+      className='bb-card px-4 py-4 sm:px-6 sm:py-5'
+      aria-label={`Transaction summary for ${monthLabel}`}
+    >
+      <dl className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
         <Stat
           label='Received'
           value={formatCurrency(summary.received)}
+          tone='var(--bb-good-text)'
         />
         <Stat
           label='Spent'
@@ -63,7 +64,7 @@ export function TransactionSummary({
           </span>
         </button>
       ) : (
-        <p className='mt-3 rounded-2xl bg-[var(--bb-surface-2)] px-3 py-3 text-[14px] text-[var(--bb-sub)]'>
+        <p className='mt-3 rounded-[var(--radius-md)] border border-[var(--bb-line)] bg-[var(--bb-surface-2)] px-3 py-2.5 text-[13.5px] text-[var(--bb-sub)]'>
           Everything is assigned
         </p>
       )}
@@ -71,13 +72,24 @@ export function TransactionSummary({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone?: string;
+}) {
   return (
-    <div className='min-w-0 rounded-[12px] bg-[var(--bb-surface-2)] px-2.5 py-2.5 sm:px-3'>
-      <dt className='text-[11px] tracking-[0.08em] text-[var(--bb-dim)] uppercase'>
+    <div className='min-w-0'>
+      <dt className='text-[10px] tracking-[0.1em] text-[var(--bb-dim)] uppercase'>
         {label}
       </dt>
-      <dd className='mt-0.5 truncate text-[15px] font-semibold tracking-[-0.02em] text-[var(--bb-text)] tabular-nums sm:text-[18px]'>
+      <dd
+        className='mt-1 truncate text-[16px] font-semibold tracking-[-0.02em] tabular-nums sm:text-[18px]'
+        style={{ color: tone }}
+      >
         {value}
       </dd>
     </div>

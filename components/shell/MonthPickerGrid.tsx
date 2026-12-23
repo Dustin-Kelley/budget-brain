@@ -40,6 +40,7 @@ type MonthPickerGridProps = {
   todayMonthIndex: number;
   todayYear: number;
   onPickMonth: (monthIndex: number) => void;
+  onThisMonth: () => void;
   open: boolean;
   focusOnOpen: boolean;
 };
@@ -56,6 +57,7 @@ export function MonthPickerGrid({
   todayMonthIndex,
   todayYear,
   onPickMonth,
+  onThisMonth,
   open,
   focusOnOpen,
 }: MonthPickerGridProps) {
@@ -182,7 +184,7 @@ export function MonthPickerGrid({
         {selectionActive >= 0 && indicator ? (
           <span
             aria-hidden
-            className={`pointer-events-none absolute top-0 left-0 rounded-lg bg-[var(--bb-surface-2)] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
+            className={`pointer-events-none absolute top-0 left-0 rounded-lg bg-[var(--bb-accent-tint-strong)] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
               animated
                 ? 'transition-[transform,width,height] duration-300'
                 : 'transition-none'
@@ -227,6 +229,13 @@ export function MonthPickerGrid({
           );
         })}
       </div>
+      <button
+        type='button'
+        className='bb-ghost w-full justify-center py-2 text-[13px]'
+        onClick={onThisMonth}
+      >
+        This month
+      </button>
     </div>
   );
 }

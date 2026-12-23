@@ -17,7 +17,7 @@ export function SideNav({
   const pathname = usePathname();
 
   return (
-    <aside className='bb-sidenav sticky top-0 hidden h-dvh w-[228px] flex-none flex-col border-r border-[var(--bb-line)] bg-[var(--bb-side)] md:flex'>
+    <aside className='bb-sidenav sticky top-0 hidden h-dvh w-[236px] flex-none flex-col border-r border-[var(--bb-line)] bg-[var(--bb-side)] md:flex'>
       <Link
         href='/'
         className='flex items-center gap-[11px] px-2 pt-0.5 pb-5 text-[var(--bb-text)] hover:text-[var(--bb-text)]'
