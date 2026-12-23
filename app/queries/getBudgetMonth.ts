@@ -6,6 +6,7 @@ import { getMonthAndYearNumberFromDate } from '@/lib/utils';
 import { kindFromType, money } from '@/lib/budget/math';
 import { resolveCategoryColor } from '@/lib/category-colors';
 import { ensureBudgetDefaults } from '@/app/mutations/ensureBudgetDefaults';
+import { ensureBudgetMonthFromRecent } from '@/app/mutations/ensureBudgetMonthFromRecent';
 import { orderCategories } from '@/lib/budget/categoryOrder';
 import { storedDueDay } from '@/lib/budget/dueDay';
 import {
@@ -18,6 +19,7 @@ import {
 } from '@/lib/budget/schema';
 import type { BudgetSubmitter } from '@/lib/budget/types';
 import {
+  findRecentTemplateMonth as pickRecentTemplateMonth,
   monthLabel,
   shiftMonth,
   toMonthParam,
@@ -67,13 +69,19 @@ export const getBudgetMonth = cache(async function getBudgetMonth(
 ): Promise<BudgetMonth> {
   const loaded = await loadBudgetMonth(date, scope);
   if (loaded.loadError) return loaded;
-  // A household that already has groups, or that can copy last month, skips
-  // the "any categories yet?" read. Starter groups are only for a first plan.
-  if (loaded.groups.length > 0 || loaded.canCopyPrevious) return loaded;
+  if (loaded.groups.length > 0) return loaded;
 
-  const seeded = await ensureBudgetDefaults(date);
-  if (!seeded.seeded) return loaded;
-  return loadBudgetMonth(date, scope);
+  const ensured = await ensureBudgetMonthFromRecent(date);
+  if (ensured.ok && ensured.copied) {
+    return loadBudgetMonth(date, scope);
+  }
+
+  if (ensured.ok && ensured.status === 'no_source') {
+    const seeded = await ensureBudgetDefaults(date);
+    if (seeded.seeded) return loadBudgetMonth(date, scope);
+  }
+
+  return loaded;
 });
 
 async function loadBudgetMonth(
@@ -86,11 +94,20 @@ async function loadBudgetMonth(
   const supabase = await createClient();
   const householdId = currentUser.household_id;
   const { monthNumber, yearNumber } = getMonthAndYearNumberFromDate(date);
-  const previous = shiftMonth(monthNumber, yearNumber, -1);
   const monthParam = toMonthParam(monthNumber, yearNumber);
   const label = monthLabel(monthNumber, yearNumber);
-  const previousMonthParam = toMonthParam(previous.monthNumber, previous.year);
-  const previousLabel = monthLabel(previous.monthNumber, previous.year);
+  const calendarPrevious = shiftMonth(monthNumber, yearNumber, -1);
+  const template = await loadRecentTemplateMonth(
+    supabase,
+    householdId,
+    monthNumber,
+    yearNumber,
+  );
+  const previousMonthParam =
+    template?.param ??
+    toMonthParam(calendarPrevious.monthNumber, calendarPrevious.year);
+  const previousLabel =
+    template?.label ?? monthLabel(calendarPrevious.monthNumber, calendarPrevious.year);
 
   let accountsQuery;
   if (scope === 'full') {
@@ -121,7 +138,7 @@ async function loadBudgetMonth(
     );
   }
 
-  const [incomeRes, categoryRes, prevRes, txnLoad, accountRes] =
+  const [incomeRes, categoryRes, txnLoad, accountRes] =
     await Promise.all([
       supabase
         .from('income')
@@ -131,12 +148,6 @@ async function loadBudgetMonth(
         .eq('year', yearNumber)
         .order('created_at', { ascending: true }),
       loadMonthCategories(supabase, householdId, monthNumber, yearNumber),
-      supabase
-        .from('categories')
-        .select('id', { count: 'exact', head: true })
-        .eq('household_id', householdId)
-        .eq('month', previous.monthNumber)
-        .eq('year', previous.year),
       transactionsQuery,
       accountsQuery,
     ]);
@@ -228,14 +239,14 @@ async function loadBudgetMonth(
       };
     });
 
-  const previousCount = prevRes.count ?? 0;
+  const previousCount = template ? 1 : 0;
 
   return {
     monthParam,
     monthLabel: label,
     previousMonthParam,
     previousMonthLabel: previousLabel,
-    canCopyPrevious: groups.length === 0 && previousCount > 0 && !prevRes.error,
+    canCopyPrevious: groups.length === 0 && previousCount > 0,
     income,
     groups,
     transactions,
@@ -324,6 +335,25 @@ function withoutMissingColumn(
     return { ...columns, withDebt: false };
   }
   return null;
+}
+
+async function loadRecentTemplateMonth(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  householdId: string,
+  monthNumber: number,
+  yearNumber: number,
+): Promise<{ param: string; label: string } | null> {
+  const { data, error } = await supabase
+    .from('categories')
+    .select('year, month')
+    .eq('household_id', householdId);
+
+  if (error) {
+    console.error('loadRecentTemplateMonth:', error);
+    return null;
+  }
+
+  return pickRecentTemplateMonth(data ?? [], yearNumber, monthNumber);
 }
 
 async function loadMonthCategories(

@@ -28,6 +28,33 @@ export const SHORT_MONTH_LABELS = [
   'Dec',
 ] as const;
 
+export function budgetMonthSortKey(year: number, monthNumber: number) {
+  return year * 12 + (monthNumber - 1);
+}
+
+/** Most recent planned month strictly before the target, from category month stamps. */
+export function findRecentTemplateMonth(
+  rows: { year: number | null; month: number | null }[],
+  targetYear: number,
+  targetMonth: number,
+) {
+  const targetKey = budgetMonthSortKey(targetYear, targetMonth);
+  let best: { year: number; month: number; key: number } | null = null;
+  for (const row of rows) {
+    if (typeof row.year !== 'number' || typeof row.month !== 'number') continue;
+    const key = budgetMonthSortKey(row.year, row.month);
+    if (key >= targetKey) continue;
+    if (!best || key > best.key) {
+      best = { year: row.year, month: row.month, key };
+    }
+  }
+  if (!best) return null;
+  return {
+    param: toMonthParam(best.month, best.year),
+    label: monthLabel(best.month, best.year),
+  };
+}
+
 export function shiftMonth(monthNumber: number, year: number, delta: number) {
   const date = new Date(year, monthNumber - 1 + delta, 1);
   return {

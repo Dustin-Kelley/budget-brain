@@ -1,0 +1,239 @@
+-- When a household opens an empty budget month, copy structure from the most
+-- recent earlier month that already has groups. Idempotent and race-safe.
+
+create or replace function public.budget_month_sort_key(p_year integer, p_month integer)
+returns bigint
+language sql
+immutable
+as $$
+  select (p_year::bigint * 12) + (p_month - 1);
+$$;
+
+comment on function public.budget_month_sort_key(integer, integer) is
+  'Monotonic key for ordering household budget months.';
+
+-- One row per household month that was auto-filled from a template. Prevents
+-- duplicate bootstrap attempts if advisory locking is bypassed.
+create table if not exists public.budget_month_bootstrap (
+  household_id uuid not null references public.household (id) on delete cascade,
+  year integer not null check (year >= 1970 and year < 2100),
+  month integer not null check (month between 1 and 12),
+  source_year integer not null,
+  source_month integer not null check (source_month between 1 and 12),
+  bootstrapped_at timestamptz not null default now(),
+  primary key (household_id, year, month)
+);
+
+comment on table public.budget_month_bootstrap is
+  'Tracks auto-copied budget months for idempotency; not exposed to clients.';
+
+revoke all on table public.budget_month_bootstrap from public, anon, authenticated;
+grant all on table public.budget_month_bootstrap to service_role;
+
+create or replace function public.ensure_budget_month_from_recent(
+  p_month integer,
+  p_year integer
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_hid uuid;
+  v_uid uuid;
+  v_target_key bigint;
+  v_src_year integer;
+  v_src_month integer;
+  v_existing integer;
+  v_cat record;
+  v_new_cat_id uuid;
+  v_item record;
+  v_income record;
+  v_lock_key bigint;
+begin
+  v_uid := auth.uid();
+  v_hid := public.current_household_id();
+  if v_hid is null or v_uid is null then
+    raise exception 'not_authenticated' using errcode = '42501';
+  end if;
+
+  if p_month is null or p_year is null or p_month < 1 or p_month > 12 then
+    raise exception 'invalid_month' using errcode = '22023';
+  end if;
+
+  v_target_key := public.budget_month_sort_key(p_year, p_month);
+  v_lock_key := hashtextextended(
+    v_hid::text || ':' || p_year::text || ':' || p_month::text,
+    0
+  );
+  perform pg_advisory_xact_lock(v_lock_key);
+
+  select count(*)::integer into v_existing
+  from public.categories
+  where household_id = v_hid
+    and year = p_year
+    and month = p_month;
+
+  if v_existing > 0 then
+    return jsonb_build_object(
+      'status', 'already_has_plan',
+      'copied', false
+    );
+  end if;
+
+  -- Clear failed bootstrap markers so a retry can proceed.
+  delete from public.budget_month_bootstrap b
+  where b.household_id = v_hid
+    and b.year = p_year
+    and b.month = p_month
+    and not exists (
+      select 1
+      from public.categories c
+      where c.household_id = v_hid
+        and c.year = p_year
+        and c.month = p_month
+    );
+
+  select c.year, c.month
+  into v_src_year, v_src_month
+  from public.categories c
+  where c.household_id = v_hid
+    and public.budget_month_sort_key(c.year, c.month) < v_target_key
+  order by public.budget_month_sort_key(c.year, c.month) desc
+  limit 1;
+
+  if v_src_year is null then
+    return jsonb_build_object(
+      'status', 'no_source',
+      'copied', false
+    );
+  end if;
+
+  begin
+    insert into public.budget_month_bootstrap (
+      household_id,
+      year,
+      month,
+      source_year,
+      source_month
+    ) values (
+      v_hid,
+      p_year,
+      p_month,
+      v_src_year,
+      v_src_month
+    );
+  exception
+    when unique_violation then
+      select count(*)::integer into v_existing
+      from public.categories
+      where household_id = v_hid
+        and year = p_year
+        and month = p_month;
+      if v_existing > 0 then
+        return jsonb_build_object(
+          'status', 'already_has_plan',
+          'copied', false
+        );
+      end if;
+      raise;
+  end;
+
+  for v_cat in
+    select id, name, color, sort_order, created_at
+    from public.categories
+    where household_id = v_hid
+      and year = v_src_year
+      and month = v_src_month
+    order by sort_order asc nulls last, created_at asc, id asc
+  loop
+    insert into public.categories (
+      name,
+      household_id,
+      month,
+      year,
+      color,
+      sort_order,
+      created_at
+    ) values (
+      v_cat.name,
+      v_hid,
+      p_month,
+      p_year,
+      v_cat.color,
+      v_cat.sort_order,
+      v_cat.created_at
+    )
+    returning id into v_new_cat_id;
+
+    for v_item in
+      select li.name, li.planned_amount, li.due_day, li.debt_id, li.created_at
+      from public.line_items li
+      where li.category_id = v_cat.id
+      order by li.created_at asc, li.id asc
+    loop
+      insert into public.line_items (
+        name,
+        category_id,
+        created_by,
+        planned_amount,
+        month,
+        year,
+        due_day,
+        debt_id,
+        created_at
+      ) values (
+        v_item.name,
+        v_new_cat_id,
+        v_uid,
+        v_item.planned_amount,
+        p_month,
+        p_year,
+        v_item.due_day,
+        v_item.debt_id,
+        v_item.created_at
+      );
+    end loop;
+  end loop;
+
+  for v_income in
+    select i.name, i.amount, i.created_by
+    from public.income i
+    where i.household_id = v_hid
+      and i.year = v_src_year
+      and i.month = v_src_month
+    order by i.created_at asc, i.id asc
+  loop
+    insert into public.income (
+      name,
+      amount,
+      created_by,
+      household_id,
+      month,
+      year
+    ) values (
+      v_income.name,
+      v_income.amount,
+      coalesce(v_income.created_by, v_uid),
+      v_hid,
+      p_month,
+      p_year
+    );
+  end loop;
+
+  return jsonb_build_object(
+    'status', 'copied',
+    'copied', true,
+    'source_year', v_src_year,
+    'source_month', v_src_month
+  );
+end;
+$$;
+
+revoke all on function public.ensure_budget_month_from_recent(integer, integer) from public;
+grant execute on function public.ensure_budget_month_from_recent(integer, integer)
+  to authenticated, service_role;
+
+comment on function public.ensure_budget_month_from_recent(integer, integer) is
+  'If the target month has no groups, copy groups, line items (planned only), and income from the most recent earlier planned month.';

@@ -17,11 +17,7 @@ import { insertCategory } from '@/lib/budget/writeCategory';
 import { isCategoryColorKey, nextCategoryColorKey } from '@/lib/category-colors';
 import { listCategoryColorSlots } from '@/app/queries/categoryColors';
 import { transactionsHaveAccountLink } from '@/app/queries/budgetAccountLink';
-import { rolloverBudget } from '@/app/mutations/rolloverBudget';
-import {
-  revalidateBudgetPeers,
-  revalidateBudgetViews,
-} from '@/app/mutations/revalidateAppPaths';
+import { revalidateBudgetPeers } from '@/app/mutations/revalidateAppPaths';
 import { cleanDescription, cleanName } from '@/lib/budget/names';
 import type { BudgetKind } from '@/lib/budget/types';
 
@@ -524,32 +520,24 @@ export async function copyPreviousBudget(input: {
   fromMonth: string;
   toMonth: string;
 }) {
-  const { supabase, householdId } = await context();
-  const { monthNumber, yearNumber } = getMonthAndYearNumberFromDate(
-    input.toMonth,
+  const { ensureBudgetMonthFromRecent } = await import(
+    '@/app/mutations/ensureBudgetMonthFromRecent'
   );
-  const { count, error: countError } = await supabase
-    .from('categories')
-    .select('id', { count: 'exact', head: true })
-    .eq('household_id', householdId)
-    .eq('month', monthNumber)
-    .eq('year', yearNumber);
-
-  if (countError) return { error: 'Could not check this month.' };
-  if ((count ?? 0) > 0) {
+  const ensured = await ensureBudgetMonthFromRecent(input.toMonth);
+  if (!ensured.ok) {
+    return { error: ensured.error };
+  }
+  if (ensured.status === 'already_has_plan') {
     return {
       error: 'This month already has groups. Copy is only for an empty month.',
     };
   }
-
-  const result = await rolloverBudget({
-    fromDate: input.fromMonth,
-    toDate: input.toMonth,
-  });
-  if (!result.success) {
-    return { error: result.error?.message ?? 'Could not copy last month.' };
+  if (ensured.status === 'no_source') {
+    return { error: 'No earlier month has a plan to copy.' };
   }
-  revalidateBudgetViews();
+  if (!ensured.copied) {
+    return { error: 'Could not copy last month.' };
+  }
   return { error: null };
 }
 

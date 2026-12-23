@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { parseEnsureMonthRpc } from '@/lib/budget/ensureMonthFromRecent';
+
+describe('parseEnsureMonthRpc', () => {
+  it('maps a copied payload to source month labels', () => {
+    const parsed = parseEnsureMonthRpc({
+      status: 'copied',
+      copied: true,
+      source_year: 2026,
+      source_month: 3,
+    });
+    assert.equal(parsed.ok, true);
+    if (!parsed.ok) return;
+    assert.equal(parsed.status, 'copied');
+    assert.equal(parsed.sourceMonthParam, 'March-2026');
+  });
+});

@@ -57,6 +57,9 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
  day can save. Debts also need
  `20261202142544_debts.sql` on that hosted project before a debt can be saved
  or a budget item can be linked to one.
+- Auto-copying an empty month from the most recent earlier plan also needs
+ `20261223163000_ensure_budget_month_from_recent.sql` on the hosted project
+ (adds the `ensure_budget_month_from_recent` RPC).
 
 ### Client router cache and mutations
 
