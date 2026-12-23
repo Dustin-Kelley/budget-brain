@@ -24,7 +24,7 @@ export function DebtProgress({
         aria-label='Paid off'
       >
         <div
-          className='h-full bg-[var(--bb-text)]'
+          className='h-full bg-[var(--bb-good)]'
           style={{ width: `${width}%` }}
         />
       </div>

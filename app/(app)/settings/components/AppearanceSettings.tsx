@@ -162,9 +162,16 @@ function Option({
     >
       {preview}
       <div className='flex items-start gap-2.5'>
-        <span className='mt-0.5 flex size-[15px] flex-none items-center justify-center rounded-full border-[1.5px] border-[var(--bb-line)]'>
+        <span
+          className='mt-0.5 flex size-[15px] flex-none items-center justify-center rounded-full border-[1.5px] border-[var(--bb-line)]'
+          style={
+            selected
+              ? { borderColor: 'var(--bb-accent)' }
+              : undefined
+          }
+        >
           <span
-            className='size-[7px] rounded-full bg-[var(--bb-text)]'
+            className='size-[7px] rounded-full bg-[var(--bb-accent)]'
             style={{ opacity: selected ? 1 : 0 }}
           />
         </span>
