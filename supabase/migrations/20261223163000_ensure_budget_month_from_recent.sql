@@ -1,25 +1,46 @@
 -- When a household opens an empty budget month, copy structure from the most
 -- recent earlier month that already has groups. Idempotent and race-safe.
+-- Hosted production uses numeric for budget month/year; local init aligns.
 
-create or replace function public.budget_month_sort_key(p_year integer, p_month integer)
+alter table public.categories
+  alter column month type numeric using month::numeric,
+  alter column year type numeric using year::numeric;
+
+alter table public.line_items
+  alter column month type numeric using month::numeric,
+  alter column year type numeric using year::numeric;
+
+alter table public.income
+  alter column month type numeric using month::numeric,
+  alter column year type numeric using year::numeric;
+
+alter table public.transactions
+  alter column month type numeric using month::numeric,
+  alter column year type numeric using year::numeric;
+
+drop function if exists public.ensure_budget_month_from_recent(integer, integer);
+drop function if exists public.find_recent_planned_budget_month(integer, integer);
+drop function if exists public.budget_month_sort_key(integer, integer);
+
+create or replace function public.budget_month_sort_key(p_year numeric, p_month numeric)
 returns bigint
 language sql
 immutable
 as $$
-  select (p_year::bigint * 12) + (p_month - 1);
+  select (trunc(p_year)::bigint * 12) + (trunc(p_month)::bigint - 1);
 $$;
 
-comment on function public.budget_month_sort_key(integer, integer) is
-  'Monotonic key for ordering household budget months.';
+comment on function public.budget_month_sort_key(numeric, numeric) is
+  'Monotonic key for ordering household budget months (numeric year/month stamps).';
 
 -- One row per household month that was auto-filled from a template. Prevents
 -- duplicate bootstrap attempts if advisory locking is bypassed.
 create table if not exists public.budget_month_bootstrap (
   household_id uuid not null references public.household (id) on delete cascade,
-  year integer not null check (year >= 1970 and year < 2100),
-  month integer not null check (month between 1 and 12),
-  source_year integer not null,
-  source_month integer not null check (source_month between 1 and 12),
+  year numeric not null check (year >= 1970 and year < 2100),
+  month numeric not null check (month >= 1 and month <= 12),
+  source_year numeric not null,
+  source_month numeric not null check (source_month >= 1 and source_month <= 12),
   bootstrapped_at timestamptz not null default now(),
   primary key (household_id, year, month)
 );
@@ -33,8 +54,8 @@ comment on table public.budget_month_bootstrap is
   'Tracks auto-copied budget months for idempotency; RLS on, no client policies — only security definer RPCs touch it.';
 
 create or replace function public.find_recent_planned_budget_month(
-  p_month integer,
-  p_year integer
+  p_month numeric,
+  p_year numeric
 )
 returns jsonb
 language sql
@@ -43,7 +64,10 @@ security definer
 set search_path = public, pg_temp
 as $$
   select (
-    select jsonb_build_object('year', c.year, 'month', c.month)
+    select jsonb_build_object(
+      'year', trunc(c.year)::int,
+      'month', trunc(c.month)::int
+    )
     from public.categories c
     where c.household_id = public.current_household_id()
       and public.budget_month_sort_key(c.year, c.month)
@@ -53,16 +77,16 @@ as $$
   );
 $$;
 
-revoke all on function public.find_recent_planned_budget_month(integer, integer) from public;
-grant execute on function public.find_recent_planned_budget_month(integer, integer)
+revoke all on function public.find_recent_planned_budget_month(numeric, numeric) from public;
+grant execute on function public.find_recent_planned_budget_month(numeric, numeric)
   to authenticated, service_role;
 
-comment on function public.find_recent_planned_budget_month(integer, integer) is
+comment on function public.find_recent_planned_budget_month(numeric, numeric) is
   'Read-only: latest earlier household month that has at least one category.';
 
 create or replace function public.ensure_budget_month_from_recent(
-  p_month integer,
-  p_year integer
+  p_month numeric,
+  p_year numeric
 )
 returns jsonb
 language plpgsql
@@ -73,8 +97,8 @@ declare
   v_hid uuid;
   v_uid uuid;
   v_target_key bigint;
-  v_src_year integer;
-  v_src_month integer;
+  v_src_year numeric;
+  v_src_month numeric;
   v_existing integer;
   v_cat record;
   v_new_cat_id uuid;
@@ -103,8 +127,8 @@ begin
   select count(*)::integer into v_existing
   from public.categories
   where household_id = v_hid
-    and year = p_year
-    and month = p_month;
+    and year is not distinct from p_year
+    and month is not distinct from p_month;
 
   if v_existing > 0 then
     return jsonb_build_object(
@@ -113,17 +137,16 @@ begin
     );
   end if;
 
-  -- Clear failed bootstrap markers so a retry can proceed.
   delete from public.budget_month_bootstrap b
   where b.household_id = v_hid
-    and b.year = p_year
-    and b.month = p_month
+    and b.year is not distinct from p_year
+    and b.month is not distinct from p_month
     and not exists (
       select 1
       from public.categories c
       where c.household_id = v_hid
-        and c.year = p_year
-        and c.month = p_month
+        and c.year is not distinct from p_year
+        and c.month is not distinct from p_month
     );
 
   select c.year, c.month
@@ -160,8 +183,8 @@ begin
       select count(*)::integer into v_existing
       from public.categories
       where household_id = v_hid
-        and year = p_year
-        and month = p_month;
+        and year is not distinct from p_year
+        and month is not distinct from p_month;
       if v_existing > 0 then
         return jsonb_build_object(
           'status', 'already_has_plan',
@@ -175,8 +198,8 @@ begin
     select id, name, color, sort_order, created_at
     from public.categories
     where household_id = v_hid
-      and year = v_src_year
-      and month = v_src_month
+      and year is not distinct from v_src_year
+      and month is not distinct from v_src_month
     order by sort_order asc nulls last, created_at asc, id asc
   loop
     insert into public.categories (
@@ -231,16 +254,16 @@ begin
   select count(*)::integer into v_target_income
   from public.income
   where household_id = v_hid
-    and year = p_year
-    and month = p_month;
+    and year is not distinct from p_year
+    and month is not distinct from p_month;
 
   if v_target_income = 0 then
     for v_income in
       select i.name, i.amount, i.created_by
       from public.income i
       where i.household_id = v_hid
-        and i.year = v_src_year
-        and i.month = v_src_month
+        and i.year is not distinct from v_src_year
+        and i.month is not distinct from v_src_month
       order by i.created_at asc, i.id asc
     loop
       insert into public.income (
@@ -264,15 +287,15 @@ begin
   return jsonb_build_object(
     'status', 'copied',
     'copied', true,
-    'source_year', v_src_year,
-    'source_month', v_src_month
+    'source_year', trunc(v_src_year)::int,
+    'source_month', trunc(v_src_month)::int
   );
 end;
 $$;
 
-revoke all on function public.ensure_budget_month_from_recent(integer, integer) from public;
-grant execute on function public.ensure_budget_month_from_recent(integer, integer)
+revoke all on function public.ensure_budget_month_from_recent(numeric, numeric) from public;
+grant execute on function public.ensure_budget_month_from_recent(numeric, numeric)
   to authenticated, service_role;
 
-comment on function public.ensure_budget_month_from_recent(integer, integer) is
+comment on function public.ensure_budget_month_from_recent(numeric, numeric) is
   'If the target month has no groups, copy groups, line items (planned only), and income from the most recent earlier planned month.';

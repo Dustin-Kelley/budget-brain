@@ -203,7 +203,7 @@ async function loadMonthRows(db: UserDb, monthNumber: number, year: number) {
          from public.categories c
          where c.household_id = public.current_household_id()
            and public.budget_month_sort_key(c.year, c.month)
-             < public.budget_month_sort_key($2::int, $1::int)
+             < public.budget_month_sort_key($2::numeric, $1::numeric)
          order by public.budget_month_sort_key(c.year, c.month) desc
          limit 1`,
         [monthNumber, year],
@@ -1267,7 +1267,7 @@ export async function copyPreviousMonth(db: UserDb, monthParam: string): Promise
   if (isProblem(month)) return month;
 
   const result = await db.sql.query<{ payload: Record<string, unknown> }>(
-    `select public.ensure_budget_month_from_recent($1::int, $2::int) as payload`,
+    `select public.ensure_budget_month_from_recent($1::numeric, $2::numeric) as payload`,
     [month.monthNumber, month.year],
   );
   const payload = result.rows[0]?.payload;

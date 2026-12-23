@@ -35,14 +35,11 @@ export function parseEnsureMonthRpc(data: RpcRow | null): EnsureMonthFromRecentR
 
   let sourceMonthParam: string | null = null;
   let sourceMonthLabel: string | null = null;
-  if (
-    typeof data.source_year === 'number' &&
-    typeof data.source_month === 'number' &&
-    data.source_month >= 1 &&
-    data.source_month <= 12
-  ) {
-    sourceMonthParam = toMonthParam(data.source_month, data.source_year);
-    sourceMonthLabel = monthLabel(data.source_month, data.source_year);
+  const sourceYear = rpcMonthField(data.source_year);
+  const sourceMonth = rpcMonthField(data.source_month);
+  if (sourceYear !== null && sourceMonth !== null && sourceMonth >= 1 && sourceMonth <= 12) {
+    sourceMonthParam = toMonthParam(Math.trunc(sourceMonth), Math.trunc(sourceYear));
+    sourceMonthLabel = monthLabel(Math.trunc(sourceMonth), Math.trunc(sourceYear));
   }
 
   return {
@@ -59,14 +56,27 @@ export function ensureMonthRpcArgs(date: string | undefined) {
   return { p_month: monthNumber, p_year: yearNumber };
 }
 
+function rpcMonthField(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
 export function parseRecentPlannedMonthRpc(
   data: unknown,
 ): { year: number; month: number } | null {
   if (!data || typeof data !== 'object') return null;
-  const row = data as { year?: number; month?: number };
-  if (typeof row.year !== 'number' || typeof row.month !== 'number') return null;
-  if (row.month < 1 || row.month > 12) return null;
-  return { year: row.year, month: row.month };
+  const row = data as { year?: unknown; month?: unknown };
+  const year = rpcMonthField(row.year);
+  const month = rpcMonthField(row.month);
+  if (year === null || month === null) return null;
+  if (month < 1 || month > 12) return null;
+  return { year: Math.trunc(year), month: Math.trunc(month) };
 }
 
 export function templateMonthLabels(row: { year: number; month: number } | null) {

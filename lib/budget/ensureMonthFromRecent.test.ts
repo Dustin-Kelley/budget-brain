@@ -26,4 +26,9 @@ describe('parseRecentPlannedMonthRpc', () => {
     const row = parseRecentPlannedMonthRpc({ year: 2026, month: 1 });
     assert.equal(templateMonthLabels(row)?.param, 'January-2026');
   });
+
+  it('coerces numeric-like strings from jsonb', () => {
+    const row = parseRecentPlannedMonthRpc({ year: '2026', month: '3' });
+    assert.equal(row?.month, 3);
+  });
 });
