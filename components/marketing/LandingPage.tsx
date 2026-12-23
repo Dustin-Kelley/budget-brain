@@ -39,11 +39,15 @@ export function LandingPage() {
           <div className='flex items-center gap-3 md:gap-4'>
             <a
               href='#how-it-works'
-              className='hidden text-sm text-[var(--landing-sub)] hover:text-[var(--landing-text)] md:inline'
+              className='landing-link hidden text-sm md:inline'
             >
               How it works
             </a>
-            <Link href='/login' className='landing-btn-outline'>
+            <Link
+              href='/login'
+              className='landing-btn-outline'
+              data-slot='button'
+            >
               Sign in
             </Link>
           </div>
@@ -65,6 +69,7 @@ export function LandingPage() {
             <Link
               href='/login'
               className='landing-btn-indigo mt-8 w-full max-w-xs md:w-auto'
+              data-slot='button'
             >
               Get started
             </Link>
@@ -80,7 +85,7 @@ export function LandingPage() {
             <div className='landing-hero-fade hidden md:block'>
               <DesktopBudgetMockup />
             </div>
-            <div className='mx-auto max-w-[280px] md:hidden'>
+            <div className='relative z-[1] mx-auto max-w-[280px] md:hidden'>
               <MobileHomeMockup />
             </div>
           </div>
@@ -130,6 +135,7 @@ export function LandingPage() {
             <Link
               href='/login'
               className='landing-btn-indigo mt-8 inline-flex w-full max-w-xs sm:w-auto'
+              data-slot='button'
             >
               Get started
             </Link>
@@ -140,7 +146,7 @@ export function LandingPage() {
       <footer className='bb-safe-bottom border-t border-[var(--landing-border)]'>
         <div className='landing-shell flex flex-col items-center justify-between gap-4 py-6 sm:flex-row'>
           <p className='text-xs text-[var(--landing-dim)]'>
-            &copy; 2026 Budget Brain
+            &copy; {new Date().getFullYear()} Budget Brain
           </p>
           <FooterLinks />
         </div>
@@ -174,17 +180,11 @@ function FeatureGrid() {
 function FooterLinks() {
   return (
     <div className='flex gap-4'>
-      <Link
-        href='/privacy'
-        className='text-xs text-[var(--landing-sub)] hover:text-[var(--landing-text)]'
-      >
+      <Link href='/privacy' className='landing-link text-xs'>
         <span className='hidden sm:inline'>Privacy Policy</span>
         <span className='sm:hidden'>Privacy</span>
       </Link>
-      <Link
-        href='/support'
-        className='text-xs text-[var(--landing-sub)] hover:text-[var(--landing-text)]'
-      >
+      <Link href='/support' className='landing-link text-xs'>
         Support
       </Link>
     </div>

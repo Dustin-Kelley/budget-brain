@@ -6,7 +6,7 @@ const description =
   'Plan the month, track spending, and see where your money goes. Zero-based budgeting without bank connections.';
 
 const siteUrl =
-  process.env.NEXT_PUBLIC_APP_URL ??
+  process.env.NEXT_PUBLIC_APP_URL?.trim() ||
   'https://budget-brain-kappa.vercel.app';
 
 export const metadata: Metadata = {
