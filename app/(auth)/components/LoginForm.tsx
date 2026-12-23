@@ -84,7 +84,7 @@ export function LoginForm({
 
   return (
     <div className={cn('flex w-full flex-col', className)} {...props}>
-      <div className='bb-card w-full gap-8 py-8 sm:py-10'>
+      <div className='bb-card flex w-full flex-col gap-8 py-8 sm:py-10'>
         <div className='flex flex-col gap-3 px-5 text-center sm:px-8'>
           <h1 className='text-2xl font-semibold tracking-tight sm:text-3xl'>
             {step === 'email' ? 'Welcome' : 'Enter verification code'}
