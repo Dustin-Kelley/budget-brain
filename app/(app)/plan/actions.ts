@@ -523,7 +523,9 @@ export async function copyPreviousBudget(input: {
   const { ensureBudgetMonthFromRecent } = await import(
     '@/app/mutations/ensureBudgetMonthFromRecent'
   );
-  const ensured = await ensureBudgetMonthFromRecent(input.toMonth);
+  const ensured = await ensureBudgetMonthFromRecent(input.toMonth, {
+    revalidate: true,
+  });
   if (!ensured.ok) {
     return { error: ensured.error };
   }

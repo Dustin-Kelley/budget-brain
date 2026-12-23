@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parseEnsureMonthRpc } from '@/lib/budget/ensureMonthFromRecent';
+import {
+  parseEnsureMonthRpc,
+  parseRecentPlannedMonthRpc,
+  templateMonthLabels,
+} from '@/lib/budget/ensureMonthFromRecent';
 
 describe('parseEnsureMonthRpc', () => {
   it('maps a copied payload to source month labels', () => {
@@ -14,5 +18,12 @@ describe('parseEnsureMonthRpc', () => {
     if (!parsed.ok) return;
     assert.equal(parsed.status, 'copied');
     assert.equal(parsed.sourceMonthParam, 'March-2026');
+  });
+});
+
+describe('parseRecentPlannedMonthRpc', () => {
+  it('maps a lookup payload to labels', () => {
+    const row = parseRecentPlannedMonthRpc({ year: 2026, month: 1 });
+    assert.equal(templateMonthLabels(row)?.param, 'January-2026');
   });
 });

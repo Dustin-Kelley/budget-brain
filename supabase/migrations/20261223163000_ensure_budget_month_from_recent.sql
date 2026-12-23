@@ -24,11 +24,41 @@ create table if not exists public.budget_month_bootstrap (
   primary key (household_id, year, month)
 );
 
-comment on table public.budget_month_bootstrap is
-  'Tracks auto-copied budget months for idempotency; not exposed to clients.';
-
 revoke all on table public.budget_month_bootstrap from public, anon, authenticated;
 grant all on table public.budget_month_bootstrap to service_role;
+
+alter table public.budget_month_bootstrap enable row level security;
+
+comment on table public.budget_month_bootstrap is
+  'Tracks auto-copied budget months for idempotency; RLS on, no client policies — only security definer RPCs touch it.';
+
+create or replace function public.find_recent_planned_budget_month(
+  p_month integer,
+  p_year integer
+)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select (
+    select jsonb_build_object('year', c.year, 'month', c.month)
+    from public.categories c
+    where c.household_id = public.current_household_id()
+      and public.budget_month_sort_key(c.year, c.month)
+        < public.budget_month_sort_key(p_year, p_month)
+    order by public.budget_month_sort_key(c.year, c.month) desc
+    limit 1
+  );
+$$;
+
+revoke all on function public.find_recent_planned_budget_month(integer, integer) from public;
+grant execute on function public.find_recent_planned_budget_month(integer, integer)
+  to authenticated, service_role;
+
+comment on function public.find_recent_planned_budget_month(integer, integer) is
+  'Read-only: latest earlier household month that has at least one category.';
 
 create or replace function public.ensure_budget_month_from_recent(
   p_month integer,
@@ -51,6 +81,7 @@ declare
   v_item record;
   v_income record;
   v_lock_key bigint;
+  v_target_income integer;
 begin
   v_uid := auth.uid();
   v_hid := public.current_household_id();
@@ -197,30 +228,38 @@ begin
     end loop;
   end loop;
 
-  for v_income in
-    select i.name, i.amount, i.created_by
-    from public.income i
-    where i.household_id = v_hid
-      and i.year = v_src_year
-      and i.month = v_src_month
-    order by i.created_at asc, i.id asc
-  loop
-    insert into public.income (
-      name,
-      amount,
-      created_by,
-      household_id,
-      month,
-      year
-    ) values (
-      v_income.name,
-      v_income.amount,
-      coalesce(v_income.created_by, v_uid),
-      v_hid,
-      p_month,
-      p_year
-    );
-  end loop;
+  select count(*)::integer into v_target_income
+  from public.income
+  where household_id = v_hid
+    and year = p_year
+    and month = p_month;
+
+  if v_target_income = 0 then
+    for v_income in
+      select i.name, i.amount, i.created_by
+      from public.income i
+      where i.household_id = v_hid
+        and i.year = v_src_year
+        and i.month = v_src_month
+      order by i.created_at asc, i.id asc
+    loop
+      insert into public.income (
+        name,
+        amount,
+        created_by,
+        household_id,
+        month,
+        year
+      ) values (
+        v_income.name,
+        v_income.amount,
+        coalesce(v_income.created_by, v_uid),
+        v_hid,
+        p_month,
+        p_year
+      );
+    end loop;
+  end if;
 
   return jsonb_build_object(
     'status', 'copied',

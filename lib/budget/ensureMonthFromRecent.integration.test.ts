@@ -62,7 +62,7 @@ test('ensure_budget_month_from_recent copies the most recent earlier plan', asyn
     const category = await db.sql.query<{ id: string }>(
       `insert into public.categories
          (name, household_id, month, year, color, sort_order)
-       values ('Home', public.current_household_id(), 1, 2026, 'slate', 1)
+       values ('Home', public.current_household_id(), 1, 2026, 'honey', 1)
        returning id`,
     );
     const categoryId = category.rows[0].id;
@@ -105,6 +105,39 @@ test('ensure_budget_month_from_recent copies the most recent earlier plan', asyn
       `select public.ensure_budget_month_from_recent(4, 2026) as payload`,
     );
     assert.equal(second.rows[0]?.payload.status, 'already_has_plan');
+  });
+});
+
+test('ensure_budget_month_from_recent does not duplicate target income', async (t) => {
+  const seed = await seedHousehold();
+  t.after(async () => {
+    await cleanup(seed.householdId, seed.userId);
+  });
+
+  await withUser(seed.userId, async (db) => {
+    await db.sql.query(
+      `insert into public.categories
+         (name, household_id, month, year, color, sort_order)
+       values ('Source', public.current_household_id(), 1, 2026, 'honey', 1)`,
+    );
+    await db.sql.query(
+      `insert into public.income
+         (name, amount, created_by, household_id, month, year)
+       values ('Source pay', 1000, auth.uid(), public.current_household_id(), 1, 2026)`,
+    );
+    await db.sql.query(
+      `insert into public.income
+         (name, amount, created_by, household_id, month, year)
+       values ('Already here', 50, auth.uid(), public.current_household_id(), 3, 2026)`,
+    );
+    const result = await db.sql.query<{ payload: { status: string } }>(
+      `select public.ensure_budget_month_from_recent(3, 2026) as payload`,
+    );
+    assert.equal(result.rows[0]?.payload.status, 'copied');
+    const income = await db.sql.query<{ n: number }>(
+      `select count(*)::int as n from public.income where month = 3 and year = 2026`,
+    );
+    assert.equal(income.rows[0]?.n, 1);
   });
 });
 

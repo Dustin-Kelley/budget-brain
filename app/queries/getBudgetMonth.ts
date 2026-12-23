@@ -6,7 +6,12 @@ import { getMonthAndYearNumberFromDate } from '@/lib/utils';
 import { kindFromType, money } from '@/lib/budget/math';
 import { resolveCategoryColor } from '@/lib/category-colors';
 import { ensureBudgetDefaults } from '@/app/mutations/ensureBudgetDefaults';
-import { ensureBudgetMonthFromRecent } from '@/app/mutations/ensureBudgetMonthFromRecent';
+import {
+  ensureMonthRpcArgs,
+  invokeEnsureBudgetMonthFromRecent,
+  parseRecentPlannedMonthRpc,
+  templateMonthLabels,
+} from '@/lib/budget/ensureMonthFromRecent';
 import { orderCategories } from '@/lib/budget/categoryOrder';
 import { storedDueDay } from '@/lib/budget/dueDay';
 import {
@@ -18,12 +23,7 @@ import {
   isMissingAvatarColumn,
 } from '@/lib/budget/schema';
 import type { BudgetSubmitter } from '@/lib/budget/types';
-import {
-  findRecentTemplateMonth as pickRecentTemplateMonth,
-  monthLabel,
-  shiftMonth,
-  toMonthParam,
-} from '@/lib/budget/month';
+import { monthLabel, shiftMonth, toMonthParam } from '@/lib/budget/month';
 import type {
   BudgetAccount,
   BudgetGroup,
@@ -71,7 +71,8 @@ export const getBudgetMonth = cache(async function getBudgetMonth(
   if (loaded.loadError) return loaded;
   if (loaded.groups.length > 0) return loaded;
 
-  const ensured = await ensureBudgetMonthFromRecent(date);
+  const supabaseForEnsure = await createClient();
+  const ensured = await invokeEnsureBudgetMonthFromRecent(supabaseForEnsure, date);
   if (ensured.ok && ensured.copied) {
     return loadBudgetMonth(date, scope);
   }
@@ -97,17 +98,6 @@ async function loadBudgetMonth(
   const monthParam = toMonthParam(monthNumber, yearNumber);
   const label = monthLabel(monthNumber, yearNumber);
   const calendarPrevious = shiftMonth(monthNumber, yearNumber, -1);
-  const template = await loadRecentTemplateMonth(
-    supabase,
-    householdId,
-    monthNumber,
-    yearNumber,
-  );
-  const previousMonthParam =
-    template?.param ??
-    toMonthParam(calendarPrevious.monthNumber, calendarPrevious.year);
-  const previousLabel =
-    template?.label ?? monthLabel(calendarPrevious.monthNumber, calendarPrevious.year);
 
   let accountsQuery;
   if (scope === 'full') {
@@ -138,7 +128,7 @@ async function loadBudgetMonth(
     );
   }
 
-  const [incomeRes, categoryRes, txnLoad, accountRes] =
+  const [incomeRes, categoryRes, txnLoad, accountRes, templateRpc] =
     await Promise.all([
       supabase
         .from('income')
@@ -150,9 +140,23 @@ async function loadBudgetMonth(
       loadMonthCategories(supabase, householdId, monthNumber, yearNumber),
       transactionsQuery,
       accountsQuery,
+      supabase.rpc('find_recent_planned_budget_month', ensureMonthRpcArgs(date)),
     ]);
 
-  const failed = incomeRes.error ?? categoryRes.error ?? txnLoad.error;
+  const template = templateMonthLabels(
+    parseRecentPlannedMonthRpc(templateRpc.data),
+  );
+  const previousMonthParam =
+    template?.param ??
+    toMonthParam(calendarPrevious.monthNumber, calendarPrevious.year);
+  const previousLabel =
+    template?.label ?? monthLabel(calendarPrevious.monthNumber, calendarPrevious.year);
+
+  const failed =
+    incomeRes.error ??
+    categoryRes.error ??
+    txnLoad.error ??
+    templateRpc.error;
   if (failed) {
     console.error(failed);
     return emptyMonth(
@@ -335,25 +339,6 @@ function withoutMissingColumn(
     return { ...columns, withDebt: false };
   }
   return null;
-}
-
-async function loadRecentTemplateMonth(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  householdId: string,
-  monthNumber: number,
-  yearNumber: number,
-): Promise<{ param: string; label: string } | null> {
-  const { data, error } = await supabase
-    .from('categories')
-    .select('year, month')
-    .eq('household_id', householdId);
-
-  if (error) {
-    console.error('loadRecentTemplateMonth:', error);
-    return null;
-  }
-
-  return pickRecentTemplateMonth(data ?? [], yearNumber, monthNumber);
 }
 
 async function loadMonthCategories(

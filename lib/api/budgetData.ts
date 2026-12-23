@@ -167,17 +167,6 @@ export function transactionJson(row: TxnRow, householdId: string) {
   };
 }
 
-async function ensureBudgetMonthFromRecentSql(
-  db: UserDb,
-  monthNumber: number,
-  year: number,
-) {
-  await db.sql.query(
-    `select public.ensure_budget_month_from_recent($1::int, $2::int)`,
-    [monthNumber, year],
-  );
-}
-
 async function loadMonthRows(db: UserDb, monthNumber: number, year: number) {
   const [incomeRes, categoryRes, itemRes, txnRes, templateRes, syncRes] =
     await Promise.all([
@@ -286,7 +275,6 @@ export async function budgetMonthContext(
 ): Promise<ApiResult> {
   const month = parseMonthOrProblem(monthParam);
   if (isProblem(month)) return month;
-  await ensureBudgetMonthFromRecentSql(db, month.monthNumber, month.year);
   const rows = await loadMonthRows(db, month.monthNumber, month.year);
   const models = toBudgetModels(rows);
   const totals = budgetTotals(models);

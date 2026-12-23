@@ -1,5 +1,7 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { getMonthAndYearNumberFromDate } from '@/lib/utils';
 import { monthLabel, toMonthParam } from '@/lib/budget/month';
+import type { Database } from '@/supabase/supabase';
 
 export type EnsureMonthFromRecentResult =
   | {
@@ -55,4 +57,39 @@ export function parseEnsureMonthRpc(data: RpcRow | null): EnsureMonthFromRecentR
 export function ensureMonthRpcArgs(date: string | undefined) {
   const { monthNumber, yearNumber } = getMonthAndYearNumberFromDate(date);
   return { p_month: monthNumber, p_year: yearNumber };
+}
+
+export function parseRecentPlannedMonthRpc(
+  data: unknown,
+): { year: number; month: number } | null {
+  if (!data || typeof data !== 'object') return null;
+  const row = data as { year?: number; month?: number };
+  if (typeof row.year !== 'number' || typeof row.month !== 'number') return null;
+  if (row.month < 1 || row.month > 12) return null;
+  return { year: row.year, month: row.month };
+}
+
+export function templateMonthLabels(row: { year: number; month: number } | null) {
+  if (!row) return null;
+  return {
+    param: toMonthParam(row.month, row.year),
+    label: monthLabel(row.month, row.year),
+  };
+}
+
+/** Calls ensure_budget_month_from_recent. Safe during RSC render (no revalidation). */
+export async function invokeEnsureBudgetMonthFromRecent(
+  supabase: SupabaseClient<Database>,
+  date: string | undefined,
+): Promise<EnsureMonthFromRecentResult> {
+  const { data, error } = await supabase.rpc('ensure_budget_month_from_recent', {
+    ...ensureMonthRpcArgs(date),
+  });
+
+  if (error) {
+    console.error('ensure_budget_month_from_recent:', error);
+    return { ok: false, error: error.message };
+  }
+
+  return parseEnsureMonthRpc(data as RpcRow | null);
 }
