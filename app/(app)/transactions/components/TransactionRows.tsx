@@ -281,7 +281,7 @@ function AssignControl({
   const trigger = (
     <button
       type='button'
-      className='bb-chip shrink-0'
+      className='bb-ghost bb-ghost-accent shrink-0 px-2.5 py-1.5 text-[12.5px]'
       aria-label={`Assign ${title}`}
     >
       Assign
