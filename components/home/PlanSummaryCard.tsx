@@ -31,20 +31,20 @@ export function PlanSummaryCard({ budget }: { budget: BudgetMonth }) {
   const hasGroups = groups.length > 0;
 
   return (
-    <section className='bb-card flex flex-col gap-5 px-4 py-4 sm:px-6 sm:py-[22px]'>
+    <section className='bb-card flex flex-col gap-5 px-4 py-4 sm:px-6 sm:py-5'>
       <div>
-        <h2 className='text-[18px] font-semibold tracking-[-0.015em]'>
+        <h2 className='text-[17px] font-semibold tracking-[-0.02em]'>
           {budget.monthLabel}
         </h2>
         <p
-          className='mt-0.5 text-[13.5px] text-pretty'
+          className='mt-1 text-[13px] font-medium text-pretty'
           style={{ color: statusColor }}
         >
           {status}
         </p>
       </div>
 
-      <dl className='grid grid-cols-3 gap-2 sm:gap-3'>
+      <dl className='grid grid-cols-3 gap-3 border-y border-[var(--bb-line-2)] py-3'>
         <Total
           label='Income'
           value={totals.income}
@@ -81,12 +81,12 @@ export function PlanSummaryCard({ budget }: { budget: BudgetMonth }) {
 
 function Total({ label, value }: { label: string; value: number }) {
   return (
-    <div className='min-w-0 rounded-[12px] bg-[var(--bb-surface-2)] px-2.5 py-2.5 sm:px-3'>
-      <dt className='text-[11px] tracking-[0.08em] text-[var(--bb-dim)] uppercase'>
+    <div className='min-w-0'>
+      <dt className='text-[10px] tracking-[0.1em] text-[var(--bb-dim)] uppercase'>
         {label}
       </dt>
       <dd
-        className='mt-0.5 truncate text-[15px] font-semibold tracking-[-0.02em] tabular-nums sm:text-[18px]'
+        className='mt-1 truncate text-[15px] font-semibold tracking-[-0.02em] tabular-nums sm:text-[17px]'
         title={formatCurrency(value)}
       >
         {formatCurrency(value)}

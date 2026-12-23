@@ -75,6 +75,7 @@ import {
   CategoryDot,
 } from '@/components/bb/CategoryColorPicker';
 import { SpendBar } from '@/components/bb/SpendBar';
+import { BudgetMeterPill } from '@/components/bb/BudgetMeterPill';
 import { MoneyField, NameField } from './BudgetFields';
 import { CategoryOrderButtons } from './CategoryOrderButtons';
 import { AddTransactionFab } from './AddTransactionFab';
@@ -322,12 +323,20 @@ export function BudgetScreen({
         </p>
       ) : null}
 
-      <BudgetBanner
+      <BudgetMeterPill
         income={totals.income}
         budgeted={totals.budgeted}
         spent={totals.spent}
         left={totals.left}
         zero={zero}
+        groups={figures}
+        onAssign={() => {
+          setEditing(true);
+          document.getElementById('budget-groups')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        }}
       />
 
       <div className='flex flex-wrap items-center justify-between gap-3'>
@@ -383,7 +392,11 @@ export function BudgetScreen({
           }}
         />
       ) : (
-        figures.map((group, index) => {
+        <div
+          id='budget-groups'
+          className='flex flex-col gap-4'
+        >
+        {figures.map((group, index) => {
           const source = budget.groups.find((row) => row.id === group.id);
           if (!source) return null;
           const above = budget.groups[index - 1];
@@ -411,7 +424,8 @@ export function BudgetScreen({
               onMove={moveGroup}
             />
           );
-        })
+        })}
+        </div>
       )}
 
       {editing || budget.groups.length === 0 ? (
@@ -494,94 +508,6 @@ function findOpenItem(
     };
   }
   return null;
-}
-
-function BudgetBanner({
-  income,
-  budgeted,
-  spent,
-  left,
-  zero,
-}: {
-  income: number;
-  budgeted: number;
-  spent: number;
-  left: number;
-  zero: boolean;
-}) {
-  const over = left < 0 && !zero;
-  const empty = income === 0 && budgeted === 0;
-  let title = 'Left to budget';
-  let detail = 'Assign the rest of this month’s income.';
-  let tone = 'var(--bb-good-text)';
-  let background = 'var(--bb-good-tint)';
-  let border = 'var(--bb-good)';
-
-  if (empty) {
-    detail = 'Add this month’s income, then assign every dollar.';
-    tone = 'var(--bb-text)';
-    background = 'var(--bb-surface)';
-    border = 'var(--bb-line)';
-  } else if (zero) {
-    title = 'Every dollar has a job';
-    detail = 'Income and planned spending match.';
-  } else if (over) {
-    title = 'Over budget';
-    detail = 'Planned spending is higher than income. Pull something back.';
-    tone = 'var(--bb-bad-text)';
-    background = 'var(--bb-bad-tint)';
-    border = 'var(--bb-bad)';
-  }
-
-  return (
-    <section
-      aria-live='polite'
-      className='bb-card flex flex-col gap-4 px-4 py-4 sm:px-6 sm:py-5'
-      style={{ background, borderColor: border }}
-    >
-      <div className='flex flex-col gap-4'>
-        <div>
-          <div
-            className='text-[13px] font-semibold'
-            style={{ color: tone }}
-          >
-            {title}
-          </div>
-          <div className='bb-display mt-1'>
-            {zero ? formatCurrency(0) : formatCurrency(Math.abs(left))}
-          </div>
-          <p className='mt-1 text-[13.5px] text-[var(--bb-sub)]'>{detail}</p>
-        </div>
-        <dl className='grid grid-cols-3 gap-2 sm:gap-4 sm:text-right'>
-          <Stat
-            label='Income'
-            value={income}
-          />
-          <Stat
-            label='Budgeted'
-            value={budgeted}
-          />
-          <Stat
-            label='Spent'
-            value={spent}
-          />
-        </dl>
-      </div>
-    </section>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div>
-      <dt className='text-[11px] tracking-[0.08em] text-[var(--bb-dim)] uppercase'>
-        {label}
-      </dt>
-      <dd className='text-[15px] font-semibold tabular-nums sm:text-base'>
-        {formatCurrency(value)}
-      </dd>
-    </div>
-  );
 }
 
 function IncomeSection({
