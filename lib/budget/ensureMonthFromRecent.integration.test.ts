@@ -85,7 +85,9 @@ test('ensure_budget_month_from_recent copies the most recent earlier plan', asyn
     assert.equal(first.rows[0]?.payload.copied, true);
 
     const groups = await db.sql.query<{ name: string | null; month: number; year: number }>(
-      `select name, month, year from public.categories order by month`,
+      `select name, trunc(month)::int as month, trunc(year)::int as year
+       from public.categories
+       order by month`,
     );
     assert.equal(groups.rows.length, 2);
     assert.equal(groups.rows[1].month, 4);

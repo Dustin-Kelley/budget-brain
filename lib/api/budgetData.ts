@@ -88,8 +88,8 @@ const TXN_SELECT = `
     t.created_by,
     t.external_id,
     t.updated_at,
-    t.month,
-    t.year,
+    trunc(t.month)::int as month,
+    trunc(t.year)::int as year,
     li.name as line_item_name,
     c.id as group_id,
     c.name as group_name
@@ -199,7 +199,7 @@ async function loadMonthRows(db: UserDb, monthNumber: number, year: number) {
         [monthNumber, year],
       ),
       db.sql.query<{ year: number; month: number }>(
-        `select c.year, c.month
+        `select trunc(c.year)::int as year, trunc(c.month)::int as month
          from public.categories c
          where c.household_id = public.current_household_id()
            and public.budget_month_sort_key(c.year, c.month)
@@ -493,7 +493,7 @@ export async function updateIncome(
     `update public.income
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, amount, month, year`,
+     returning id, name, amount, trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
   const row = updated.rows[0];
@@ -613,7 +613,8 @@ export async function updateCategory(
     `update public.categories
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, color, sort_order, created_at, month, year`,
+     returning id, name, color, sort_order, created_at,
+               trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
   const row = updated.rows[0];
@@ -676,7 +677,8 @@ export async function reorderCategory(
 
 async function categoryMonth(db: UserDb, categoryId: string) {
   const result = await db.sql.query<{ month: number; year: number }>(
-    `select month, year from public.categories where id = $1`,
+    `select trunc(month)::int as month, trunc(year)::int as year
+     from public.categories where id = $1`,
     [categoryId],
   );
   return result.rows[0] ?? null;
@@ -799,7 +801,8 @@ export async function updateLineItem(
     `update public.line_items
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, planned_amount, due_day, debt_id, category_id, created_at, month, year`,
+     returning id, name, planned_amount, due_day, debt_id, category_id, created_at,
+               trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
   const row = updated.rows[0];
@@ -984,7 +987,7 @@ export async function listTransactions(
 
 async function lineItemForMonth(db: UserDb, lineItemId: string, month: number, year: number) {
   const result = await db.sql.query<{ month: number | null; year: number | null }>(
-    `select c.month, c.year
+    `select trunc(c.month)::int as month, trunc(c.year)::int as year
      from public.line_items li
      join public.categories c on c.id = li.category_id
      where li.id = $1`,
