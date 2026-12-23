@@ -919,11 +919,11 @@
       white-space: nowrap;
     }
     .bb-chip,
-    .bb-solid,
-    .bb-ghost {
+    .bb-solid {
       min-height: 44px;
     }
     .bb-ghost {
+      min-height: 44px;
       padding-left: 14px;
       padding-right: 14px;
     }
