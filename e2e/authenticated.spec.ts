@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { format } from 'date-fns';
 import { test, expect } from '@playwright/test';
 
+import { clearE2eIncomeForMonth } from './helpers/plan-db';
+
 test.describe('signed-in flows', () => {
   test('budget page shows the current month', async ({ page }) => {
     const monthLabel = format(new Date(), 'MMMM yyyy');
@@ -15,6 +17,8 @@ test.describe('signed-in flows', () => {
     const incomeName = `E2E Paycheck ${randomUUID().slice(0, 8)}`;
     const incomeAmount = '2500';
     const e2eMonth = 'January-2099';
+
+    await clearE2eIncomeForMonth(1, 2099);
 
     await page.goto(`/plan?month=${e2eMonth}`);
     await expect(page.getByTestId('budget-meter')).toBeVisible();

@@ -1,5 +1,7 @@
 import pg from 'pg';
 
+import { resolveDatabaseUrl } from '../../lib/api/db';
+
 const { Client } = pg;
 
 function sleep(ms: number) {
@@ -7,8 +9,10 @@ function sleep(ms: number) {
 }
 
 export async function markOnboardingComplete(email: string) {
-  const connectionString =
-    process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+  const connectionString = resolveDatabaseUrl();
+  if (!connectionString) {
+    throw new Error('DATABASE_URL is required for e2e onboarding setup');
+  }
   const client = new Client({ connectionString });
   await client.connect();
   try {
