@@ -17,7 +17,17 @@ export const SETTINGS_ITEM = {
 
 export type NavItem = (typeof NAV_ITEMS)[number] | typeof SETTINGS_ITEM;
 
+const SECONDARY_TITLES: Record<string, string> = {
+  '/help': 'Help',
+};
+
 export function screenTitle(pathname: string): string {
+  for (const [href, label] of Object.entries(SECONDARY_TITLES)) {
+    if (pathname === href || pathname.startsWith(`${href}/`)) {
+      return label;
+    }
+  }
+
   const match = [...NAV_ITEMS, SETTINGS_ITEM].find((item) =>
     item.href === '/' ? pathname === '/' : pathname.startsWith(item.href),
   );

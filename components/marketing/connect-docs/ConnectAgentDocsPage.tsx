@@ -201,6 +201,9 @@ export function ConnectAgentDocsPage() {
             <Link href='/welcome' className='landing-link text-xs'>
               Home
             </Link>
+            <Link href='/security' className='landing-link text-xs'>
+              Security
+            </Link>
             <Link href='/privacy' className='landing-link text-xs'>
               Privacy
             </Link>

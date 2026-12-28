@@ -149,6 +149,25 @@ export default async function SettingsPage({
       </section>
 
       <section>
+        <div className='bb-kicker mb-3'>Help</div>
+        <div className='bb-card px-4 py-4 sm:px-[22px]'>
+          <Link
+            href='/help'
+            className='bb-row bb-row-last flex items-center gap-3 no-underline hover:bg-transparent'
+          >
+            <Icon
+              name='lightbulb'
+              size={19}
+              className='flex-none'
+              color='var(--bb-text)'
+            />
+            <span className='min-w-0 flex-1 text-[var(--bb-text)]'>Help center</span>
+            <span className='text-[12.5px] text-[var(--bb-dim)]'>Guides &amp; FAQs</span>
+          </Link>
+        </div>
+      </section>
+
+      <section>
         <div className='bb-kicker mb-3'>Danger zone</div>
         <div className='bb-card flex flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:px-6 sm:py-5'>
           <p className='text-[13px] text-[var(--bb-sub)] sm:min-w-[220px] sm:flex-1'>

@@ -23,6 +23,20 @@ export default function PrivacyPolicyPage() {
           Last updated: March 10, 2026
         </p>
 
+        <div className='mb-10 rounded-xl border bg-muted/40 p-5'>
+          <p className='text-sm text-muted-foreground leading-relaxed'>
+            For encryption, row-level security, agent scopes, and vulnerability
+            disclosure, see our{' '}
+            <Link
+              href='/security'
+              className='font-medium text-primary underline underline-offset-4 hover:text-primary/80'
+            >
+              Security &amp; trust
+            </Link>{' '}
+            page.
+          </p>
+        </div>
+
         <div className='prose prose-neutral max-w-none space-y-8 text-foreground'>
           <section>
             <h2 className='text-xl font-semibold mb-3'>Introduction</h2>
@@ -160,7 +174,13 @@ export default function PrivacyPolicyPage() {
           <p className='text-xs text-muted-foreground'>
             &copy; {new Date().getFullYear()} Budget Brain. All rights reserved.
           </p>
-          <div className='flex gap-4'>
+          <div className='flex flex-wrap gap-4'>
+            <Link
+              href='/security'
+              className='text-xs text-muted-foreground hover:text-foreground transition-colors'
+            >
+              Security
+            </Link>
             <Link
               href='/privacy'
               className='text-xs text-muted-foreground hover:text-foreground transition-colors'

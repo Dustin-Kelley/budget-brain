@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 
+import { LegalFooterLinks } from '@/components/marketing/legal/LegalFooterLinks';
 import { Wordmark } from '@/components/ui/wordmark';
 import { AgentChatMock } from './mockups/AgentChatMock';
 import { HeroBudgetMockup } from './mockups/HeroBudgetMockup';
@@ -143,7 +144,10 @@ export function LandingPage() {
               </article>
             ))}
           </div>
-          <p className='mt-8 text-center'>
+          <p className='mt-8 flex flex-col items-center justify-center gap-2 text-center sm:flex-row sm:gap-6'>
+            <Link href='/security' className='landing-link text-sm font-medium'>
+              Security &amp; trust →
+            </Link>
             <Link href='/docs' className='landing-link text-sm font-medium'>
               Read the connect guide →
             </Link>
@@ -233,21 +237,5 @@ export function LandingPage() {
 }
 
 function FooterLinks() {
-  return (
-    <div className='flex flex-wrap justify-center gap-4 sm:justify-end'>
-      <Link href='/docs' className='landing-link text-xs'>
-        Connect your agent
-      </Link>
-      <Link href='/docs/api' className='landing-link text-xs'>
-        API reference
-      </Link>
-      <Link href='/privacy' className='landing-link text-xs'>
-        <span className='hidden sm:inline'>Privacy Policy</span>
-        <span className='sm:hidden'>Privacy</span>
-      </Link>
-      <Link href='/support' className='landing-link text-xs'>
-        Support
-      </Link>
-    </div>
-  );
+  return <LegalFooterLinks />;
 }

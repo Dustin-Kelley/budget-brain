@@ -24,6 +24,26 @@ export default function SupportPage() {
           Need help with Budget Brain? We&apos;re here for you.
         </p>
 
+        <div className='mb-6 rounded-xl border bg-muted/40 p-5'>
+          <p className='text-sm text-muted-foreground leading-relaxed'>
+            Signed in? Browse the in-app{' '}
+            <Link
+              href='/help'
+              className='font-medium text-primary underline underline-offset-4 hover:text-primary/80'
+            >
+              Help center
+            </Link>
+            . For security practices and disclosure, see{' '}
+            <Link
+              href='/security'
+              className='font-medium text-primary underline underline-offset-4 hover:text-primary/80'
+            >
+              Security &amp; trust
+            </Link>
+            .
+          </p>
+        </div>
+
         <div className='rounded-xl border bg-card p-6 md:p-8'>
           <div className='flex items-start gap-4'>
             <div className='size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0'>
@@ -52,7 +72,13 @@ export default function SupportPage() {
           <p className='text-xs text-muted-foreground'>
             &copy; {new Date().getFullYear()} Budget Brain. All rights reserved.
           </p>
-          <div className='flex gap-4'>
+          <div className='flex flex-wrap gap-4'>
+            <Link
+              href='/security'
+              className='text-xs text-muted-foreground hover:text-foreground transition-colors'
+            >
+              Security
+            </Link>
             <Link
               href='/privacy'
               className='text-xs text-muted-foreground hover:text-foreground transition-colors'
