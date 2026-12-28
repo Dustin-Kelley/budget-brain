@@ -70,10 +70,15 @@ Local sign-in does not send real email. The code and the sign-in link show up in
 | --- | --- |
 | `npm run dev` | Dev server (Turbopack) |
 | `npm run lint` | ESLint |
-| `npx tsc --noEmit` | Typecheck. There is no `typecheck` script. |
+| `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
+| `npm run test` | Unit + integration tests (`node:test` via `tsx`) |
+| `npm run test:unit` | Unit tests only (no Postgres) |
+| `npm run test:e2e` | Playwright smoke tests (needs local Supabase + build) |
 | `npm run build` | Production build |
 
-A pre-commit hook lints staged files. No test runner is configured.
+See [docs/testing.md](docs/testing.md) for CI parity (local Supabase, Mailpit sign-in, and Playwright).
+
+A pre-commit hook lints staged files only (no full test suite).
 
 ## Database
 
