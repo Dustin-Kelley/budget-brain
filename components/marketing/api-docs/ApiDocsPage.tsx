@@ -13,6 +13,12 @@ import {
 import '../landing.css';
 import './docs.css';
 import { CopyBlock } from './CopyBlock';
+import { InlineCodeText } from './InlineCodeText';
+
+function endpointPathLabel(endpoint: ApiDocEndpoint) {
+  if (endpoint.pathDisplay) return endpoint.pathDisplay;
+  return `${API_BASE_PATH}${endpoint.path}`;
+}
 
 const siteUrl =
   process.env.NEXT_PUBLIC_APP_URL?.trim() || 'https://www.budgetbrain.io';
@@ -26,10 +32,7 @@ function EndpointCard({ endpoint }: { endpoint: ApiDocEndpoint }) {
     <article id={endpoint.id} className='api-docs-card'>
       <div className='flex flex-wrap items-center gap-2'>
         <MethodBadge method={endpoint.method} />
-        <code className='api-docs-path'>
-          {API_BASE_PATH}
-          {endpoint.path}
-        </code>
+        <code className='api-docs-path'>{endpointPathLabel(endpoint)}</code>
       </div>
       <p className='mt-2 text-sm text-[var(--landing-text)]'>{endpoint.summary}</p>
       <div className='api-docs-meta'>
@@ -50,10 +53,15 @@ function EndpointCard({ endpoint }: { endpoint: ApiDocEndpoint }) {
             <strong className='text-[var(--landing-text)]'>Public</strong> — no API key
           </p>
         )}
-        {endpoint.params ? <p className='mt-1'>{endpoint.params}</p> : null}
+        {endpoint.params ? (
+          <p className='mt-1'>
+            <InlineCodeText text={endpoint.params} />
+          </p>
+        ) : null}
         {endpoint.body ? (
           <p className='mt-1'>
-            <strong className='text-[var(--landing-text)]'>Body:</strong> {endpoint.body}
+            <strong className='text-[var(--landing-text)]'>Body:</strong>{' '}
+            <InlineCodeText text={endpoint.body} />
           </p>
         ) : null}
       </div>
@@ -217,13 +225,27 @@ export function ApiDocsPage() {
             <section id='conventions' className='api-docs-section'>
               <h2>Conventions</h2>
               <ul>
-                <li>{API_CONVENTIONS.month}</li>
-                <li>{API_CONVENTIONS.money}</li>
-                <li>{API_CONVENTIONS.timezone}</li>
-                <li>{API_CONVENTIONS.bodyLimit}</li>
-                <li>{API_CONVENTIONS.successType}</li>
-                <li>{API_CONVENTIONS.errorType}</li>
-                <li>{API_CONVENTIONS.headers}</li>
+                <li>
+                  <InlineCodeText text={API_CONVENTIONS.month} />
+                </li>
+                <li>
+                  <InlineCodeText text={API_CONVENTIONS.money} />
+                </li>
+                <li>
+                  <InlineCodeText text={API_CONVENTIONS.timezone} />
+                </li>
+                <li>
+                  <InlineCodeText text={API_CONVENTIONS.bodyLimit} />
+                </li>
+                <li>
+                  <InlineCodeText text={API_CONVENTIONS.successType} />
+                </li>
+                <li>
+                  <InlineCodeText text={API_CONVENTIONS.errorType} />
+                </li>
+                <li>
+                  <InlineCodeText text={API_CONVENTIONS.headers} />
+                </li>
                 <li>{API_CONVENTIONS.noRateLimit}</li>
               </ul>
             </section>
@@ -250,7 +272,9 @@ export function ApiDocsPage() {
                       <td>
                         <code>{row.slug}</code>
                       </td>
-                      <td>{row.when}</td>
+                      <td>
+                        <InlineCodeText text={row.when} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -9,6 +9,8 @@ export type ApiDocEndpoint = {
   group: string;
   method: DocHttpMethod;
   path: string;
+  /** When set, shown in the path badge instead of {API_BASE_PATH}{path}. */
+  pathDisplay?: string;
   scope: string | null;
   auth: boolean;
   idempotent: boolean;
@@ -23,7 +25,8 @@ export const API_CONVENTIONS = {
   month: 'Path and query months use `January-2026` (full English month name, hyphen, four-digit year).',
   money: 'Amounts are decimal strings with two places, such as `"42.50"`.',
   timezone: 'Calendar month phase uses `America/Chicago`.',
-  bodyLimit: 'JSON request bodies must be at most 65,536 bytes.',
+  bodyLimit:
+    'JSON request bodies must be at most 65,536 characters (UTF-16 code units, per the API parser).',
   bearer:
     'Send `Authorization: Bearer bb_live_...` (or `bb_test_...` in test environments). Keys are created in the app, not via OAuth.',
   successType: 'Successful responses use `application/json`.',
@@ -105,12 +108,17 @@ export const API_DOC_ENDPOINTS: ApiDocEndpoint[] = [
     group: 'Discovery',
     method: 'GET',
     path: '/llms.txt',
+    pathDisplay: '/llms.txt',
     scope: null,
     auth: false,
     idempotent: false,
-    summary: 'Short plain-text guide for AI agents. Same content is also at /llms.txt on the site.',
+    summary:
+      'Short plain-text guide for AI agents at the site root. The same file is also served at GET /api/v1/llms.txt.',
     exampleRequest: `curl -s "${curlBase}/llms.txt"`,
-    exampleResponse: '# Budget Brain\\n...',
+    exampleResponse: `# Budget Brain
+
+Budget Brain is a zero-based envelope budget...
+`,
   },
   {
     id: 'me',
