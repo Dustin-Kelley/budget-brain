@@ -71,12 +71,12 @@ Local sign-in does not send real email. The code and sign-in link show up in Mai
 | `npm run dev` | Dev server (Turbopack) |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
-| `npm run test` | Unit + integration tests (`node:test` via `tsx`) |
+| `npm run test` | Unit tests always; integration only with local Postgres (CI runs both) |
 | `npm run test:unit` | Unit tests only (no Postgres) |
-| `npm run test:e2e` | Playwright smoke tests (needs local Supabase + build) |
+| `npm run test:e2e` | Playwright smoke tests (local Supabase only; CI runs on every PR) |
 | `npm run build` | Production build |
 
-See [docs/testing.md](docs/testing.md) for CI parity (local Supabase, Mailpit sign-in, and Playwright).
+See [docs/testing.md](docs/testing.md). Hosted Supabase is fine for `npm run dev`; local Supabase is optional and used for integration/e2e on your machine — CI covers those on every PR.
 
 A pre-commit hook lints staged files only (no full test suite).
 

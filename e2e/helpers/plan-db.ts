@@ -1,14 +1,11 @@
 import pg from 'pg';
 
-import { resolveDatabaseUrl } from '../../lib/api/db';
+import { requireLocalIntegrationDatabaseUrl } from '../../lib/test/localDatabase';
 
 const { Client } = pg;
 
 async function withLocalClient<T>(fn: (client: pg.Client) => Promise<T>): Promise<T> {
-  const connectionString = resolveDatabaseUrl();
-  if (!connectionString) {
-    throw new Error('DATABASE_URL is required for e2e database helpers');
-  }
+  const connectionString = requireLocalIntegrationDatabaseUrl();
   const client = new Client({ connectionString });
   await client.connect();
   try {

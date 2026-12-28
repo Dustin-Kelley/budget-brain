@@ -117,9 +117,12 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
 - Run (dev): `npm run dev`
 - Typecheck: `npm run typecheck` (or `npx tsc --noEmit`)
 - Unit tests only: `npm run test:unit` (no Postgres)
-- Unit + integration: `npm test` (needs local Supabase on port 54322; set env via
-  `eval "$(bash scripts/ci/write-github-env.sh)"` after `supabase start`)
-- E2e: `npm run build` then `npm run test:e2e` (Playwright; Mailpit magic-link
-  auth — same env as above). Details in `docs/testing.md`.
+- `npm test` always runs unit tests; integration suites run only when local Postgres
+  is reachable (`127.0.0.1`, `localhost`, or `::1`). With hosted `DATABASE_URL` and
+  no local stack, integration is skipped with a message — CI runs them on every PR.
+- E2e needs local Supabase (`eval "$(bash scripts/ci/write-github-env.sh)"` after
+  `supabase start`). Details in `docs/testing.md`.
 - CI on pull requests runs jobs **CI** (lint, typecheck, `npm test`) and **E2E**
   (build + Playwright) with a local `supabase start` — never hosted Supabase.
+- Daily dev can use hosted Supabase in `.env.local`; the local-only Postgres guard
+  applies only to integration tests and e2e DB helpers (`lib/test/localDatabase.ts`).

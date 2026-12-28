@@ -1,6 +1,6 @@
 import pg from 'pg';
 
-import { resolveDatabaseUrl } from '../../lib/api/db';
+import { requireLocalIntegrationDatabaseUrl } from '../../lib/test/localDatabase';
 
 const { Client } = pg;
 
@@ -9,10 +9,7 @@ function sleep(ms: number) {
 }
 
 export async function markOnboardingComplete(email: string) {
-  const connectionString = resolveDatabaseUrl();
-  if (!connectionString) {
-    throw new Error('DATABASE_URL is required for e2e onboarding setup');
-  }
+  const connectionString = requireLocalIntegrationDatabaseUrl();
   const client = new Client({ connectionString });
   await client.connect();
   try {

@@ -13,17 +13,6 @@ export type Sql = {
 
 let pool: Pool | null = null;
 
-export function isLocalDatabaseUrl(connectionString: string) {
-  try {
-    const hostname = new URL(
-      connectionString.replace(/^postgresql:\/\//, 'http://'),
-    ).hostname;
-    return hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '::1';
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Direct Postgres URL. Production must set DATABASE_URL.
  * Local dev uses the Supabase default (connects as `postgres`).
@@ -38,14 +27,7 @@ export function isLocalDatabaseUrl(connectionString: string) {
  */
 export function resolveDatabaseUrl() {
   const configured = process.env.DATABASE_URL?.trim();
-  if (configured) {
-    if (process.env.NODE_ENV !== 'production' && !isLocalDatabaseUrl(configured)) {
-      throw new Error(
-        'DATABASE_URL must point at local Postgres (127.0.0.1 or localhost) outside production',
-      );
-    }
-    return configured;
-  }
+  if (configured) return configured;
   if (process.env.NODE_ENV === 'production') return null;
   return 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 }
