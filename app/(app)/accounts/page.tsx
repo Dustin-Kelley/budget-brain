@@ -15,6 +15,8 @@ import { ACCOUNT_PURPOSES, formatCurrency } from '@/lib/ledger/constants';
 import { withMonth } from '@/lib/budget/month';
 import { Icon } from '@/components/shell/Icon';
 import { AccountsSkeleton } from '@/components/skeletons/AccountsSkeleton';
+import { getSpendCategories } from '@/app/queries/getSpendCategories';
+import { LedgerImportForm } from './LedgerImportForm';
 
 export default async function AccountsPage({
   searchParams,
@@ -39,9 +41,10 @@ export default async function AccountsPage({
 }
 
 async function AccountsBody({ month }: { month: string | undefined }) {
-  const [{ accounts }, budget] = await Promise.all([
+  const [{ accounts }, budget, { categories }] = await Promise.all([
     getAccounts(),
     getBudgetMonth(month),
+    getSpendCategories(),
   ]);
 
   const totalBalance = accounts.reduce(
@@ -62,16 +65,28 @@ async function AccountsBody({ month }: { month: string | undefined }) {
                 }. You keep these balances by hand.`}
           </p>
         </div>
-        <a
-          href='#add-account'
-          className='bb-solid'
-        >
-          <Icon
-            name='plus'
-            size={15}
-          />
-          Add an account
-        </a>
+        <div className='flex flex-wrap gap-2'>
+          <a
+            href='#import'
+            className='bb-ghost'
+          >
+            <Icon
+              name='arrows-left-right'
+              size={15}
+            />
+            Import
+          </a>
+          <a
+            href='#add-account'
+            className='bb-solid'
+          >
+            <Icon
+              name='plus'
+              size={15}
+            />
+            Add an account
+          </a>
+        </div>
       </div>
 
       {accounts.length > 0 && (
@@ -192,6 +207,24 @@ async function AccountsBody({ month }: { month: string | undefined }) {
           })}
         </div>
       )}
+
+      <div
+        id='import'
+        className='bb-card flex flex-col gap-4 px-4 py-5 sm:px-6 sm:py-[22px]'
+      >
+        <span className='bb-kicker'>Import transactions</span>
+        <LedgerImportForm
+          accounts={accounts.map((account) => ({
+            id: account.id,
+            name: account.name,
+            institution: account.institution,
+          }))}
+          categories={categories.map((category) => ({
+            id: category.id,
+            name: category.name,
+          }))}
+        />
+      </div>
 
       <div
         id='add-account'
