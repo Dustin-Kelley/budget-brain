@@ -14,8 +14,9 @@ test.describe('signed-in flows', () => {
   test('adds income and updates totals', async ({ page }) => {
     const incomeName = `E2E Paycheck ${randomUUID().slice(0, 8)}`;
     const incomeAmount = '2500';
+    const e2eMonth = 'January-2099';
 
-    await page.goto('/plan');
+    await page.goto(`/plan?month=${e2eMonth}`);
     await expect(page.getByTestId('budget-meter')).toBeVisible();
 
     await page.getByRole('textbox', { name: 'New income name' }).fill(incomeName);
