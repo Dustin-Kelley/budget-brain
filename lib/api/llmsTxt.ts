@@ -115,6 +115,16 @@ Use include=transactions on budget-month when you need full transaction detail i
 1. GET context/debts or /debts/{id}; cross-check line items with debt_id on the budget month.
 2. Use debts:write only when the user asks to change debts.
 
+## MCP tools (same auth and scopes as REST)
+
+Read: get_budget_overview, get_home_summary, find_transactions, review_unassigned_transactions, get_spending_by_category, list_recent_activity, list_debts, whoami.
+
+Write (budget:write unless noted): log_expense, log_income, set_category_budget, move_money_between_categories, create_category, prepare_month, set_income, update_income, delete_income, update_transaction, delete_transaction, rename_line_item, delete_line_item, rename_group, delete_group, undo_activity.
+
+Write (debts:write): update_debt — use apr or alias interest_rate; required_payment or alias minimum_payment; optional link_line_item_id / unlink_line_item_id. Unknown fields error; no silent ignore.
+
+Deletes: group delete cascades line items; line item delete unassigns transactions; income/transaction delete removes the row.
+
 ## Quick endpoint reference
 
 GET /context/budget-month?month=January-2026 — month snapshot

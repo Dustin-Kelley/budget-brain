@@ -193,7 +193,10 @@ function matchRoute(method: string, parts: string[], url: URL): RouteMatch | 'mi
   if (a === 'debts' && b && !c) {
     if (method === 'GET') return { scope: 'debts:read', run: (db) => getDebt(db, b) };
     if (method === 'PATCH') {
-      return { scope: 'debts:write', run: (db, body) => updateDebt(db, b, body) };
+      return {
+        scope: 'debts:write',
+        run: (db, body, _url, callerScopes) => updateDebt(db, b, body, callerScopes),
+      };
     }
     if (method === 'DELETE') return { scope: 'debts:write', run: (db) => deleteDebt(db, b) };
   }

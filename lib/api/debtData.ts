@@ -5,29 +5,65 @@ import {
   type DebtPaymentRecord,
   type DebtRecord,
 } from '@/lib/debts/present';
+import { updateLineItem } from './budgetData';
 import type { UserDb } from './db';
+import { normalizeDebtUpdateBody, DEBT_UPDATE_FIELDS } from './debtPatch';
 import { isoTimestamp, unknownField } from './fields';
 import { isUuid } from './keys';
 import { formatMoney } from './money';
 import { notFound, problem, validation, type ApiResult } from './problems';
 
-const DEBT_FIELDS = [
-  'name',
-  'lender',
-  'kind',
-  'original_balance',
-  'balance',
-  'balance_as_of',
-  'apr',
-  'term_months',
-  'required_payment',
-  'planned_payment',
-  'due_day',
-  'start_date',
-  'final_payment_date',
-  'notes',
-  'archived',
-] as const;
+function requireBudgetWriteForDebtLink(
+  scopes: string[] | undefined,
+  hasLink: boolean,
+): ApiResult | null {
+  if (!hasLink) return null;
+  if (scopes?.includes('budget:write')) return null;
+  return problem(
+    403,
+    'forbidden',
+    'Insufficient scope',
+    'Linking or unlinking a budget line item needs budget:write in addition to debts:write.',
+  );
+}
+
+async function validateDebtLineItemLink(
+  db: UserDb,
+  debtId: string,
+  linkLineItemId: string | null,
+  unlinkLineItemId: string | null,
+): Promise<ApiResult | null> {
+  if (linkLineItemId) {
+    const found = await db.sql.query<{ id: string }>(
+      `select id from public.line_items where id = $1`,
+      [linkLineItemId],
+    );
+    if (!found.rows[0]) {
+      return validation('That budget item was not found.', 'link_line_item_id');
+    }
+  }
+  if (unlinkLineItemId) {
+    const item = await db.sql.query<{ debt_id: string | null }>(
+      `select debt_id from public.line_items where id = $1`,
+      [unlinkLineItemId],
+    );
+    const row = item.rows[0];
+    if (!row) {
+      return validation('That budget item was not found.', 'unlink_line_item_id');
+    }
+    if (row.debt_id !== debtId) {
+      return validation(
+        'That budget item is not linked to this debt.',
+        'unlink_line_item_id',
+      );
+    }
+  }
+  return null;
+}
+
+async function rollbackDebtPatch(db: UserDb) {
+  await db.sql.query('rollback to savepoint debt_patch');
+}
 
 type DebtRow = {
   id: string;
@@ -95,7 +131,7 @@ function draftFromBody(
   body: Record<string, unknown>,
   base: DebtDraft | null,
 ): ApiResult | DebtDraft {
-  const extra = unknownField(body, [...DEBT_FIELDS]);
+  const extra = unknownField(body, [...DEBT_UPDATE_FIELDS]);
   if (extra) return validation(`Unknown field ${extra}.`, extra);
 
   const draft: DebtDraft = base
@@ -500,59 +536,119 @@ export async function updateDebt(
   db: UserDb,
   id: string,
   body: Record<string, unknown>,
+  callerScopes?: string[],
 ): Promise<ApiResult> {
   if (!isUuid(id)) return notFound('That debt was not found.');
+
   const current = await db.sql.query<DebtRow>(
     `select * from public.debts where id = $1`,
     [id],
   );
   const existing = current.rows[0];
   if (!existing) return notFound('That debt was not found.');
-  const draft = draftFromBody(body, draftFromRecord(asRecord(existing)));
-  if (isApiResult(draft)) return draft;
-  const parsed = parseDebtDraft(draft);
-  if (!parsed.ok) return validation(parsed.error);
-  const row = rowFromParsed(parsed);
-  const updated = await db.sql.query(
-    `update public.debts set
-       name = $1,
-       lender = $2,
-       kind = $3,
-       original_balance = $4,
-       balance = $5,
-       balance_as_of = $6,
-       apr = $7,
-       term_months = $8,
-       required_payment = $9,
-       planned_payment = $10,
-       due_day = $11,
-       start_date = $12,
-       final_payment_date = $13,
-       notes = $14,
-       archived = $15,
-       updated_at = now()
-     where id = $16
-     returning id`,
-    [
-      row.name,
-      row.lender,
-      row.kind,
-      row.original_balance,
-      row.balance,
-      row.balance_as_of,
-      row.apr,
-      row.term_months,
-      row.required_payment,
-      row.planned_payment,
-      row.due_day,
-      row.start_date,
-      row.final_payment_date,
-      row.notes,
-      row.archived,
-      id,
-    ],
+
+  if (Object.keys(body).length === 0) {
+    return getDebt(db, id);
+  }
+
+  const normalized = normalizeDebtUpdateBody(body);
+  if ('status' in normalized) return normalized;
+
+  const debtBody = normalized.debtBody;
+  const hasDebtFields = Object.keys(debtBody).length > 0;
+  const hasLink = Boolean(normalized.linkLineItemId || normalized.unlinkLineItemId);
+
+  if (!hasDebtFields && !hasLink) {
+    return getDebt(db, id);
+  }
+
+  const scopeProblem = requireBudgetWriteForDebtLink(callerScopes, hasLink);
+  if (scopeProblem) return scopeProblem;
+
+  const linkProblem = await validateDebtLineItemLink(
+    db,
+    id,
+    normalized.linkLineItemId,
+    normalized.unlinkLineItemId,
   );
-  if (!updated.rows[0]) return notFound('That debt was not found.');
+  if (linkProblem) return linkProblem;
+
+  await db.sql.query('savepoint debt_patch');
+
+  if (hasDebtFields) {
+    const draft = draftFromBody(debtBody, draftFromRecord(asRecord(existing)));
+    if (isApiResult(draft)) {
+      await rollbackDebtPatch(db);
+      return draft;
+    }
+    const parsed = parseDebtDraft(draft);
+    if (!parsed.ok) {
+      await rollbackDebtPatch(db);
+      return validation(parsed.error);
+    }
+    const row = rowFromParsed(parsed);
+    const updated = await db.sql.query(
+      `update public.debts set
+         name = $1,
+         lender = $2,
+         kind = $3,
+         original_balance = $4,
+         balance = $5,
+         balance_as_of = $6,
+         apr = $7,
+         term_months = $8,
+         required_payment = $9,
+         planned_payment = $10,
+         due_day = $11,
+         start_date = $12,
+         final_payment_date = $13,
+         notes = $14,
+         archived = $15,
+         updated_at = now()
+       where id = $16
+       returning id`,
+      [
+        row.name,
+        row.lender,
+        row.kind,
+        row.original_balance,
+        row.balance,
+        row.balance_as_of,
+        row.apr,
+        row.term_months,
+        row.required_payment,
+        row.planned_payment,
+        row.due_day,
+        row.start_date,
+        row.final_payment_date,
+        row.notes,
+        row.archived,
+        id,
+      ],
+    );
+    if (!updated.rows[0]) {
+      await rollbackDebtPatch(db);
+      return notFound('That debt was not found.');
+    }
+  }
+
+  if (normalized.linkLineItemId) {
+    const linked = await updateLineItem(db, normalized.linkLineItemId, { debt_id: id });
+    if (linked.status >= 400) {
+      await rollbackDebtPatch(db);
+      return linked;
+    }
+  }
+
+  if (normalized.unlinkLineItemId) {
+    const unlinked = await updateLineItem(db, normalized.unlinkLineItemId, { debt_id: null });
+    if (unlinked.status >= 400) {
+      await rollbackDebtPatch(db);
+      return unlinked;
+    }
+  }
+
+  await db.sql.query('release savepoint debt_patch');
   return getDebt(db, id);
 }
 
