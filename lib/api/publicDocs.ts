@@ -22,30 +22,81 @@ export type ApiDocEndpoint = {
 };
 
 export const API_CONVENTIONS = {
-  month: 'Path and query months use `January-2026` (full English month name, hyphen, four-digit year).',
-  money: 'Amounts are decimal strings with two places, such as `"42.50"`.',
-  timezone: 'Calendar month phase uses `America/Chicago`.',
+  month:
+    'A budget month looks like `January-2026` — full English month name, a hyphen, then the year. Use that in paths and query strings.',
+  money: 'Money is a string with two decimal places, like `"42.50"`.',
+  timezone:
+    'Whether a month is past, current, or future uses the `America/Chicago` calendar.',
   bodyLimit:
-    'JSON request bodies must be at most 65,536 characters (UTF-16 code units, per the API parser).',
+    'JSON bodies can be at most 65,536 characters (what the server counts as `text.length`).',
   bearer:
-    'Send `Authorization: Bearer bb_live_...` (or `bb_test_...` in test environments). Keys are created in the app, not via OAuth.',
-  successType: 'Successful responses use `application/json`.',
-  errorType: 'Error responses use `application/problem+json` (RFC 7807-style).',
-  headers: '`x-request-id` on every response; `cache-control: no-store`.',
-  noRateLimit: 'There is no application-level rate limiting in this API version.',
+    'Send your key as `Authorization: Bearer bb_live_...` (or `bb_test_...` in test). Keys are created in the app, not with OAuth.',
+  successType: 'Successful responses are JSON (`application/json`).',
+  errorType: 'Errors are JSON problem documents (`application/problem+json`).',
+  headers:
+    'Every response includes `x-request-id` (quote it if you contact support) and `cache-control: no-store`.',
+  noRateLimit: 'This API version does not apply a rate limit.',
 } as const;
 
 export const PROBLEM_STATUSES = [
-  { status: 400, slug: 'bad-request', when: 'Malformed JSON, missing query params, body too large.' },
-  { status: 400, slug: 'idempotency-key', when: 'Create without `Idempotency-Key` or with a non-UUID v4 value.' },
-  { status: 401, slug: 'unauthorized', when: 'Missing, invalid, or revoked API key.' },
-  { status: 403, slug: 'forbidden', when: 'Key lacks scope, wrong household, or cannot grant requested scopes.' },
-  { status: 404, slug: 'not-found', when: 'Unknown route or record.' },
-  { status: 409, slug: 'idempotency-conflict', when: 'Idempotency key reused with a different body or in progress.' },
-  { status: 409, slug: 'conflict', when: 'e.g. copy-previous when the month already has groups.' },
-  { status: 422, slug: 'validation-error', when: 'Field validation failed; see `errors` array.' },
-  { status: 500, slug: 'internal-error', when: 'Unexpected server error.' },
-  { status: 503, slug: 'unavailable', when: 'Database unreachable or agent API migration not applied.' },
+  {
+    status: 400,
+    slug: 'bad-request',
+    when:
+      'The request is not readable — bad JSON, a missing required query param, or a body that is too large. Fix the request and try again.',
+  },
+  {
+    status: 400,
+    slug: 'idempotency-key',
+    when:
+      'You called a create route without `Idempotency-Key`, or the value is not a UUID v4. Add a fresh UUID v4 header and retry.',
+  },
+  {
+    status: 401,
+    slug: 'unauthorized',
+    when:
+      'No key, a wrong key, or a revoked key. Check `Authorization: Bearer …` or create a new key in Settings.',
+  },
+  {
+    status: 403,
+    slug: 'forbidden',
+    when:
+      'The key is valid but not allowed — missing scope, wrong household, or trying to grant permissions the key does not have. Use a key with the listed scope or fewer scopes.',
+  },
+  {
+    status: 404,
+    slug: 'not-found',
+    when: 'That URL or record id does not exist. Check the path and id.',
+  },
+  {
+    status: 409,
+    slug: 'idempotency-conflict',
+    when:
+      'You reused an idempotency key with a different body, or a create with that key is still running. Wait, or use a new UUID v4 for a new create.',
+  },
+  {
+    status: 409,
+    slug: 'conflict',
+    when:
+      'The action does not fit the current data — for example, copy-previous when the month already has groups. Change the month or clear it first.',
+  },
+  {
+    status: 422,
+    slug: 'validation-error',
+    when:
+      'A field failed validation. Read `detail` and the `errors` list, fix those fields, and send again.',
+  },
+  {
+    status: 500,
+    slug: 'internal-error',
+    when: 'A server error. Retry once; if it persists, note the `request_id` from the response.',
+  },
+  {
+    status: 503,
+    slug: 'unavailable',
+    when:
+      'The API database is unreachable or the agent API migration is not applied on this environment. Retry later or check hosting setup.',
+  },
 ] as const;
 
 const curlBase = 'https://www.budgetbrain.io';
@@ -66,6 +117,9 @@ function authCurl(path: string, method = 'GET', body?: string, extraHeaders?: st
   return lines.join('\n');
 }
 
+/** First-call example for the docs quick start. */
+export const QUICK_START_CURL = authCurl(`/context/budget-month?month=${month}`);
+
 export const API_DOC_GROUPS = [
   'Discovery',
   'Profile',
@@ -78,6 +132,19 @@ export const API_DOC_GROUPS = [
   'API keys',
 ] as const;
 
+export const API_GROUP_INTROS: Record<(typeof API_DOC_GROUPS)[number], string> = {
+  Discovery: 'Health checks and machine-readable indexes — no API key needed.',
+  Profile: 'Who you are and who shares your household.',
+  'Budget context': 'Big snapshots of a budget month or home screen — good first reads.',
+  Income: 'Paychecks and other income lines for one budget month.',
+  'Groups and items':
+    'Groups are envelope categories; line items are the rows you plan and spend against inside a group.',
+  Transactions: 'Money in and out for a month — expenses and income entries.',
+  'Month utilities': 'Set up a new month quickly when it is still empty.',
+  Debts: 'Loans and balances, including payoff context.',
+  'API keys': 'List, create, or revoke keys when your key has profile permissions.',
+};
+
 export const API_DOC_ENDPOINTS: ApiDocEndpoint[] = [
   {
     id: 'health',
@@ -87,7 +154,7 @@ export const API_DOC_ENDPOINTS: ApiDocEndpoint[] = [
     scope: null,
     auth: false,
     idempotent: false,
-    summary: 'Liveness check. No authentication.',
+    summary: 'Check that the API is up. You do not need a key.',
     exampleRequest: `curl -s "${curlBase}${API_BASE_PATH}/health"`,
     exampleResponse: '{"status":"ok"}',
   },
@@ -99,7 +166,7 @@ export const API_DOC_ENDPOINTS: ApiDocEndpoint[] = [
     scope: null,
     auth: false,
     idempotent: false,
-    summary: 'OpenAPI 3.1 index of paths and scopes. No authentication.',
+    summary: 'Download a machine-readable list of routes and scopes. No key needed.',
     exampleRequest: `curl -s "${curlBase}${API_BASE_PATH}/openapi.json"`,
     exampleResponse: '{ "openapi": "3.1.0", "paths": { ... } }',
   },
@@ -113,7 +180,7 @@ export const API_DOC_ENDPOINTS: ApiDocEndpoint[] = [
     auth: false,
     idempotent: false,
     summary:
-      'Short plain-text guide for AI agents at the site root. The same file is also served at GET /api/v1/llms.txt.',
+      'Short plain-text guide for AI assistants at `/llms.txt`. The same text is available at `GET /api/v1/llms.txt`.',
     exampleRequest: `curl -s "${curlBase}/llms.txt"`,
     exampleResponse: `# Budget Brain
 
@@ -128,7 +195,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'profile:read',
     auth: true,
     idempotent: false,
-    summary: 'Signed-in user, household, and feature flags for this key.',
+    summary: 'See your profile, your household name, and which optional features this server supports.',
     exampleRequest: authCurl('/me'),
     exampleResponse:
       '{ "household_id": "…", "user": { "id", "email", "first_name", "last_name", "avatar_url" }, "household": { "id", "name" }, "capabilities": { "debts", "category_colors", … } }',
@@ -141,7 +208,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'profile:read',
     auth: true,
     idempotent: false,
-    summary: 'Household name and member list.',
+    summary: 'List everyone in your household and how the household is named.',
     exampleRequest: authCurl('/me/household'),
     exampleResponse:
       '{ "household_id": "…", "name": "Your Household", "members": [ { "id", "email", "first_name", … } ] }',
@@ -154,7 +221,8 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:read',
     auth: true,
     idempotent: false,
-    summary: 'Monotonic version for cross-device refresh (pairs with Realtime in the app).',
+    summary:
+      'Get a version number that bumps when the budget changes — useful to know when to refetch data.',
     exampleRequest: authCurl('/household/sync'),
     exampleResponse: '{ "household_id": "…", "version": 3, "updated_at": "2026-01-15T12:00:00.000Z" }',
   },
@@ -166,8 +234,10 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:read',
     auth: true,
     idempotent: false,
-    summary: 'Full month snapshot: income, groups, items, totals, and phase.',
-    params: 'Required query: `month=January-2026`. Optional: `include=transactions` to embed transactions.',
+    summary:
+      'Load one budget month in a single call — income, groups, line items, totals, and whether the month is past or current.',
+    params:
+      'Required query: `month=January-2026`. Optional: `include=transactions` to include transactions in the same response.',
     exampleRequest: authCurl(`/context/budget-month?month=${month}`),
     exampleResponse:
       '{ "household_id", "month": { "param", "label", "phase", … }, "income": […], "groups": […], "totals": { … } }',
@@ -180,8 +250,9 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:read',
     auth: true,
     idempotent: false,
-    summary: 'Home dashboard snapshot for a month, including spending projection when available.',
-    params: 'Required query: `month=January-2026`.',
+    summary:
+      'Load what the Home screen shows for a month, including a spending projection when the app can compute one.',
+    params: 'Required query: `month=January-2026` (same month format as everywhere else).',
     exampleRequest: authCurl(`/context/home?month=${month}`),
     exampleResponse:
       '{ "household_id", "month", "totals", "slices": […], "projection": { … } | null }',
@@ -194,7 +265,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'debts:read',
     auth: true,
     idempotent: false,
-    summary: 'Debt summaries for the household.',
+    summary: 'List debts with balances — a lighter view than the full detail route.',
     exampleRequest: authCurl('/context/debts'),
     exampleResponse: '{ "household_id", "data": [ { "id", "name", "balance", … } ] }',
   },
@@ -206,8 +277,9 @@ Budget Brain is a zero-based envelope budget...
     scope: 'debts:read',
     auth: true,
     idempotent: false,
-    summary: 'Single debt with schedule and linked budget items.',
-    params: 'Path `{id}`: debt UUID.',
+    summary:
+      'Load one debt with its payoff schedule and any budget line items linked to it.',
+    params: 'Path `{id}`: the debt’s UUID.',
     exampleRequest: authCurl('/context/debts/DEBT_UUID'),
     exampleResponse: '{ "household_id", "debt": { … }, "schedule": […], "linked_items": […] }',
   },
@@ -219,7 +291,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:read',
     auth: true,
     idempotent: false,
-    summary: 'Income lines for a month.',
+    summary: 'List every income line you planned for this budget month.',
     exampleRequest: authCurl(`/budget-months/${month}/income`),
     exampleResponse: `{ "household_id", "month": "${month}", "data": [ { "id", "name", "amount" } ] }`,
   },
@@ -231,8 +303,8 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: true,
-    summary: 'Add an income line.',
-    body: '`name` (string), `amount` (money string, zero allowed).',
+    summary: 'Add a new paycheck or other income line to the month.',
+    body: 'Send `name` (text) and `amount` (money string; zero is allowed).',
     exampleRequest: authCurl(
       `/budget-months/${month}/income`,
       'POST',
@@ -249,8 +321,8 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: false,
-    summary: 'Rename or change amount.',
-    body: 'Optional: `name`, `amount`.',
+    summary: 'Change the name or amount on an existing income line.',
+    body: 'Send either or both: `name`, `amount`.',
     exampleRequest: authCurl('/income/INCOME_UUID', 'PATCH', '{"amount":"2600.00"}'),
     exampleResponse: '{ "id", "household_id", "month", "name", "amount" }',
   },
@@ -262,7 +334,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: false,
-    summary: 'Remove an income line.',
+    summary: 'Delete an income line from the month.',
     exampleRequest: authCurl('/income/INCOME_UUID', 'DELETE'),
     exampleResponse: '{ "household_id", "id", "deleted": true }',
   },
@@ -274,7 +346,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:read',
     auth: true,
     idempotent: false,
-    summary: 'Budget groups (categories) with nested line items.',
+    summary: 'List budget groups for the month, each with its line items nested underneath.',
     exampleRequest: authCurl(`/budget-months/${month}/categories`),
     exampleResponse: `{ "household_id", "month": "${month}", "data": [ { "id", "name", "color_key", "items": […] } ] }`,
   },
@@ -286,8 +358,8 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: true,
-    summary: 'Create a group; color is assigned automatically.',
-    body: '`name` (string).',
+    summary: 'Add a new budget group for the month. The app picks a color for you.',
+    body: 'Send `name` (text).',
     exampleRequest: authCurl(
       `/budget-months/${month}/categories`,
       'POST',
@@ -304,8 +376,8 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: false,
-    summary: 'Rename group or change palette color.',
-    body: 'Optional: `name`, `color_key`.',
+    summary: 'Rename a group or change its color in the palette.',
+    body: 'Send either or both: `name`, `color_key`.',
     exampleRequest: authCurl('/categories/CATEGORY_UUID', 'PATCH', '{"name":"Food"}'),
     exampleResponse: '{ "id", "household_id", "name", "color_key", … }',
   },
@@ -317,7 +389,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: false,
-    summary: 'Delete a group (and its items).',
+    summary: 'Delete a group and every line item inside it.',
     exampleRequest: authCurl('/categories/CATEGORY_UUID', 'DELETE'),
     exampleResponse: '{ "household_id", "id", "deleted": true }',
   },
@@ -329,8 +401,8 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: false,
-    summary: 'Swap sort order with a neighboring group in the same month.',
-    body: '`neighbor_id` (UUID of the other group).',
+    summary: 'Move a group up or down next to another group in the same month.',
+    body: 'Send `neighbor_id` — the UUID of the group you are swapping with.',
     exampleRequest: authCurl(
       '/categories/CATEGORY_UUID/reorder',
       'POST',
@@ -346,8 +418,8 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: true,
-    summary: 'Add a line item under a group.',
-    body: '`name` (string). Optional: `due_day` (1–31).',
+    summary: 'Add a planned spending row (line item) under a group.',
+    body: 'Send `name` (text). Optional: `due_day` from 1 to 31.',
     exampleRequest: authCurl(
       '/categories/CATEGORY_UUID/items',
       'POST',
@@ -364,8 +436,8 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: false,
-    summary: 'Update planned amount, name, due day, or linked debt.',
-    body: 'Optional: `name`, `planned`, `due_day`, `debt_id` (UUID or null).',
+    summary: 'Change how much you planned, the name, the due day, or which debt is linked.',
+    body: 'Send any of: `name`, `planned`, `due_day`, `debt_id` (UUID or `null` to unlink).',
     exampleRequest: authCurl('/line-items/ITEM_UUID', 'PATCH', '{"planned":"1200.00"}'),
     exampleResponse: '{ "id", "household_id", "name", "planned", … }',
   },
@@ -377,7 +449,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: false,
-    summary: 'Remove a line item.',
+    summary: 'Delete a line item from its group.',
     exampleRequest: authCurl('/line-items/ITEM_UUID', 'DELETE'),
     exampleResponse: '{ "household_id", "id", "deleted": true }',
   },
@@ -389,9 +461,9 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:read',
     auth: true,
     idempotent: false,
-    summary: 'List budget transactions with filtering and cursor pagination.',
+    summary: 'List spending and income entries for the month. You can filter, search, and page through results.',
     params:
-      'Optional query: `limit` (1–200, default 50), `sort` (`newest`|`oldest`|`amount`), `kind` (`all`|`income`|`expense`), `track=open` (unassigned only), `group_id`, `item_id`, `q` (search, max 80 chars), `cursor`.',
+      'Optional query: `limit` (1–200, default 50), `sort` (`newest`, `oldest`, or `amount`), `kind` (`all`, `income`, or `expense`), `track=open` (only items not assigned to a line item), `group_id`, `item_id`, `q` (search text, max 80 characters), `cursor` (for the next page).',
     exampleRequest: authCurl(`/budget-months/${month}/transactions?limit=20&kind=expense`),
     exampleResponse:
       '{ "household_id", "month", "data": […], "pagination": { "has_more", "next_cursor" } }',
@@ -404,9 +476,10 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: true,
-    summary: 'Add a budget transaction. `created_by` is null for API-created rows.',
+    summary:
+      'Record money in or out for the month. Rows you add here have `created_by` set to null (they are not tied to a human user id).',
     body:
-      'Required: `amount`, `date` (ISO `YYYY-MM-DD`). Optional: `kind` (`expense`|`income`, default expense), `description`, `line_item_id`, `external_id` (max 200 chars; duplicate returns existing row with 200).',
+      'Required: `amount`, `date` (`YYYY-MM-DD`). Optional: `kind` (`expense` or `income`, default `expense`), `description`, `line_item_id`, `external_id` (max 200 characters; if that id already exists in your household you get the existing row back with status 200).',
     exampleRequest: authCurl(
       `/budget-months/${month}/transactions`,
       'POST',
@@ -423,9 +496,9 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: false,
-    summary: 'Update or move a transaction to another month or item.',
+    summary: 'Change a transaction or move it to another month or line item.',
     body:
-      'Optional: `amount`, `kind`, `date`, `description`, `line_item_id`, `month`, `external_id`.',
+      'Send any of: `amount`, `kind`, `date`, `description`, `line_item_id`, `month`, `external_id`.',
     exampleRequest: authCurl(
       '/budget-transactions/TXN_UUID',
       'PATCH',
@@ -441,7 +514,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: false,
-    summary: 'Delete a budget transaction.',
+    summary: 'Remove a transaction from the month.',
     exampleRequest: authCurl('/budget-transactions/TXN_UUID', 'DELETE'),
     exampleResponse: '{ "household_id", "id", "deleted": true }',
   },
@@ -453,8 +526,9 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: true,
-    summary: 'Copy the most recent earlier month into an empty target month.',
-    body: 'Empty JSON object `{}`.',
+    summary:
+      'Fill an empty month by copying groups, line items, and income from the latest earlier month that has a plan.',
+    body: 'Send an empty JSON object `{}`.',
     exampleRequest: authCurl(
       `/budget-months/${month}/copy-previous`,
       'POST',
@@ -472,8 +546,9 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: true,
-    summary: 'Seed starter groups when the household has no categories anywhere.',
-    body: 'Empty JSON object `{}`.',
+    summary:
+      'If your household has never had any groups, add the default starter groups for this month.',
+    body: 'Send an empty JSON object `{}`.',
     exampleRequest: authCurl(
       `/budget-months/${month}/ensure-defaults`,
       'POST',
@@ -490,7 +565,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'debts:read',
     auth: true,
     idempotent: false,
-    summary: 'List all debts.',
+    summary: 'List every debt in your household.',
     exampleRequest: authCurl('/debts'),
     exampleResponse: '{ "household_id", "data": [ { "id", "name", "balance", … } ] }',
   },
@@ -502,7 +577,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'debts:read',
     auth: true,
     idempotent: false,
-    summary: 'Debt detail (same shape as context debt detail).',
+    summary: 'Load full detail for one debt, including its schedule.',
     exampleRequest: authCurl('/debts/DEBT_UUID'),
     exampleResponse: '{ "household_id", "debt": { … }, "schedule": […] }',
   },
@@ -514,9 +589,9 @@ Budget Brain is a zero-based envelope budget...
     scope: 'debts:write',
     auth: true,
     idempotent: true,
-    summary: 'Create a debt.',
+    summary: 'Add a new debt with the same fields you can set in the Debts screen.',
     body:
-      'Fields: `name`, `kind`, `original_balance`, `balance`, `balance_as_of` (ISO date), `apr`, `required_payment`, and optional `lender`, `term_months`, `planned_payment`, `due_day`, `start_date`, `final_payment_date`, `notes`, `archived` — same rules as the debts UI.',
+      'Required: `name`, `kind`, `original_balance`, `balance`, `balance_as_of` (date `YYYY-MM-DD`), `apr`, `required_payment`. Optional: `lender`, `term_months`, `planned_payment`, `due_day`, `start_date`, `final_payment_date`, `notes`, `archived`.',
     exampleRequest: authCurl(
       '/debts',
       'POST',
@@ -533,8 +608,8 @@ Budget Brain is a zero-based envelope budget...
     scope: 'debts:write',
     auth: true,
     idempotent: false,
-    summary: 'Update debt fields.',
-    body: 'Any subset of the create fields.',
+    summary: 'Update any fields on an existing debt.',
+    body: 'Send any of the same fields as create.',
     exampleRequest: authCurl('/debts/DEBT_UUID', 'PATCH', '{"balance":"11500.00"}'),
     exampleResponse: '{ "household_id", "debt": { … } }',
   },
@@ -546,7 +621,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'debts:write',
     auth: true,
     idempotent: false,
-    summary: 'Delete a debt.',
+    summary: 'Remove a debt from your household.',
     exampleRequest: authCurl('/debts/DEBT_UUID', 'DELETE'),
     exampleResponse: '{ "household_id", "id", "deleted": true }',
   },
@@ -558,7 +633,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'profile:read',
     auth: true,
     idempotent: false,
-    summary: 'List your API keys (prefix and scopes only, never the secret).',
+    summary: 'List keys you created — you see the label and scopes, never the full secret.',
     exampleRequest: authCurl('/api-keys'),
     exampleResponse:
       '{ "household_id", "data": [ { "id", "label", "prefix", "scopes", "created_at", "revoked_at" } ] }',
@@ -572,8 +647,8 @@ Budget Brain is a zero-based envelope budget...
     auth: true,
     idempotent: true,
     summary:
-      'Mint a new key. The full `token` is returned once. A key cannot grant scopes it does not already have.',
-    body: '`label` (string, max 80), `scopes` (array of scope ids).',
+      'Create another API key. The full `token` is only in this response once. A key cannot include permissions it does not already have.',
+    body: 'Send `label` (text, max 80 characters) and `scopes` (array of scope ids).',
     exampleRequest: authCurl(
       '/api-keys',
       'POST',
@@ -591,7 +666,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'profile:write',
     auth: true,
     idempotent: false,
-    summary: 'Revoke a key. Revoked keys receive `401`.',
+    summary: 'Turn off a key so it stops working. Revoked keys get `401` if used again.',
     exampleRequest: authCurl('/api-keys/KEY_UUID', 'DELETE'),
     exampleResponse: '{ "household_id", "id", "revoked": true }',
   },
@@ -608,6 +683,7 @@ export function endpointsByGroup() {
   }
   return API_DOC_GROUPS.filter((g) => map.has(g)).map((group) => ({
     group,
+    intro: API_GROUP_INTROS[group],
     endpoints: map.get(group) ?? [],
   }));
 }

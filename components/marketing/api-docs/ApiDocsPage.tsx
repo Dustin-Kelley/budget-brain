@@ -5,6 +5,7 @@ import {
   API_BASE_PATH,
   API_CONVENTIONS,
   PROBLEM_STATUSES,
+  QUICK_START_CURL,
   SCOPE_DETAILS,
   endpointsByGroup,
   type ApiDocEndpoint,
@@ -38,19 +39,20 @@ function EndpointCard({ endpoint }: { endpoint: ApiDocEndpoint }) {
       <div className='api-docs-meta'>
         {endpoint.auth ? (
           <p>
-            <strong className='text-[var(--landing-text)]'>Scope:</strong>{' '}
+            <strong className='text-[var(--landing-text)]'>Permission needed (scope):</strong>{' '}
             <code>{endpoint.scope}</code>
             {endpoint.idempotent ? (
               <>
                 {' '}
-                · <strong className='text-[var(--landing-text)]'>Idempotent create</strong> (send{' '}
-                <code>Idempotency-Key</code>)
+                · <strong className='text-[var(--landing-text)]'>Safe retry:</strong> include an{' '}
+                <code>Idempotency-Key</code> header (UUID v4) on every create
               </>
             ) : null}
           </p>
         ) : (
           <p>
-            <strong className='text-[var(--landing-text)]'>Public</strong> — no API key
+            <strong className='text-[var(--landing-text)]'>Public</strong> — you do not need an API
+            key
           </p>
         )}
         {endpoint.params ? (
@@ -110,16 +112,21 @@ export function ApiDocsPage() {
           </p>
           <h1 className='landing-h1 mt-4 text-left'>Budget Brain API</h1>
           <p className='landing-sub mt-4 text-left max-w-2xl'>
-            Read and update your household envelope budget with a personal API key. Built for
-            financial advisors, automations, and AI assistants — same data as the app, scoped to your
-            household.
+            You can read and update your budget, transactions, and debts from your own script,
+            spreadsheet connector, or AI assistant. You use a personal API key that only sees your
+            household — the same numbers as in the app.
+          </p>
+          <p className='mt-4 text-[0.9375rem] leading-relaxed text-[var(--landing-sub)] max-w-2xl'>
+            An API key is a long secret string you create in Settings. Each key has scopes
+            (permissions) that say what it may read or change.
           </p>
         </div>
 
         <div className='api-docs-layout'>
           <nav className='api-docs-nav hidden md:block' aria-label='On this page'>
+            <a href='#quick-start'>Quick start</a>
             <a href='#overview'>Overview</a>
-            <a href='#authentication'>Authentication</a>
+            <a href='#authentication'>API keys</a>
             <a href='#scopes'>Scopes</a>
             <a href='#conventions'>Conventions</a>
             <a href='#errors'>Errors</a>
@@ -138,66 +145,90 @@ export function ApiDocsPage() {
           </nav>
 
           <div className='api-docs-prose min-w-0'>
+            <section id='quick-start' className='api-docs-section'>
+              <h2>Quick start</h2>
+              <ol className='list-decimal pl-5 space-y-2'>
+                <li>
+                  <Link href='/login'>Sign in</Link>, open Settings → API keys, and create a key.
+                  Copy it right away — you only see the full token once.
+                </li>
+                <li>
+                  Choose scopes (permissions). Budget and debts read/write are on by default. Turn
+                  off anything the tool should not do.
+                </li>
+                <li>
+                  Send your first request with the key in the header. This loads your budget for
+                  one month:
+                </li>
+              </ol>
+              <CopyBlock code={QUICK_START_CURL} />
+              <p className='mt-4'>
+                <strong className='text-[var(--landing-text)]'>For AI agents:</strong> read{' '}
+                <a href='/llms.txt'>
+                  <code>/llms.txt</code>
+                </a>{' '}
+                for a short index, and{' '}
+                <code>
+                  {API_BASE_PATH}/openapi.json
+                </code>{' '}
+                for a machine-readable route list.
+              </p>
+            </section>
+
             <section id='overview' className='api-docs-section'>
               <h2>Overview</h2>
               <p>
-                The API is versioned at <code>{API_BASE_PATH}</code> on the same origin as the web
-                app. Production base URL:{' '}
+                All routes live under <code>{API_BASE_PATH}</code> on the same site as the app. In
+                production that is{' '}
                 <code>
                   {siteUrl}
                   {API_BASE_PATH}
                 </code>
                 .
               </p>
-              <ul>
-                <li>
-                  <strong className='text-[var(--landing-text)]'>Humans:</strong> create a key under{' '}
-                  <Link href='/login'>Sign in</Link> → Settings → API keys.
-                </li>
-                <li>
-                  <strong className='text-[var(--landing-text)]'>Agents:</strong> fetch{' '}
-                  <a href='/llms.txt'>
-                    <code>/llms.txt</code>
-                  </a>{' '}
-                  or{' '}
-                  <code>
-                    {API_BASE_PATH}/openapi.json
-                  </code>
-                  , then call <code>GET {API_BASE_PATH}/context/budget-month?month=…</code> to
-                  load context.
-                </li>
-              </ul>
               <p>
-                Not in this version: linked bank accounts, the ledger, month reset, rollover
-                overwrite, household invites, avatar upload, audit undo, or OAuth.
+                Your household is the group of people who share one budget. Every key is tied to
+                one household and cannot see another.
+              </p>
+              <p>
+                Not available in this API version: bank linking, the ledger, resetting a month,
+                overwriting rollover, household invites, avatar upload, undo history, or OAuth sign-in.
               </p>
             </section>
 
             <section id='authentication' className='api-docs-section'>
-              <h2>Getting a key</h2>
-              <ol>
+              <h2>API keys</h2>
+              <p>
+                You create keys in the app. There is no separate developer signup. Treat each key
+                like a password — anyone with it can do whatever its scopes allow.
+              </p>
+              <ol className='list-decimal pl-5 space-y-2'>
                 <li>Sign in at {siteUrl.replace(/^https?:\/\//, '')}.</li>
                 <li>Open Settings → API keys.</li>
-                <li>Name the key and choose scopes (budget and debts are selected by default).</li>
-                <li>Select Create key and copy the token immediately — it is shown once.</li>
+                <li>Name the key and choose scopes.</li>
+                <li>Click Create key and copy the token immediately.</li>
               </ol>
               <p>
-                Store the key like a password. Revoke it from the same screen when you are done.
-                Revoked keys return <code>401</code>.
+                Revoke keys you no longer need on the same screen. Revoked keys answer with{' '}
+                <code>401</code>.
               </p>
-              <h3>Request header</h3>
+              <h3>Headers on every request</h3>
               <CopyBlock
                 code={`Authorization: Bearer bb_live_…\nContent-Type: application/json   # for POST and PATCH`}
               />
               <p>
-                Tokens match <code>bb_live_…</code> or <code>bb_test_…</code>. You can also create
-                or revoke keys via <code>POST</code> / <code>DELETE {API_BASE_PATH}/api-keys</code>{' '}
-                when your key has <code>profile:write</code>.
+                Live keys start with <code>bb_live_</code>. Test keys use <code>bb_test_</code>. You
+                can also create or revoke keys through the API when your key includes{' '}
+                <code>profile:write</code>.
               </p>
             </section>
 
             <section id='scopes' className='api-docs-section'>
-              <h2>Scopes</h2>
+              <h2>Scopes (permissions)</h2>
+              <p>
+                A scope is one permission bucket on your key. The API checks the scope on each
+                route before it runs your request.
+              </p>
               <table className='api-docs-scope-table'>
                 <thead>
                   <tr>
@@ -251,18 +282,19 @@ export function ApiDocsPage() {
             </section>
 
             <section id='errors' className='api-docs-section'>
-              <h2>Errors and status codes</h2>
+              <h2>When something goes wrong</h2>
               <p>
-                Problem responses include <code>type</code>, <code>title</code>, <code>status</code>,{' '}
-                <code>detail</code>, and often <code>request_id</code>. Validation failures add{' '}
-                <code>errors: [{`{ field, message }`}]</code>.
+                Failed requests return a problem JSON object with <code>type</code>,{' '}
+                <code>title</code>, <code>status</code>, and <code>detail</code>. Many errors also
+                include <code>request_id</code> for support. Field mistakes add an{' '}
+                <code>errors</code> array with <code>field</code> and <code>message</code>.
               </p>
               <table className='api-docs-scope-table'>
                 <thead>
                   <tr>
                     <th>Status</th>
                     <th>Type slug</th>
-                    <th>When</th>
+                    <th>What happened and what to do</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -282,16 +314,20 @@ export function ApiDocsPage() {
             </section>
 
             <section id='idempotency' className='api-docs-section'>
-              <h2>Idempotency</h2>
+              <h2>Idempotency keys (safe retries)</h2>
               <p>
-                All <code>POST</code> routes that create a resource require an{' '}
-                <code>Idempotency-Key</code> header with a UUID v4. Retrying the same key with the
-                same JSON body replays the saved response. Reusing the key with a different body
-                returns <code>409 idempotency-conflict</code>.
+                When you <code>POST</code> to create something, you must send an{' '}
+                <code>Idempotency-Key</code> header. Use a new UUID v4 for each new create. If your
+                network drops, you can retry the same request with the same key and body — you get
+                the same result, not a duplicate row.
               </p>
               <p>
-                Budget transactions also accept <code>external_id</code> for deduplication across
-                keys: a duplicate in the household returns <code>200</code> with the existing row.
+                If you reuse a key with different JSON, you get <code>409 idempotency-conflict</code>.
+              </p>
+              <p>
+                Transactions can also use <code>external_id</code> (your own id from a bank export,
+                up to 200 characters). If that id already exists in your household, the API returns
+                the existing transaction with <code>200</code>.
               </p>
               <CopyBlock
                 code={`Idempotency-Key: 11111111-1111-4111-8111-111111111111`}
@@ -301,27 +337,28 @@ export function ApiDocsPage() {
             <section id='agents' className='api-docs-section'>
               <h2>For AI agents</h2>
               <p>
-                Machine-readable index:{' '}
+                Start with{' '}
                 <a href='/llms.txt'>
                   <code>{siteUrl}/llms.txt</code>
                 </a>{' '}
-                (plain text). OpenAPI:{' '}
+                — plain text, easy to parse. For a full route list use{' '}
                 <code>
                   {siteUrl}
                   {API_BASE_PATH}/openapi.json
                 </code>
-                . Start reads with budget month context, then mutate with write scopes and fresh
-                idempotency keys.
+                . Read a month with <code>context/budget-month</code> before you change data. Use
+                write scopes only when you need them, and a fresh idempotency key on every create.
               </p>
             </section>
 
-            {grouped.map(({ group, endpoints }) => (
+            {grouped.map(({ group, intro, endpoints }) => (
               <section
                 key={group}
                 id={`group-${group.toLowerCase().replace(/\s+/g, '-')}`}
                 className='api-docs-section mt-12'
               >
                 <h2>{group}</h2>
+                <p>{intro}</p>
                 {endpoints.map((endpoint) => (
                   <EndpointCard key={endpoint.id} endpoint={endpoint} />
                 ))}

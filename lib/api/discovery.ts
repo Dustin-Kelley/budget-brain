@@ -1,21 +1,56 @@
-export const LLMS_TXT = `# Budget Brain
+export const LLMS_TXT = `# Budget Brain HTTP API
 
-Budget Brain is a zero-based envelope budget. The agent HTTP API lives on the same app at /api/v1.
+Budget Brain is a zero-based envelope budget app. This API lets you read and update a user's budget, transactions, and debts with a personal API key (same household as the signed-in user who created the key).
 
-- Auth: personal API key, Authorization: Bearer bb_live_...
-- Create the first key in the app: Settings → API keys. The token is shown once.
-- Month: January-2026 format (e.g. January-2026). Calendar phase uses America/Chicago.
-- Money: decimal strings with two places, such as "42.50".
-- Creates require Idempotency-Key: a UUID v4. Reusing it with a different body returns 409.
-- Transactions may set external_id. A repeat id returns the existing transaction.
-- Transactions created through the API have created_by null.
-- Scopes: budget:read, budget:write, debts:read, debts:write, profile:read, profile:write, budget:danger, household:admin.
-- Start with GET /api/v1/context/budget-month?month=January-2026
-- Human-readable API docs: /docs/api
-- OpenAPI: /api/v1/openapi.json
-- This file: /llms.txt
+## Auth
 
-Not in this version: accounts, ledger, reset month, rollover overwrite, household invites, avatar upload, audit undo, OAuth.
+- Header: Authorization: Bearer bb_live_...
+- Create a key in the app: Settings → API keys. Copy the token when shown — it is not shown again.
+- Optional test prefix: bb_test_...
+
+## Quick start for agents
+
+1. Human-readable docs: /docs/api
+2. This file: /llms.txt (also GET /api/v1/llms.txt)
+3. OpenAPI: GET /api/v1/openapi.json
+4. First data call: GET /api/v1/context/budget-month?month=January-2026 (scope budget:read)
+
+## Scopes (permissions on the key)
+
+- budget:read — read months, income, groups, line items, transactions
+- budget:write — create and change budget data
+- debts:read — read debts and schedules
+- debts:write — create and change debts
+- profile:read — read profile, household, list keys
+- profile:write — create and revoke API keys
+- budget:danger — stored on key; reset/rollover not in this API version
+- household:admin — stored on key; invites not in this API version
+
+## Formats
+
+- Budget month: January-2026 (English month name, hyphen, four-digit year)
+- Money: decimal strings with two places, e.g. "42.50"
+- Month phase (past/current/future): America/Chicago calendar
+- Success: application/json
+- Errors: application/problem+json (fields type, title, status, detail, often request_id)
+- JSON body max size: 65536 characters (text.length on the server)
+
+## Creates and retries
+
+- POST routes that create a resource require header Idempotency-Key: a UUID v4
+- Same key + same JSON body replays the saved response
+- Same key + different body returns 409 idempotency-conflict
+- POST budget transactions may set external_id (max 200 chars); duplicate external_id in the household returns the existing row (200)
+- API-created transactions have created_by null
+
+## Base URL
+
+- Version prefix: /api/v1
+- Health (no auth): GET /api/v1/health
+
+## Not in this version
+
+accounts, ledger, reset month, rollover overwrite, household invites, avatar upload, audit undo, OAuth
 `;
 
 export function openApiDocument(origin: string) {
