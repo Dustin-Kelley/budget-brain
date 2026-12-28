@@ -20,7 +20,12 @@ export function CopyBlock({ code }: { code: string }) {
       <pre className='api-docs-code'>
         <code>{code}</code>
       </pre>
-      <button type='button' className='api-docs-copy' onClick={onCopy}>
+      <button
+        type='button'
+        className='api-docs-copy'
+        onClick={onCopy}
+        aria-live='polite'
+      >
         {copied ? 'Copied' : 'Copy'}
       </button>
     </div>

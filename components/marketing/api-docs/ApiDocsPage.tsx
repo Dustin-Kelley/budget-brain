@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { Wordmark } from '@/components/ui/wordmark';
+import { DocsSiteHeader } from '@/components/marketing/docs/DocsSiteHeader';
 import {
   API_BASE_PATH,
   API_CONVENTIONS,
@@ -84,25 +84,7 @@ export function ApiDocsPage() {
 
   return (
     <div className='bb-landing bb-api-docs flex min-h-[100dvh] flex-col'>
-      <header className='bb-safe-top sticky top-0 z-50 border-b border-[var(--landing-border)] bg-[color-mix(in_srgb,var(--landing-bg)_92%,transparent)] backdrop-blur-md'>
-        <div className='landing-shell flex h-14 items-center justify-between md:h-16'>
-          <Link href='/welcome' className='text-[var(--landing-text)] hover:no-underline'>
-            <Wordmark
-              iconSize={28}
-              className='text-[var(--landing-text)]'
-              textClassName='text-[15px] font-semibold tracking-[-0.035em] md:text-[16px]'
-            />
-          </Link>
-          <div className='flex items-center gap-3 md:gap-4'>
-            <Link href='/docs/api' className='landing-link hidden text-sm md:inline'>
-              API
-            </Link>
-            <Link href='/login' className='landing-btn-outline' data-slot='button'>
-              Sign in
-            </Link>
-          </div>
-        </div>
-      </header>
+      <DocsSiteHeader active='api' />
 
       <main className='landing-shell flex-1 py-10 md:py-14'>
         <div className='api-docs-prose max-w-none mb-10'>
@@ -118,12 +100,16 @@ export function ApiDocsPage() {
           </p>
           <p className='mt-4 text-[0.9375rem] leading-relaxed text-[var(--landing-sub)] max-w-2xl'>
             An API key is a long secret string you create in Settings. Each key has scopes
-            (permissions) that say what it may read or change.
+            (permissions) that say what it may read or change. New to agents? Start with the{' '}
+            <Link href='/docs'>connect guide</Link>.
           </p>
         </div>
 
         <div className='api-docs-layout'>
           <nav className='api-docs-nav hidden md:block' aria-label='On this page'>
+            <Link href='/docs' className='!font-medium !text-[var(--landing-text)]'>
+              ← Connect guide
+            </Link>
             <a href='#quick-start'>Quick start</a>
             <a href='#overview'>Overview</a>
             <a href='#authentication'>API keys</a>

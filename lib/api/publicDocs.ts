@@ -108,7 +108,10 @@ function authCurl(path: string, method = 'GET', body?: string, extraHeaders?: st
     `curl -s -X ${method} \\`,
     `  -H "Authorization: Bearer ${key}" \\`,
   ];
-  if (extraHeaders) lines.push(`  ${extraHeaders} \\`);
+  if (extraHeaders) {
+    const headerLine = extraHeaders.trimEnd().replace(/\\+$/, '').trim();
+    lines.push(`  ${headerLine} \\`);
+  }
   if (body) {
     lines.push(`  -H "Content-Type: application/json" \\`);
     lines.push(`  -d '${body}' \\`);
@@ -309,7 +312,7 @@ Budget Brain is a zero-based envelope budget...
       `/budget-months/${month}/income`,
       'POST',
       '{"name":"Paycheck","amount":"2500.00"}',
-      '-H "Idempotency-Key: 11111111-1111-4111-8111-111111111111" \\',
+      '-H "Idempotency-Key: 11111111-1111-4111-8111-111111111111"',
     ),
     exampleResponse: `{ "id", "household_id", "month": "${month}", "name", "amount" }`,
   },
@@ -364,7 +367,7 @@ Budget Brain is a zero-based envelope budget...
       `/budget-months/${month}/categories`,
       'POST',
       '{"name":"Groceries"}',
-      '-H "Idempotency-Key: 22222222-2222-4222-8222-222222222222" \\',
+      '-H "Idempotency-Key: 22222222-2222-4222-8222-222222222222"',
     ),
     exampleResponse: '{ "id", "household_id", "name", "color_key", "sort_order", "month" }',
   },
@@ -424,7 +427,7 @@ Budget Brain is a zero-based envelope budget...
       '/categories/CATEGORY_UUID/items',
       'POST',
       '{"name":"Rent"}',
-      '-H "Idempotency-Key: 33333333-3333-4333-8333-333333333333" \\',
+      '-H "Idempotency-Key: 33333333-3333-4333-8333-333333333333"',
     ),
     exampleResponse: '{ "id", "household_id", "name", "planned", "due_day", … }',
   },
@@ -484,7 +487,7 @@ Budget Brain is a zero-based envelope budget...
       `/budget-months/${month}/transactions`,
       'POST',
       '{"amount":"12.50","description":"Coffee","date":"2026-01-15","kind":"expense","external_id":"bank-txn-100"}',
-      '-H "Idempotency-Key: 44444444-4444-4444-8444-444444444444" \\',
+      '-H "Idempotency-Key: 44444444-4444-4444-8444-444444444444"',
     ),
     exampleResponse: '{ "id", "household_id", "month", "amount", "kind", "external_id", "created_by": null, … }',
   },
@@ -533,7 +536,7 @@ Budget Brain is a zero-based envelope budget...
       `/budget-months/${month}/copy-previous`,
       'POST',
       '{}',
-      '-H "Idempotency-Key: 55555555-5555-4555-8555-555555555555" \\',
+      '-H "Idempotency-Key: 55555555-5555-4555-8555-555555555555"',
     ),
     exampleResponse:
       '{ "household_id", "month", "copied": true, "groups": 5 }',
@@ -553,7 +556,7 @@ Budget Brain is a zero-based envelope budget...
       `/budget-months/${month}/ensure-defaults`,
       'POST',
       '{}',
-      '-H "Idempotency-Key: 66666666-6666-4666-8666-666666666666" \\',
+      '-H "Idempotency-Key: 66666666-6666-4666-8666-666666666666"',
     ),
     exampleResponse: `{ "household_id", "month": "${month}", "seeded": true | false }`,
   },
@@ -596,7 +599,7 @@ Budget Brain is a zero-based envelope budget...
       '/debts',
       'POST',
       '{"name":"Car loan","kind":"auto","original_balance":"15000.00","balance":"12000.00","balance_as_of":"2026-01-01","apr":"5.5","required_payment":"350.00"}',
-      '-H "Idempotency-Key: 77777777-7777-4777-8777-777777777777" \\',
+      '-H "Idempotency-Key: 77777777-7777-4777-8777-777777777777"',
     ),
     exampleResponse: '{ "household_id", "debt": { … }, … }',
   },
@@ -647,13 +650,13 @@ Budget Brain is a zero-based envelope budget...
     auth: true,
     idempotent: true,
     summary:
-      'Create another API key. The full `token` is only in this response once. A key cannot include permissions it does not already have.',
+      'Create another API key. The full token is only in this response once. A key cannot include permissions it does not already have.',
     body: 'Send `label` (text, max 80 characters) and `scopes` (array of scope ids).',
     exampleRequest: authCurl(
       '/api-keys',
       'POST',
       '{"label":"Advisor","scopes":["budget:read","budget:write"]}',
-      '-H "Idempotency-Key: 88888888-8888-4888-8888-888888888888" \\',
+      '-H "Idempotency-Key: 88888888-8888-4888-8888-888888888888"',
     ),
     exampleResponse:
       '{ "id", "label", "prefix", "scopes", "token": "bb_live_…", … }',
@@ -666,7 +669,7 @@ Budget Brain is a zero-based envelope budget...
     scope: 'profile:write',
     auth: true,
     idempotent: false,
-    summary: 'Turn off a key so it stops working. Revoked keys get `401` if used again.',
+    summary: 'Turn off a key so it stops working. Revoked keys return 401 if used again.',
     exampleRequest: authCurl('/api-keys/KEY_UUID', 'DELETE'),
     exampleResponse: '{ "household_id", "id", "revoked": true }',
   },

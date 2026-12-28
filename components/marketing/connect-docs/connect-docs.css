@@ -1,0 +1,91 @@
+.bb-connect-docs {
+  --landing-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.bb-connect-docs {
+  overflow-x: clip;
+}
+
+.bb-connect-docs-grid {
+  display: grid;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .bb-connect-docs-grid {
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: start;
+    gap: 2.5rem;
+  }
+}
+
+.bb-connect-sidebar {
+  position: sticky;
+  top: 4.5rem;
+  max-height: calc(100dvh - 5.5rem);
+  overflow-y: auto;
+}
+
+.bb-connect-sidebar a {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--landing-sub);
+  padding: 0.2rem 0;
+  text-decoration: none;
+  transition: color 160ms var(--landing-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bb-connect-sidebar a:hover {
+    color: var(--landing-text);
+  }
+}
+
+.bb-connect-section {
+  scroll-margin-top: 5rem;
+  margin-bottom: 2.5rem;
+}
+
+.bb-connect-prose h2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--landing-text);
+  margin: 0 0 0.75rem;
+}
+
+.bb-connect-prose h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--landing-text);
+  margin: 0 0 0.5rem;
+}
+
+.bb-connect-prose p,
+.bb-connect-prose li {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--landing-sub);
+}
+
+.bb-connect-prose ul,
+.bb-connect-prose ol {
+  margin: 0.5rem 0;
+}
+
+.bb-connect-prose a {
+  color: var(--landing-indigo);
+}
+
+.bb-connect-prompt-card {
+  border: 1px solid var(--landing-border);
+  border-radius: 16px;
+  background: var(--landing-card);
+  padding: 1.15rem 1.15rem 1rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.bb-connect-docs .api-docs-code {
+  max-width: 100%;
+}

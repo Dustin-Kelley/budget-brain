@@ -98,6 +98,10 @@
   word-break: break-word;
 }
 
+.bb-api-docs {
+  --landing-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 .bb-api-docs .api-docs-copy {
   position: absolute;
   top: 0.5rem;
@@ -110,10 +114,26 @@
   background: var(--landing-card);
   color: var(--landing-sub);
   cursor: pointer;
+  transition:
+    color 160ms var(--landing-ease-out),
+    transform 160ms var(--landing-ease-out),
+    border-color 160ms var(--landing-ease-out);
 }
 
-.bb-api-docs .api-docs-copy:hover {
-  color: var(--landing-text);
+@media (hover: hover) and (pointer: fine) {
+  .bb-api-docs .api-docs-copy:hover {
+    color: var(--landing-text);
+    border-color: color-mix(in srgb, var(--landing-indigo) 35%, var(--landing-border));
+  }
+}
+
+.bb-api-docs .api-docs-copy:active {
+  transform: scale(0.97);
+}
+
+.bb-api-docs .api-docs-copy:focus-visible {
+  outline: 2px solid var(--landing-indigo);
+  outline-offset: 2px;
 }
 
 .bb-api-docs .api-docs-scope-table {

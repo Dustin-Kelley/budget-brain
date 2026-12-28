@@ -1,6 +1,7 @@
 /* Marketing landing — Linear-style tokens scoped to .bb-landing only. */
 
 .bb-landing {
+  --landing-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --landing-bg: #f8f8f9;
   --landing-card: #ffffff;
   --landing-border: #e6e6e8;
@@ -90,13 +91,26 @@
   font-weight: 500;
   border: none;
   text-decoration: none;
-  transition: background 0.15s ease;
+  transition:
+    background 160ms var(--landing-ease-out),
+    transform 160ms var(--landing-ease-out);
 }
 
-.bb-landing .landing-btn-indigo:hover {
-  background: var(--landing-indigo-hover);
-  color: #ffffff;
-  text-decoration: none;
+@media (hover: hover) and (pointer: fine) {
+  .bb-landing .landing-btn-indigo:hover {
+    background: var(--landing-indigo-hover);
+    color: #ffffff;
+    text-decoration: none;
+  }
+}
+
+.bb-landing .landing-btn-indigo:active {
+  transform: scale(0.97);
+}
+
+.bb-landing .landing-btn-indigo:focus-visible {
+  outline: 2px solid var(--landing-indigo);
+  outline-offset: 2px;
 }
 
 .bb-landing .landing-btn-outline {
@@ -111,12 +125,33 @@
   font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
+  transition:
+    background 160ms var(--landing-ease-out),
+    transform 160ms var(--landing-ease-out);
 }
 
-.bb-landing .landing-btn-outline:hover {
-  background: color-mix(in srgb, var(--landing-card) 70%, var(--landing-border));
-  text-decoration: none;
+@media (hover: hover) and (pointer: fine) {
+  .bb-landing .landing-btn-outline:hover {
+    background: color-mix(in srgb, var(--landing-card) 70%, var(--landing-border));
+    text-decoration: none;
+    color: var(--landing-text);
+  }
+}
+
+.bb-landing .landing-btn-outline:active {
+  transform: scale(0.97);
+}
+
+.bb-landing .landing-btn-outline:focus-visible {
+  outline: 2px solid var(--landing-text);
+  outline-offset: 2px;
+}
+
+.bb-landing .landing-docs-nav-active {
   color: var(--landing-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
 }
 
 .bb-landing .landing-feature-card {
@@ -219,11 +254,205 @@
   text-decoration: none;
 }
 
-.bb-landing a.landing-link:not(.bb-solid):not(.bb-ghost):not(.bb-navi):not(
-    .bb-tabbar-item
-  ):not(.bb-chip):not(.bb-offline-action):not(.bb-avatar-link):not(.bb-card):not(
-    [data-slot='button']
-  ):hover {
+@media (hover: hover) and (pointer: fine) {
+  .bb-landing a.landing-link:not(.bb-solid):not(.bb-ghost):not(.bb-navi):not(
+      .bb-tabbar-item
+    ):not(.bb-chip):not(.bb-offline-action):not(.bb-avatar-link):not(.bb-card):not(
+      [data-slot='button']
+    ):hover {
+    color: var(--landing-text);
+    text-decoration: none;
+  }
+}
+
+.bb-landing .landing-hero-split {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .bb-landing .landing-hero-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 1.25rem;
+    align-items: stretch;
+  }
+}
+
+.bb-landing .landing-agent-chat {
+  border: 1px solid var(--landing-border);
+  border-radius: 16px;
+  background: var(--landing-card);
+  padding: 1rem 1.1rem 1.15rem;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
+}
+
+.dark .bb-landing .landing-agent-chat {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.bb-landing .landing-agent-chat-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--landing-dim);
+  margin: 0 0 0.75rem;
+}
+
+.bb-landing .landing-agent-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.bb-landing .landing-agent-bubble {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+  animation: landing-bubble-in 240ms var(--landing-ease-out) forwards;
+  animation-delay: var(--landing-stagger, 0ms);
+}
+
+.bb-landing .landing-agent-bubble-user {
+  background: color-mix(in srgb, var(--landing-indigo) 14%, var(--landing-card));
+  border: 1px solid color-mix(in srgb, var(--landing-indigo) 22%, transparent);
+  align-self: flex-end;
+  max-width: 92%;
+}
+
+.bb-landing .landing-agent-bubble-agent {
+  background: color-mix(in srgb, var(--landing-bg) 55%, var(--landing-card));
+  border: 1px solid var(--landing-border);
+  align-self: flex-start;
+  max-width: 96%;
+}
+
+.bb-landing .landing-agent-speaker {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--landing-dim);
+  margin-bottom: 0.25rem;
+}
+
+.bb-landing .landing-agent-text strong {
+  font-weight: 600;
   color: var(--landing-text);
-  text-decoration: none;
+}
+
+@keyframes landing-bubble-in {
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.bb-landing .landing-reveal {
+  opacity: 0;
+  transform: translateY(8px);
+  animation: landing-fade-up 280ms var(--landing-ease-out) forwards;
+}
+
+.bb-landing .landing-reveal-delayed {
+  animation-delay: 90ms;
+}
+
+.bb-landing .landing-step-card {
+  background: var(--landing-card);
+  border: 1px solid var(--landing-border);
+  border-radius: 12px;
+  padding: 1.25rem 1.35rem;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: landing-fade-up 260ms var(--landing-ease-out) forwards;
+  animation-delay: var(--landing-stagger, 0ms);
+}
+
+.bb-landing .landing-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--landing-indigo);
+  background: color-mix(in srgb, var(--landing-indigo) 16%, transparent);
+  margin-bottom: 0.65rem;
+}
+
+.bb-landing .landing-trust-panel {
+  border: 1px solid var(--landing-border);
+  border-radius: 20px;
+  background: var(--landing-card);
+  padding: 2rem 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .bb-landing .landing-trust-panel {
+    padding: 2.5rem 2rem;
+  }
+}
+
+.bb-landing .landing-trust-card {
+  list-style: none;
+  border-radius: 12px;
+  border: 1px solid var(--landing-border);
+  padding: 1rem 1.1rem;
+  background: color-mix(in srgb, var(--landing-bg) 40%, var(--landing-card));
+}
+
+.bb-landing .landing-hero-grocery-pulse {
+  animation: landing-grocery-glow 600ms var(--landing-ease-out) 420ms forwards;
+}
+
+@keyframes landing-fade-up {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-grocery-glow {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--landing-indigo) 0%, transparent);
+  }
+  40% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--landing-indigo) 35%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--landing-indigo) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-landing .landing-agent-bubble,
+  .bb-landing .landing-reveal,
+  .bb-landing .landing-step-card,
+  .bb-landing .landing-hero-grocery-pulse {
+    animation: landing-fade-only 200ms ease forwards;
+  }
+
+  @keyframes landing-fade-only {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .bb-landing .landing-btn-indigo:active,
+  .bb-landing .landing-btn-outline:active {
+    transform: none;
+  }
 }

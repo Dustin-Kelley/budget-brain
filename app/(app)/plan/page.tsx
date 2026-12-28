@@ -40,8 +40,8 @@ async function BudgetBody({ month }: { month: string | undefined }) {
         <div>
           <h1 className='bb-title'>Budget</h1>
           <p className='mt-1.5 text-[14px] text-[var(--bb-sub)]'>
-            Give every dollar of {budget.monthLabel} a job, then track what
-            you spend.
+            Plan {budget.monthLabel} — income, envelopes, and spending. Edit here
+            or through your connected agent.
           </p>
         </div>
       </div>
