@@ -4,16 +4,16 @@ Budget Brain is a zero-based envelope budget. The agent HTTP API lives on the sa
 
 - Auth: personal API key, Authorization: Bearer bb_live_...
 - Create the first key in the app: Settings → API keys. The token is shown once.
-- Month: January-2026 only. Calendar phase uses America/Chicago.
+- Month: January-2026 format (e.g. January-2026). Calendar phase uses America/Chicago.
 - Money: decimal strings with two places, such as "42.50".
 - Creates require Idempotency-Key: a UUID v4. Reusing it with a different body returns 409.
 - Transactions may set external_id. A repeat id returns the existing transaction.
 - Transactions created through the API have created_by null.
 - Scopes: budget:read, budget:write, debts:read, debts:write, profile:read, profile:write, budget:danger, household:admin.
 - Start with GET /api/v1/context/budget-month?month=January-2026
+- Human-readable API docs: /docs/api
 - OpenAPI: /api/v1/openapi.json
-- Usage: docs/agent-api/USAGE.md
-- Skill: docs/agent-api/SKILL.md
+- This file: /llms.txt
 
 Not in this version: accounts, ledger, reset month, rollover overwrite, household invites, avatar upload, audit undo, OAuth.
 `;

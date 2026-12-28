@@ -1,0 +1,169 @@
+/* API reference — extends .bb-landing tokens */
+
+.bb-api-docs {
+  --docs-sidebar-w: 220px;
+}
+
+.bb-api-docs .api-docs-layout {
+  display: grid;
+  gap: 2rem;
+}
+
+@media (min-width: 960px) {
+  .bb-api-docs .api-docs-layout {
+    grid-template-columns: var(--docs-sidebar-w) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.bb-api-docs .api-docs-nav {
+  position: sticky;
+  top: 4.5rem;
+  max-height: calc(100dvh - 5.5rem);
+  overflow-y: auto;
+  padding-bottom: 1rem;
+}
+
+.bb-api-docs .api-docs-nav a {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--landing-sub);
+  padding: 0.2rem 0;
+  text-decoration: none;
+}
+
+.bb-api-docs .api-docs-nav a:hover {
+  color: var(--landing-text);
+}
+
+.bb-api-docs .api-docs-nav .nav-group {
+  margin-top: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--landing-dim);
+}
+
+.bb-api-docs .api-docs-section {
+  scroll-margin-top: 5rem;
+}
+
+.bb-api-docs .api-docs-card {
+  border: 1px solid var(--landing-border);
+  border-radius: 16px;
+  background: var(--landing-card);
+  padding: 1.25rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.bb-api-docs .api-docs-method {
+  display: inline-block;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--landing-indigo) 18%, transparent);
+  color: var(--landing-indigo);
+}
+
+.bb-api-docs .api-docs-path {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  word-break: break-all;
+}
+
+.bb-api-docs .api-docs-meta {
+  font-size: 0.8125rem;
+  color: var(--landing-sub);
+  margin-top: 0.5rem;
+}
+
+.bb-api-docs .api-docs-code-wrap {
+  position: relative;
+  margin-top: 0.75rem;
+}
+
+.bb-api-docs .api-docs-code {
+  margin: 0;
+  padding: 0.875rem 3.25rem 0.875rem 0.875rem;
+  border-radius: 12px;
+  border: 1px solid var(--landing-border);
+  background: color-mix(in srgb, var(--landing-bg) 70%, var(--landing-card));
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.bb-api-docs .api-docs-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  padding: 0.25rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--landing-border);
+  background: var(--landing-card);
+  color: var(--landing-sub);
+  cursor: pointer;
+}
+
+.bb-api-docs .api-docs-copy:hover {
+  color: var(--landing-text);
+}
+
+.bb-api-docs .api-docs-scope-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.bb-api-docs .api-docs-scope-table th,
+.bb-api-docs .api-docs-scope-table td {
+  border-bottom: 1px solid var(--landing-border);
+  padding: 0.5rem 0.25rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.bb-api-docs .api-docs-scope-table code {
+  font-size: 0.75rem;
+}
+
+.bb-api-docs .api-docs-prose {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--landing-sub);
+}
+
+.bb-api-docs .api-docs-prose h2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--landing-text);
+  margin: 0 0 0.75rem;
+}
+
+.bb-api-docs .api-docs-prose h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--landing-text);
+  margin: 1.5rem 0 0.5rem;
+}
+
+.bb-api-docs .api-docs-prose ul {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.bb-api-docs .api-docs-prose li {
+  margin: 0.35rem 0;
+}
+
+.bb-api-docs .api-docs-prose a {
+  color: var(--landing-indigo);
+}

@@ -46,6 +46,9 @@ export function LandingPage() {
             >
               How it works
             </a>
+            <Link href='/docs/api' className='landing-link hidden text-sm md:inline'>
+              API
+            </Link>
             <Link
               href='/login'
               className='landing-btn-outline'
@@ -182,7 +185,10 @@ function FeatureGrid() {
 
 function FooterLinks() {
   return (
-    <div className='flex gap-4'>
+    <div className='flex flex-wrap justify-center gap-4 sm:justify-end'>
+      <Link href='/docs/api' className='landing-link text-xs'>
+        API docs
+      </Link>
       <Link href='/privacy' className='landing-link text-xs'>
         <span className='hidden sm:inline'>Privacy Policy</span>
         <span className='sm:hidden'>Privacy</span>
