@@ -1,17 +1,46 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isKnownAgentRedirect, redirectHost } from './clientTrust';
+import {
+  agentConnectDisplayName,
+  isKnownAgentRedirect,
+  redirectHost,
+  resolveAgentTrust,
+} from './clientTrust';
 
-test('known agent hosts are trusted', () => {
-  assert.equal(isKnownAgentRedirect('https://claude.ai/api/mcp/auth_callback'), true);
-  assert.equal(isKnownAgentRedirect('https://www.claude.com/callback'), true);
-  assert.equal(isKnownAgentRedirect('https://chatgpt.com/connector_platform_oauth_redirect'), true);
-  assert.equal(isKnownAgentRedirect('https://chat.openai.com/a/callback'), true);
-  assert.equal(isKnownAgentRedirect('http://localhost:6274/oauth/callback'), true);
+test('verified agent hosts resolve to branded trust', () => {
+  assert.deepEqual(
+    resolveAgentTrust('https://claude.ai/api/mcp/auth_callback'),
+    { kind: 'verified', displayName: 'Claude', brandKey: 'claude', host: 'claude.ai' },
+  );
+  assert.deepEqual(resolveAgentTrust('https://www.claude.com/callback').kind, 'verified');
+  const chatgpt = resolveAgentTrust('https://chatgpt.com/connector_platform_oauth_redirect');
+  assert.equal(chatgpt.kind === 'verified' ? chatgpt.displayName : null, 'ChatGPT');
+  assert.deepEqual(resolveAgentTrust('https://chat.openai.com/a/callback').kind, 'verified');
+  const cursor = resolveAgentTrust('https://www.cursor.com/agents/mcp/oauth/callback');
+  assert.equal(cursor.kind === 'verified' ? cursor.displayName : null, 'Cursor');
+  const grok = resolveAgentTrust('https://grok.com/oauth/cb');
+  assert.equal(grok.kind === 'verified' ? grok.displayName : null, 'Grok');
+  const gemini = resolveAgentTrust('https://vertexaisearch.cloud.google.com/oauth-redirect');
+  assert.equal(gemini.kind === 'verified' ? gemini.displayName : null, 'Gemini');
 });
 
-test('a client that only claims the name Claude is unverified', () => {
-  assert.equal(isKnownAgentRedirect('https://evil.example/oauth/callback'), false);
+test('localhost is local development, not a verified brand', () => {
+  assert.deepEqual(resolveAgentTrust('http://localhost:6274/oauth/callback'), {
+    kind: 'local',
+    displayName: 'Local development',
+    host: 'localhost',
+  });
+  assert.equal(isKnownAgentRedirect('http://localhost:6274/oauth/callback'), false);
+});
+
+test('a client that only claims a known name on an unknown host stays unverified', () => {
+  assert.equal(resolveAgentTrust('https://evil.example/oauth/callback').kind, 'unknown');
   assert.equal(redirectHost('https://evil.example/oauth/callback'), 'evil.example');
+  assert.equal(isKnownAgentRedirect('https://evil.example/oauth/callback'), false);
   assert.equal(isKnownAgentRedirect('https://claude.ai.evil.example/cb'), false);
+});
+
+test('display name prefers registry over self-reported client_name when verified', () => {
+  const trust = resolveAgentTrust('https://www.cursor.com/agents/mcp/oauth/callback');
+  assert.equal(agentConnectDisplayName(trust, 'Totally Not Cursor'), 'Cursor');
 });

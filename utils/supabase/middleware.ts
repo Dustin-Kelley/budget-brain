@@ -23,6 +23,7 @@ function isPublicAgentPath(pathname: string) {
   if (pathname.startsWith('/api/oauth')) return true
   if (pathname.startsWith('/.well-known/')) return true
   if (pathname.startsWith('/oauth/authorize')) return true
+  if (pathname === '/oauth/connect-preview') return true
   return false
 }
 

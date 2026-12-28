@@ -7,7 +7,7 @@ import { approveOAuthConsent, denyOAuthConsent } from './actions';
 
 export function OAuthConsentForm({
   clientId,
-  clientName,
+  allowName,
   redirectUri,
   requestedScopes,
   scopeRows,
@@ -16,7 +16,7 @@ export function OAuthConsentForm({
   codeChallengeMethod,
 }: {
   clientId: string;
-  clientName: string;
+  allowName: string;
   redirectUri: string;
   requestedScopes: ApiScope[];
   scopeRows: { id: ApiScope; label: string; detail: string }[];
@@ -118,7 +118,7 @@ export function OAuthConsentForm({
             className='w-full transition-transform duration-150 ease-out active:scale-[0.98]'
             disabled={pending}
           >
-            {pending ? 'Connecting…' : `Allow ${clientName}`}
+            {pending ? 'Connecting…' : `Allow ${allowName}`}
           </Button>
         </form>
       </div>

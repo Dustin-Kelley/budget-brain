@@ -46,8 +46,11 @@ type OtpFormValues = z.infer<typeof otpSchema>;
 
 export function LoginForm({
   className,
+  oauthConnect,
   ...props
-}: React.ComponentPropsWithoutRef<'div'>) {
+}: React.ComponentPropsWithoutRef<'div'> & {
+  oauthConnect?: { appName: string };
+}) {
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<'email' | 'otp'>('email');
   const searchParams = useSearchParams();
@@ -90,11 +93,17 @@ export function LoginForm({
       <div className='bb-card flex w-full flex-col gap-8 py-8 sm:py-10'>
         <div className='flex flex-col gap-3 px-5 text-center sm:px-8'>
           <h1 className='text-2xl font-semibold tracking-tight sm:text-3xl'>
-            {step === 'email' ? 'Welcome' : 'Enter verification code'}
+            {step === 'email'
+              ? oauthConnect
+                ? `Sign in to connect ${oauthConnect.appName}`
+                : 'Welcome'
+              : 'Enter verification code'}
           </h1>
           <p className='text-base leading-relaxed text-balance text-[var(--bb-sub)]'>
             {step === 'email'
-              ? 'Enter your email to sign in or create an account'
+              ? oauthConnect
+                ? `We’ll email you a one-time code to confirm it’s you, then finish connecting ${oauthConnect.appName} to Budget Brain.`
+                : 'Enter your email to sign in or create an account'
               : `We sent a 6-digit code to ${email}`}
           </p>
         </div>
