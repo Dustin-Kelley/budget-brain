@@ -22,6 +22,8 @@ import { money } from '@/lib/budget/math';
 
 const monthField = z.string().describe('Budget month, e.g. January-2026');
 
+class MoveMoneyError extends Error {}
+
 export function registerBudgetBrainTools(server: McpServer, getCaller: () => ApiCaller | null) {
   registerBudgetTool(
     server,
@@ -229,20 +231,21 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
           });
           if (first.status >= 400) {
             const body = first.body as { detail?: string };
-            throw new Error(body.detail ?? 'Could not update the first envelope.');
+            throw new MoveMoneyError(body.detail ?? 'Could not update the first envelope.');
           }
           const second = await updateLineItem(db, input.to_line_item_id, {
             planned: toPlanned(toRow.planned),
           });
           if (second.status >= 400) {
             const body = second.body as { detail?: string };
-            throw new Error(body.detail ?? 'Could not update the second envelope.');
+            throw new MoveMoneyError(body.detail ?? 'Could not update the second envelope.');
           }
           return second;
         });
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Could not move money.';
-        return toolError(message);
+        if (error instanceof MoveMoneyError) return toolError(error.message);
+        console.error(error);
+        return toolError('Could not move money.');
       }
       if ('error' in result) return toolError(result.error);
       return mapApiResult(result);
