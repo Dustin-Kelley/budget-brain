@@ -18,10 +18,9 @@ test.describe('signed-in flows', () => {
     await page.goto('/plan');
     await expect(page.getByTestId('budget-meter')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Add New Income Source' }).click();
-    await page.getByPlaceholder('e.g., Salary, Contract Work, etc.').fill(incomeName);
-    await page.getByPlaceholder('0.00').fill(incomeAmount);
-    await page.getByRole('button', { name: 'Save Income' }).click();
+    await page.getByRole('textbox', { name: 'New income name' }).fill(incomeName);
+    await page.getByRole('textbox', { name: 'New income amount' }).fill(incomeAmount);
+    await page.getByRole('button', { name: 'Add income' }).click();
 
     const incomeRow = page.getByRole('listitem').filter({ hasText: incomeName });
     await expect(incomeRow).toBeVisible({ timeout: 20_000 });
