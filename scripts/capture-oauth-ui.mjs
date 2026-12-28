@@ -34,24 +34,33 @@ async function openPreview(page) {
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
-
 await mkdir(outDir, { recursive: true });
 
 await page.setViewportSize({ width: 1280, height: 900 });
 await openPreview(page);
-await page.screenshot({
-  path: `${outDir}/oauth-consent-verified-desktop.png`,
-  fullPage: true,
-});
+
+await page
+  .locator('section')
+  .filter({ hasText: 'Login comparison' })
+  .screenshot({ path: `${outDir}/oauth-login-comparison-desktop.png` });
+
+await page
+  .getByText('Connect flow', { exact: true })
+  .locator('..')
+  .screenshot({ path: `${outDir}/oauth-login-connect-desktop.png` });
+
+await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
+await waitForReadableText(page);
+await page.locator('h1', { hasText: 'Welcome' }).waitFor();
+await page.screenshot({ path: `${outDir}/oauth-login-default-desktop.png`, fullPage: false });
+
+await openPreview(page);
 
 const verifiedCard = page.locator('section').filter({ hasText: 'Verified (Cursor)' });
 await verifiedCard.screenshot({ path: `${outDir}/oauth-consent-verified-card-desktop.png` });
 
 const unknownCard = page.locator('section').filter({ hasText: 'Unverified host' });
 await unknownCard.screenshot({ path: `${outDir}/oauth-consent-unverified-card-desktop.png` });
-
-const loginCard = page.locator('section').filter({ hasText: 'Login with OAuth context' });
-await loginCard.screenshot({ path: `${outDir}/oauth-login-context-desktop.png` });
 
 await browser.close();
 
@@ -61,15 +70,16 @@ const mobilePage = await mobileContext.newPage();
 await openPreview(mobilePage);
 await mobilePage
   .locator('section')
+  .filter({ hasText: 'Login comparison' })
+  .screenshot({ path: `${outDir}/oauth-login-comparison-mobile.png` });
+await mobilePage
+  .locator('section')
   .filter({ hasText: 'Verified (Cursor)' })
   .screenshot({ path: `${outDir}/oauth-consent-verified-mobile.png` });
 await mobilePage
   .locator('section')
   .filter({ hasText: 'Unverified host' })
   .screenshot({ path: `${outDir}/oauth-consent-unverified-mobile.png` });
-await mobilePage
-  .locator('section')
-  .filter({ hasText: 'Login with OAuth context' })
-  .screenshot({ path: `${outDir}/oauth-login-context-mobile.png` });
 await mobileBrowser.close();
+
 console.log('Saved OAuth UI screenshots to', outDir);

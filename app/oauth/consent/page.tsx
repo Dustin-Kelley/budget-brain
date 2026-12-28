@@ -4,7 +4,8 @@ import { createClient } from '@/utils/supabase/server';
 import { SCOPE_DETAILS, normalizeScopes } from '@/lib/api/scopes';
 import { getOAuthClientByClientId, redirectUriAllowed } from '@/lib/oauth/store';
 import {
-  agentConnectDisplayName,
+  agentConsentAllowButtonLabel,
+  agentConsentHeadingName,
   resolveAgentTrust,
 } from '@/lib/oauth/clientTrust';
 import {
@@ -60,7 +61,8 @@ export default async function OAuthConsentPage({
 
   const scopeRows = SCOPE_DETAILS.filter((row) => scopes.includes(row.id));
   const trust = resolveAgentTrust(redirectUri);
-  const allowName = agentConnectDisplayName(trust, client.client_name);
+  const headingName = agentConsentHeadingName(trust, client.client_name);
+  const allowButtonLabel = agentConsentAllowButtonLabel(trust, client.client_name);
   const showAccessSummary = trust.kind === 'verified' || trust.kind === 'local';
 
   return (
@@ -79,7 +81,7 @@ export default async function OAuthConsentPage({
           </div>
         ) : null}
         <h1 className='bb-title mt-3 text-[22px] leading-snug tracking-[-0.02em]'>
-          Allow {allowName} to use your budget?
+          Allow {headingName} to use your budget?
         </h1>
         <p className='mt-3 text-[14px] leading-relaxed text-[var(--bb-sub)]'>
           This agent will work on{' '}
@@ -95,7 +97,7 @@ export default async function OAuthConsentPage({
 
         <OAuthConsentForm
           clientId={clientId}
-          allowName={allowName}
+          allowButtonLabel={allowButtonLabel}
           redirectUri={redirectUri}
           requestedScopes={scopes}
           scopeRows={scopeRows}

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   agentConnectDisplayName,
+  agentConsentHeadingName,
   isKnownAgentRedirect,
   redirectHost,
   resolveAgentTrust,
@@ -51,9 +52,19 @@ test('trust return origin falls back to scheme when host is empty', () => {
   const trust = resolveAgentTrust('myapp:/oauth/callback');
   assert.equal(trust.kind, 'unknown');
   assert.equal(trustReturnOrigin('myapp:/oauth/callback', trust), 'myapp://');
+  const cursorTrust = resolveAgentTrust('cursor://auth/callback');
+  assert.equal(cursorTrust.kind, 'unknown');
+  assert.equal(trustReturnOrigin('cursor://auth/callback', cursorTrust), 'cursor://auth');
+  const cursorBare = resolveAgentTrust('cursor:/callback');
+  assert.equal(trustReturnOrigin('cursor:/callback', cursorBare), 'cursor://');
 });
 
 test('display name prefers registry over self-reported client_name when verified', () => {
   const trust = resolveAgentTrust('https://www.cursor.com/agents/mcp/oauth/callback');
   assert.equal(agentConnectDisplayName(trust, 'Totally Not Cursor'), 'Cursor');
+});
+
+test('unverified consent heading qualifies self-reported names', () => {
+  const trust = resolveAgentTrust('https://evil.example/cb');
+  assert.equal(agentConsentHeadingName(trust, 'Fake Cursor'), '"Fake Cursor" (unverified)');
 });

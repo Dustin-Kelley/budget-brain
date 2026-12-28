@@ -105,6 +105,27 @@ export function agentConnectDisplayName(
   return trimmed || 'This app';
 }
 
+/** Consent heading includes an unverified qualifier when the name is self-reported. */
+export function agentConsentHeadingName(
+  trust: AgentTrust,
+  registeredClientName: string,
+) {
+  if (trust.kind === 'unknown') {
+    const name = registeredClientName.trim() || 'This app';
+    return `"${name}" (unverified)`;
+  }
+  return agentConnectDisplayName(trust, registeredClientName);
+}
+
+/** Primary Allow label — omits unverified self-chosen names. */
+export function agentConsentAllowButtonLabel(
+  trust: AgentTrust,
+  registeredClientName: string,
+) {
+  if (trust.kind === 'unknown') return 'Allow access';
+  return `Allow ${agentConnectDisplayName(trust, registeredClientName)}`;
+}
+
 /** True only for registered agent brands on https (not localhost). */
 export function isKnownAgentRedirect(redirectUri: string) {
   return resolveAgentTrust(redirectUri).kind === 'verified';
@@ -112,12 +133,15 @@ export function isKnownAgentRedirect(redirectUri: string) {
 
 /** User-visible origin for trust copy (host, or scheme when host is empty). */
 export function trustReturnOrigin(redirectUri: string, trust: AgentTrust): string {
-  if (trust.host && trust.host !== 'unknown') return trust.host;
   try {
-    const { protocol } = new URL(redirectUri);
-    if (protocol !== 'https:' && protocol !== 'http:') {
-      const scheme = protocol.replace(/:$/, '').trim();
-      if (scheme) return `${scheme}://`;
+    const url = new URL(redirectUri);
+    if (url.protocol === 'https:' || url.protocol === 'http:') {
+      if (trust.host && trust.host !== 'unknown') return trust.host;
+      if (url.hostname) return url.hostname.toLowerCase();
+    } else if (url.hostname) {
+      return `${url.protocol}//${url.hostname}`;
+    } else if (url.protocol) {
+      return `${url.protocol}//`;
     }
   } catch {
     // ignore
