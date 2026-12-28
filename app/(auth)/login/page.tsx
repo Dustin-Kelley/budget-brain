@@ -2,8 +2,16 @@ import { Suspense } from 'react';
 import { LoginForm } from '../components/LoginForm';
 import { Wordmark } from '@/components/ui/wordmark';
 import Link from 'next/link';
+import { oauthLoginConnectContext } from '@/lib/oauth/loginConnectContext';
 
-export default function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const params = await searchParams;
+  const oauthConnect = await oauthLoginConnectContext(params.next);
+
   return (
     <div className='bb-safe-screen flex min-h-svh flex-col items-center justify-center'>
       <div className='flex w-full max-w-md flex-col items-center gap-8'>
@@ -18,7 +26,7 @@ export default function Page() {
           />
         </Link>
         <Suspense fallback={<div className='h-40 w-full' />}>
-          <LoginForm className='w-full' />
+          <LoginForm className='w-full' oauthConnect={oauthConnect ?? undefined} />
         </Suspense>
       </div>
     </div>

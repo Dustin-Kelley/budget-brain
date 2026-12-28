@@ -3,7 +3,17 @@ import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { createClient } from '@/utils/supabase/server';
 import { SCOPE_DETAILS, normalizeScopes } from '@/lib/api/scopes';
 import { getOAuthClientByClientId, redirectUriAllowed } from '@/lib/oauth/store';
-import { isKnownAgentRedirect, redirectHost } from '@/lib/oauth/clientTrust';
+import {
+  agentConsentAllowButtonLabel,
+  agentConsentHeadingName,
+  resolveAgentTrust,
+} from '@/lib/oauth/clientTrust';
+import {
+  OAuthAgentAccessSummary,
+  OAuthAgentTrustNotice,
+} from '@/components/oauth/OAuthAgentTrustNotice';
+import { AgentConnectGlyph } from '@/components/oauth/AgentConnectGlyph';
+import { BrainMark } from '@/lib/brand/brain-mark';
 import { OAuthConsentForm } from './OAuthConsentForm';
 
 export const dynamic = 'force-dynamic';
@@ -50,34 +60,44 @@ export default async function OAuthConsentPage({
   const householdName = household?.name?.trim() || 'Your household';
 
   const scopeRows = SCOPE_DETAILS.filter((row) => scopes.includes(row.id));
-  const host = redirectHost(redirectUri) ?? 'an unknown site';
-  const verified = isKnownAgentRedirect(redirectUri);
+  const trust = resolveAgentTrust(redirectUri);
+  const headingName = agentConsentHeadingName(trust, client.client_name);
+  const allowButtonLabel = agentConsentAllowButtonLabel(trust, client.client_name);
+  const showAccessSummary = trust.kind === 'verified' || trust.kind === 'local';
 
   return (
     <main className='mx-auto flex min-h-dvh max-w-[480px] flex-col justify-center bg-[var(--bb-bg)] px-5 py-12'>
-      <div className='bb-card px-6 py-7'>
+      <div className='bb-card px-6 py-7 tracking-normal motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 motion-safe:ease-out'>
         <p className='bb-kicker'>Connect an agent</p>
-        <h1 className='bb-title mt-2 text-[22px] leading-snug'>
-          Allow {client.client_name} to use your budget?
+        {trust.kind === 'verified' ? (
+          <div className='mt-4 flex items-center justify-center gap-3'>
+            <AgentConnectGlyph />
+            <span className='text-[15px] text-[var(--bb-dim)]' aria-hidden>
+              ↔
+            </span>
+            <span className='flex size-11 items-center justify-center rounded-[var(--bb-radius-card)] bg-[var(--bb-accent-tint)]'>
+              <BrainMark width={28} height={28} />
+            </span>
+          </div>
+        ) : null}
+        <h1 className='bb-title mt-3 text-[22px] leading-snug tracking-[-0.02em]'>
+          Allow {headingName} to use your budget?
         </h1>
         <p className='mt-3 text-[14px] leading-relaxed text-[var(--bb-sub)]'>
           This agent will work on{' '}
           <strong className='font-medium text-[var(--bb-text)]'>{householdName}</strong>.
         </p>
-        <p className='mt-4 text-[12px] font-medium uppercase tracking-[0.08em] text-[var(--bb-dim)]'>
-          Redirects to
-        </p>
-        <p className='mt-1 text-[20px] font-medium leading-snug text-[var(--bb-text)]'>{host}</p>
-        {verified ? null : (
-          <p className='mt-3 rounded-[12px] border border-[var(--bb-bad)] bg-[var(--bb-bad-tint)] px-3.5 py-3 text-[13.5px] leading-relaxed text-[var(--bb-text)]'>
-            Unverified client. Anyone can pick a name like “{client.client_name}”. Only continue if
-            you trust {host}.
-          </p>
-        )}
+
+        <OAuthAgentTrustNotice
+          trust={trust}
+          selfReportedName={client.client_name}
+          redirectUri={redirectUri}
+        />
+        {showAccessSummary ? <OAuthAgentAccessSummary /> : null}
 
         <OAuthConsentForm
           clientId={clientId}
-          clientName={client.client_name}
+          allowButtonLabel={allowButtonLabel}
           redirectUri={redirectUri}
           requestedScopes={scopes}
           scopeRows={scopeRows}
