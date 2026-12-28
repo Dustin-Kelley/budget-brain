@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
 import { HomeSkeleton } from '@/components/skeletons/HomeSkeleton';
 import { HomeView } from '@/components/home/HomeView';
+import { shouldShowConnectAgentCard } from '@/lib/onboarding/showConnectCard';
 
 export default async function HomePage({
   searchParams,
@@ -26,7 +27,13 @@ export default async function HomePage({
 }
 
 async function HomeBody({ month }: { month: string | undefined }) {
-  const budget = await getBudgetMonth(month, 'summary');
+  const [{ currentUser }, budget] = await Promise.all([
+    getCurrentUser(),
+    getBudgetMonth(month, 'summary'),
+  ]);
+  const showConnectCard =
+    currentUser?.household_id &&
+    (await shouldShowConnectAgentCard(currentUser.household_id));
 
-  return <HomeView budget={budget} />;
+  return <HomeView budget={budget} showConnectCard={Boolean(showConnectCard)} />;
 }

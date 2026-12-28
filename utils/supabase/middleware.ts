@@ -63,6 +63,36 @@ export async function updateSession(request: NextRequest) {
     claims = null
   }
 
+  const pathname = request.nextUrl.pathname
+  const userId = typeof claims?.sub === 'string' ? claims.sub : null
+
+  if (
+    userId &&
+    !pathname.startsWith('/onboarding') &&
+    !pathname.startsWith('/activity') &&
+    !pathname.startsWith('/login') &&
+    !pathname.startsWith('/auth') &&
+    !pathname.startsWith('/docs') &&
+    !pathname.startsWith('/api/v1') &&
+    !pathname.startsWith('/llms.txt')
+  ) {
+    const { data: profile } = await supabase
+      .from('users')
+      .select('onboarding_completed_at')
+      .eq('id', userId)
+      .maybeSingle()
+
+    if (profile && !profile.onboarding_completed_at) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/onboarding'
+      const redirectResponse = NextResponse.redirect(url)
+      supabaseResponse.cookies.getAll().forEach((cookie) => {
+        redirectResponse.cookies.set(cookie)
+      })
+      return redirectResponse
+    }
+  }
+
   if (
     !claims &&
     !request.nextUrl.pathname.startsWith('/login') &&

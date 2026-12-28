@@ -47,6 +47,8 @@ export type UserDb = {
   sql: Sql;
   userId: string;
   householdId: string;
+  apiKeyId?: string | null;
+  apiKeyLabel?: string | null;
 };
 
 /**
@@ -57,6 +59,7 @@ export type UserDb = {
 export async function withUser<T>(
   userId: string,
   fn: (db: UserDb) => Promise<T>,
+  apiKey?: { id: string; label: string } | null,
 ): Promise<T> {
   const client = await getPool().connect();
   try {
@@ -93,6 +96,8 @@ export async function withUser<T>(
       sql: client,
       userId,
       householdId: row.household_id,
+      apiKeyId: apiKey?.id ?? null,
+      apiKeyLabel: apiKey?.label ?? null,
     });
     await client.query('commit');
     return result;
@@ -114,6 +119,7 @@ export type ApiKeyRow = {
   household_id: string;
   scopes: string[];
   revoked_at: string | null;
+  label: string;
 };
 
 export async function lookupApiKey(hash: string): Promise<ApiKeyRow | null> {

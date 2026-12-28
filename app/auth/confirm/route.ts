@@ -57,6 +57,6 @@ export async function GET(request: NextRequest) {
   }
 
   // If we get here, verification was successful
-  console.log('Verification successful, redirecting to welcome');
-  return redirect('/welcome');
+  console.log('Verification successful, redirecting to app');
+  return redirect('/');
 }

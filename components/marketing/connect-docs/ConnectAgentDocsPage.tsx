@@ -65,9 +65,11 @@ export function ConnectAgentDocsPage() {
               <h2>What works today</h2>
               <p>
                 There is no one-click connector in the app yet. An MCP server with OAuth is on the
-                roadmap. For now, your agent talks to Budget Brain over HTTPS with a{' '}
-                <strong className='font-medium text-[var(--landing-text)]'>personal API key</strong>{' '}
-                you create in Settings.
+                roadmap. For now, sign in and use the in-app{' '}
+                <Link href='/onboarding?mode=connect' className='landing-link'>
+                  Connect your agent
+                </Link>{' '}
+                flow (or Settings → API keys) to create a scoped key and copy a starter prompt.
               </p>
               <ul>
                 <li>

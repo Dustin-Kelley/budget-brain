@@ -79,10 +79,24 @@ export default async function SettingsPage({
           and update this household. Copy the key when you create it — it is not
           shown again.{' '}
           <Link
+            href='/onboarding?mode=connect'
+            className='text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2 hover:decoration-[var(--bb-text)]'
+          >
+            In-app setup
+          </Link>{' '}
+          ·{' '}
+          <Link
             href='/docs'
             className='text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2 hover:decoration-[var(--bb-text)]'
           >
-            Connect your agent
+            Connect guide
+          </Link>{' '}
+          ·{' '}
+          <Link
+            href='/activity'
+            className='text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2 hover:decoration-[var(--bb-text)]'
+          >
+            Activity
           </Link>{' '}
           ·{' '}
           <Link

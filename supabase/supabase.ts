@@ -226,6 +226,77 @@ export type Database = {
           },
         ]
       }
+      household_activity: {
+        Row: {
+          action: string
+          actor_api_key_id: string | null
+          actor_api_key_label: string | null
+          actor_type: string
+          actor_user_id: string | null
+          after_snapshot: Json | null
+          before_snapshot: Json | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          entity_updated_at: string | null
+          household_id: string
+          id: string
+          month_param: string | null
+          revert_error: string | null
+          reverted_at: string | null
+          reversible: boolean
+          summary: string
+        }
+        Insert: {
+          action: string
+          actor_api_key_id?: string | null
+          actor_api_key_label?: string | null
+          actor_type: string
+          actor_user_id?: string | null
+          after_snapshot?: Json | null
+          before_snapshot?: Json | null
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          entity_updated_at?: string | null
+          household_id: string
+          id?: string
+          month_param?: string | null
+          revert_error?: string | null
+          reverted_at?: string | null
+          reversible?: boolean
+          summary: string
+        }
+        Update: {
+          action?: string
+          actor_api_key_id?: string | null
+          actor_api_key_label?: string | null
+          actor_type?: string
+          actor_user_id?: string | null
+          after_snapshot?: Json | null
+          before_snapshot?: Json | null
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          entity_updated_at?: string | null
+          household_id?: string
+          id?: string
+          month_param?: string | null
+          revert_error?: string | null
+          reverted_at?: string | null
+          reversible?: boolean
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_activity_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_sync: {
         Row: {
           household_id: string
@@ -686,6 +757,8 @@ export type Database = {
           household_id: string
           id: string
           last_name: string | null
+          onboarding_completed_at: string | null
+          onboarding_skipped_connect: boolean
         }
         Insert: {
           avatar_url?: string | null
@@ -696,6 +769,8 @@ export type Database = {
           household_id: string
           id?: string
           last_name?: string | null
+          onboarding_completed_at?: string | null
+          onboarding_skipped_connect?: boolean
         }
         Update: {
           avatar_url?: string | null
@@ -706,6 +781,8 @@ export type Database = {
           household_id?: string
           id?: string
           last_name?: string | null
+          onboarding_completed_at?: string | null
+          onboarding_skipped_connect?: boolean
         }
         Relationships: [
           {
