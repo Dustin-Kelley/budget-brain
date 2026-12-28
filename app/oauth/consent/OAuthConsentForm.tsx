@@ -7,7 +7,7 @@ import { approveOAuthConsent, denyOAuthConsent } from './actions';
 
 export function OAuthConsentForm({
   clientId,
-  clientName,
+  allowButtonLabel,
   redirectUri,
   requestedScopes,
   scopeRows,
@@ -16,7 +16,7 @@ export function OAuthConsentForm({
   codeChallengeMethod,
 }: {
   clientId: string;
-  clientName: string;
+  allowButtonLabel: string;
   redirectUri: string;
   requestedScopes: ApiScope[];
   scopeRows: { id: ApiScope; label: string; detail: string }[];
@@ -57,7 +57,7 @@ export function OAuthConsentForm({
           const checked = selected.includes(row.id);
           return (
             <li key={row.id}>
-              <label className='flex cursor-pointer gap-3 rounded-[12px] border border-[var(--bb-line)] bg-[var(--bb-bg)] px-3.5 py-3 transition-[border-color,background-color] duration-150 ease-out'>
+              <label className='flex cursor-pointer gap-3 rounded-[var(--radius-lg)] border border-[var(--bb-line)] bg-[var(--bb-bg)] px-3.5 py-3 transition-[border-color,background-color] duration-150 ease-out'>
                 <input
                   type='checkbox'
                   className='mt-1 size-4 accent-[var(--bb-accent)]'
@@ -65,10 +65,12 @@ export function OAuthConsentForm({
                   onChange={() => toggle(row.id)}
                 />
                 <span>
-                  <span className='block text-[14px] font-medium text-[var(--bb-text)]'>
+                  <span className='block text-[14px] font-medium tracking-normal text-[var(--bb-text)]'>
                     {row.label}
                   </span>
-                  <span className='mt-0.5 block text-[13px] text-[var(--bb-sub)]'>{row.detail}</span>
+                  <span className='mt-0.5 block text-[13px] tracking-normal text-[var(--bb-sub)]'>
+                    {row.detail}
+                  </span>
                 </span>
               </label>
             </li>
@@ -89,12 +91,7 @@ export function OAuthConsentForm({
           }}
         >
           {hiddenFields(false)}
-          <Button
-            type='submit'
-            variant='outline'
-            className='w-full transition-transform duration-150 ease-out active:scale-[0.98]'
-            disabled={pending}
-          >
+          <Button type='submit' variant='outline' className='h-11 w-full' disabled={pending}>
             Deny
           </Button>
         </form>
@@ -113,12 +110,8 @@ export function OAuthConsentForm({
           }}
         >
           {hiddenFields(true)}
-          <Button
-            type='submit'
-            className='w-full transition-transform duration-150 ease-out active:scale-[0.98]'
-            disabled={pending}
-          >
-            {pending ? 'Connecting…' : `Allow ${clientName}`}
+          <Button type='submit' className='bb-solid h-11 w-full text-base' disabled={pending}>
+            {pending ? 'Connecting…' : allowButtonLabel}
           </Button>
         </form>
       </div>
