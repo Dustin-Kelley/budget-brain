@@ -18,6 +18,7 @@ import {
 import { toast } from 'sonner';
 import { Spinner } from '@/components/app/Spinner';
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   InputOTP,
   InputOTPGroup,
@@ -49,6 +50,8 @@ export function LoginForm({
 }: React.ComponentPropsWithoutRef<'div'>) {
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<'email' | 'otp'>('email');
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get('next');
 
   const emailForm = useForm<EmailFormValues>({
     resolver: zodResolver(emailSchema),
@@ -73,7 +76,7 @@ export function LoginForm({
   };
 
   const onVerifyOtp = async (data: OtpFormValues) => {
-    const { error } = await verifyOtp(email, data.token);
+    const { error } = await verifyOtp(email, data.token, nextPath);
     if (error) {
       toast.error(error);
     }

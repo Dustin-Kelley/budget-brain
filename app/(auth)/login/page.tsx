@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { LoginForm } from '../components/LoginForm';
 import { Wordmark } from '@/components/ui/wordmark';
 import { pageMetadata } from '@/lib/seo/metadata';
@@ -24,7 +25,9 @@ export default function Page() {
             textClassName='text-base font-semibold tracking-[-0.035em]'
           />
         </Link>
-        <LoginForm className='w-full' />
+        <Suspense fallback={<div className='h-40 w-full' />}>
+          <LoginForm className='w-full' />
+        </Suspense>
       </div>
     </div>
   );

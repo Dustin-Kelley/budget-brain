@@ -5,6 +5,8 @@ import { createClient } from '@/utils/supabase/server';
 import { clearColorThemeCookie } from '@/app/queries/colorThemeCookie';
 import { registerCurrentUserWithHousehold } from '@/lib/household/registerUser';
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { OAUTH_NEXT_COOKIE, safeOAuthReturnPath } from '@/lib/oauth/redirect';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -57,6 +59,8 @@ export async function GET(request: NextRequest) {
   }
 
   // If we get here, verification was successful
-  console.log('Verification successful, redirecting to app');
-  return redirect('/');
+  const cookieStore = await cookies();
+  const nextPath = safeOAuthReturnPath(cookieStore.get(OAUTH_NEXT_COOKIE)?.value);
+  cookieStore.set(OAUTH_NEXT_COOKIE, '', { path: '/', maxAge: 0 });
+  return redirect(nextPath ?? '/');
 }
