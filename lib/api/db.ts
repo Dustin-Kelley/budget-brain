@@ -13,7 +13,16 @@ export type Sql = {
 
 let pool: Pool | null = null;
 
-/** Direct Postgres URL. Production must set DATABASE_URL. Local dev uses the Supabase default. */
+/**
+ * Direct Postgres URL. Production must set DATABASE_URL.
+ * Local dev uses the Supabase default (connects as `postgres`).
+ *
+ * Production connects as the least-privilege role `bb_api` (not superuser, no BYPASSRLS).
+ * It looks up API keys and runs OAuth via `bb_private.*` before `SET LOCAL ROLE authenticated`.
+ * Any migration that creates or replaces a `bb_private` function the API calls must
+ * `GRANT EXECUTE ... TO bb_api` (see supabase/migrations/20261228230000_bb_api_grants.sql).
+ * Idempotency runs after the role switch and uses functions granted to `authenticated`.
+ */
 export function resolveDatabaseUrl() {
   const configured = process.env.DATABASE_URL?.trim();
   if (configured) return configured;
