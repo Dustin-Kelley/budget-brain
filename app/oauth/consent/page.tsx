@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { createClient } from '@/utils/supabase/server';
@@ -8,12 +7,11 @@ import {
   agentConnectDisplayName,
   resolveAgentTrust,
 } from '@/lib/oauth/clientTrust';
-import { OAUTH_NEXT_COOKIE, oauthNextCookieOptions, safeOAuthReturnPath } from '@/lib/oauth/redirect';
 import {
   OAuthAgentAccessSummary,
   OAuthAgentTrustNotice,
 } from '@/components/oauth/OAuthAgentTrustNotice';
-import { AgentBrandMark } from '@/components/oauth/AgentBrandMark';
+import { AgentConnectGlyph } from '@/components/oauth/AgentConnectGlyph';
 import { BrainMark } from '@/lib/brand/brain-mark';
 import { OAuthConsentForm } from './OAuthConsentForm';
 
@@ -41,11 +39,6 @@ export default async function OAuthConsentPage({
     const next = `/oauth/consent?${new URLSearchParams(
       Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1])),
     ).toString()}`;
-    const nextPath = safeOAuthReturnPath(next);
-    if (nextPath) {
-      const cookieStore = await cookies();
-      cookieStore.set(OAUTH_NEXT_COOKIE, nextPath, oauthNextCookieOptions());
-    }
     redirect(`/login?next=${encodeURIComponent(next)}`);
   }
 
@@ -72,20 +65,20 @@ export default async function OAuthConsentPage({
 
   return (
     <main className='mx-auto flex min-h-dvh max-w-[480px] flex-col justify-center bg-[var(--bb-bg)] px-5 py-12'>
-      <div className='bb-card px-6 py-7 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 motion-safe:ease-out'>
+      <div className='bb-card px-6 py-7 tracking-normal motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 motion-safe:ease-out'>
         <p className='bb-kicker'>Connect an agent</p>
         {trust.kind === 'verified' ? (
           <div className='mt-4 flex items-center justify-center gap-3'>
-            <AgentBrandMark brandKey={trust.brandKey} />
+            <AgentConnectGlyph />
             <span className='text-[15px] text-[var(--bb-dim)]' aria-hidden>
               ↔
             </span>
-            <span className='flex size-11 items-center justify-center rounded-[14px] bg-[var(--bb-accent-tint)]'>
+            <span className='flex size-11 items-center justify-center rounded-[var(--bb-radius-card)] bg-[var(--bb-accent-tint)]'>
               <BrainMark width={28} height={28} />
             </span>
           </div>
         ) : null}
-        <h1 className='bb-title mt-3 text-[22px] leading-snug'>
+        <h1 className='bb-title mt-3 text-[22px] leading-snug tracking-[-0.02em]'>
           Allow {allowName} to use your budget?
         </h1>
         <p className='mt-3 text-[14px] leading-relaxed text-[var(--bb-sub)]'>

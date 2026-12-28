@@ -1,11 +1,11 @@
 import { resolveDatabaseUrl } from '@/lib/api/db';
-import { agentConnectDisplayName, resolveAgentTrust } from './clientTrust';
+import { resolveAgentTrust } from './clientTrust';
 import { safeOAuthReturnPath } from './redirect';
-import { getOAuthClientByClientId } from './store';
+import { getOAuthClientByClientId, redirectUriAllowed } from './store';
 
-export type OAuthLoginConnectContext = {
-  appName: string;
-};
+export type OAuthLoginConnectContext =
+  | { kind: 'named'; appName: string }
+  | { kind: 'generic' };
 
 function parseConsentSearch(nextPath: string) {
   const q = nextPath.indexOf('?');
@@ -17,7 +17,7 @@ function parseConsentSearch(nextPath: string) {
   return { clientId, redirectUri };
 }
 
-/** Server-only: safe app name for login copy when returning to OAuth consent. */
+/** Server-only: login copy when returning to OAuth consent. Never trusts redirect_uri without DB check. */
 export async function oauthLoginConnectContext(
   nextParam: string | null | undefined,
 ): Promise<OAuthLoginConnectContext | null> {
@@ -27,25 +27,23 @@ export async function oauthLoginConnectContext(
   const parsed = parseConsentSearch(nextPath);
   if (!parsed) return null;
 
-  const trust = resolveAgentTrust(parsed.redirectUri);
-  if (trust.kind === 'verified' || trust.kind === 'local') {
-    return { appName: trust.displayName };
-  }
-
   if (!resolveDatabaseUrl()) {
-    return { appName: 'your app' };
+    return { kind: 'generic' };
   }
 
   try {
     const client = await getOAuthClientByClientId(parsed.clientId);
-    if (client) {
-      return {
-        appName: agentConnectDisplayName(trust, client.client_name),
-      };
+    if (!client || !redirectUriAllowed(client, parsed.redirectUri)) {
+      return null;
     }
-  } catch {
-    // Pool or DB unavailable — still show generic connect copy.
-  }
 
-  return { appName: 'your app' };
+    const trust = resolveAgentTrust(parsed.redirectUri);
+    if (trust.kind === 'verified' || trust.kind === 'local') {
+      return { kind: 'named', appName: trust.displayName };
+    }
+
+    return { kind: 'generic' };
+  } catch {
+    return { kind: 'generic' };
+  }
 }

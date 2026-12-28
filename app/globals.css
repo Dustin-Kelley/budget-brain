@@ -115,9 +115,6 @@
   --bb-good: #4cb782;
   --bb-good-text: #1f7a4d;
   --bb-good-tint: color-mix(in srgb, var(--bb-good) 12%, var(--bb-surface));
-  --bb-warn: #b45309;
-  --bb-warn-line: color-mix(in srgb, var(--bb-warn) 28%, var(--bb-line));
-  --bb-warn-tint: color-mix(in srgb, var(--bb-warn) 9%, var(--bb-surface));
   --bb-bad: #c0362c;
   --bb-bad-text: #c0362c;
   --bb-bad-tint: color-mix(in srgb, var(--bb-bad) 10%, var(--bb-surface));
@@ -245,9 +242,6 @@
   --bb-good: #4cb782;
   --bb-good-text: #4cb782;
   --bb-good-tint: color-mix(in srgb, var(--bb-good) 14%, var(--bb-surface));
-  --bb-warn: #f59e0b;
-  --bb-warn-line: color-mix(in srgb, var(--bb-warn) 32%, var(--bb-line));
-  --bb-warn-tint: color-mix(in srgb, var(--bb-warn) 12%, var(--bb-surface));
   --bb-bad: #eb5757;
   --bb-bad-text: #eb5757;
   --bb-bad-tint: color-mix(in srgb, var(--bb-bad) 14%, var(--bb-surface));

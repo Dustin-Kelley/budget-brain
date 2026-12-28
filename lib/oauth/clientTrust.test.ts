@@ -7,7 +7,7 @@ import {
   resolveAgentTrust,
 } from './clientTrust';
 
-test('verified agent hosts resolve to branded trust', () => {
+test('verified agent hosts resolve to branded trust on https', () => {
   assert.deepEqual(
     resolveAgentTrust('https://claude.ai/api/mcp/auth_callback'),
     { kind: 'verified', displayName: 'Claude', brandKey: 'claude', host: 'claude.ai' },
@@ -31,6 +31,12 @@ test('localhost is local development, not a verified brand', () => {
     host: 'localhost',
   });
   assert.equal(isKnownAgentRedirect('http://localhost:6274/oauth/callback'), false);
+});
+
+test('non-https and custom schemes cannot be verified', () => {
+  assert.equal(resolveAgentTrust('http://claude.ai/callback').kind, 'unknown');
+  assert.equal(resolveAgentTrust('evilapp://claude.ai/cb').kind, 'unknown');
+  assert.equal(isKnownAgentRedirect('evilapp://claude.ai/cb'), false);
 });
 
 test('a client that only claims a known name on an unknown host stays unverified', () => {

@@ -65,10 +65,12 @@ export function OAuthConsentForm({
                   onChange={() => toggle(row.id)}
                 />
                 <span>
-                  <span className='block text-[14px] font-medium text-[var(--bb-text)]'>
+                  <span className='block text-[14px] font-medium tracking-normal text-[var(--bb-text)]'>
                     {row.label}
                   </span>
-                  <span className='mt-0.5 block text-[13px] text-[var(--bb-sub)]'>{row.detail}</span>
+                  <span className='mt-0.5 block text-[13px] tracking-normal text-[var(--bb-sub)]'>
+                    {row.detail}
+                  </span>
                 </span>
               </label>
             </li>

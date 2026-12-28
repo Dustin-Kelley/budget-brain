@@ -7,8 +7,6 @@ type VerifiedAgentEntry = {
   displayName: string;
   brandKey: string;
   hosts: string[];
-  /** Optional public logo URL for consent UI. */
-  logoUrl?: string;
 };
 
 const VERIFIED_AGENTS: VerifiedAgentEntry[] = [
@@ -61,11 +59,22 @@ function hostMatches(hostname: string, known: string) {
 
 /** Match redirect URI against known agent platforms (verified brands or local dev). */
 export function resolveAgentTrust(redirectUri: string): AgentTrust {
-  const host = redirectHost(redirectUri);
-  if (!host) return { kind: 'unknown', host: 'unknown' };
+  let url: URL;
+  try {
+    url = new URL(redirectUri);
+  } catch {
+    return { kind: 'unknown', host: 'unknown' };
+  }
 
-  if (LOCAL_DEV_HOSTS.has(host)) {
+  const host = url.hostname.toLowerCase();
+  const { protocol } = url;
+
+  if (protocol === 'http:' && LOCAL_DEV_HOSTS.has(host)) {
     return { kind: 'local', displayName: 'Local development', host };
+  }
+
+  if (protocol !== 'https:') {
+    return { kind: 'unknown', host };
   }
 
   for (const agent of VERIFIED_AGENTS) {
@@ -84,13 +93,7 @@ export function resolveAgentTrust(redirectUri: string): AgentTrust {
   return { kind: 'unknown', host };
 }
 
-export function agentLogoUrl(trust: AgentTrust): string | undefined {
-  if (trust.kind !== 'verified') return undefined;
-  const entry = VERIFIED_AGENTS.find((row) => row.brandKey === trust.brandKey);
-  return entry?.logoUrl;
-}
-
-/** Label shown on consent and login. Verified names come from the registry, not client_name. */
+/** Label shown on consent. Verified names come from the registry, not client_name. */
 export function agentConnectDisplayName(
   trust: AgentTrust,
   registeredClientName: string,
@@ -102,7 +105,7 @@ export function agentConnectDisplayName(
   return trimmed || 'This app';
 }
 
-/** True only for registered agent brands (not localhost). */
+/** True only for registered agent brands on https (not localhost). */
 export function isKnownAgentRedirect(redirectUri: string) {
   return resolveAgentTrust(redirectUri).kind === 'verified';
 }

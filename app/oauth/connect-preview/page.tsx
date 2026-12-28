@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { SCOPE_DETAILS } from '@/lib/api/scopes';
 import { resolveAgentTrust } from '@/lib/oauth/clientTrust';
-import { AgentBrandMark } from '@/components/oauth/AgentBrandMark';
+import { AgentConnectGlyph } from '@/components/oauth/AgentConnectGlyph';
 import { BrainMark } from '@/lib/brand/brain-mark';
 import {
   OAuthAgentAccessSummary,
@@ -10,7 +10,7 @@ import {
 } from '@/components/oauth/OAuthAgentTrustNotice';
 import { OAuthConsentForm } from '../consent/OAuthConsentForm';
 
-/** Local-only fixture for OAuth UI screenshots (not linked in production). */
+/** Local-only fixture for OAuth UI screenshots (404 in production). */
 export default function OAuthConnectPreviewPage() {
   if (process.env.NODE_ENV === 'production') {
     notFound();
@@ -30,18 +30,21 @@ export default function OAuthConnectPreviewPage() {
         <PreviewCard title='Verified (Cursor)'>
           {verifiedTrust.kind === 'verified' ? (
             <MotionHeader>
-              <AgentBrandMark brandKey={verifiedTrust.brandKey} />
+              <AgentConnectGlyph />
               <span className='text-[15px] text-[var(--bb-dim)]' aria-hidden>
                 ↔
               </span>
-              <span className='flex size-11 items-center justify-center rounded-[14px] bg-[var(--bb-accent-tint)]'>
+              <span className='flex size-11 items-center justify-center rounded-[var(--bb-radius-card)] bg-[var(--bb-accent-tint)]'>
                 <BrainMark width={28} height={28} />
               </span>
             </MotionHeader>
           ) : null}
-          <h2 className='bb-title mt-3 text-[22px] leading-snug'>Allow Cursor to use your budget?</h2>
-          <p className='mt-3 text-[14px] text-[var(--bb-sub)]'>
-            This agent will work on <strong className='font-medium text-[var(--bb-text)]'>Demo household</strong>.
+          <h2 className='bb-title mt-3 text-[22px] leading-snug tracking-[-0.02em]'>
+            Allow Cursor to use your budget?
+          </h2>
+          <p className='mt-3 text-[14px] tracking-normal text-[var(--bb-sub)]'>
+            This agent will work on{' '}
+            <strong className='font-medium text-[var(--bb-text)]'>Demo household</strong>.
           </p>
           <OAuthAgentTrustNotice trust={verifiedTrust} selfReportedName='Cursor' />
           <OAuthAgentAccessSummary />
@@ -58,11 +61,12 @@ export default function OAuthConnectPreviewPage() {
         </PreviewCard>
 
         <PreviewCard title='Unverified host'>
-          <h2 className='bb-title mt-3 text-[22px] leading-snug'>
+          <h2 className='bb-title mt-3 text-[22px] leading-snug tracking-[-0.02em]'>
             Allow Fake Cursor to use your budget?
           </h2>
-          <p className='mt-3 text-[14px] text-[var(--bb-sub)]'>
-            This agent will work on <strong className='font-medium text-[var(--bb-text)]'>Demo household</strong>.
+          <p className='mt-3 text-[14px] tracking-normal text-[var(--bb-sub)]'>
+            This agent will work on{' '}
+            <strong className='font-medium text-[var(--bb-text)]'>Demo household</strong>.
           </p>
           <OAuthAgentTrustNotice trust={unknownTrust} selfReportedName='Fake Cursor' />
           <OAuthConsentForm
@@ -78,10 +82,10 @@ export default function OAuthConnectPreviewPage() {
       </div>
 
       <PreviewCard className='mt-10 max-w-md' title='Login with OAuth context'>
-        <div className='bb-card flex flex-col gap-6 py-8'>
+        <div className='bb-card flex flex-col gap-6 py-8 tracking-normal'>
           <div className='flex flex-col gap-3 px-5 text-center sm:px-8'>
             <h2 className='text-2xl font-semibold tracking-tight'>Sign in to connect Cursor</h2>
-            <p className='text-base leading-relaxed text-[var(--bb-sub)]'>
+            <p className='text-base leading-relaxed text-pretty text-[var(--bb-sub)]'>
               We’ll email you a one-time code to confirm it’s you, then finish connecting Cursor to
               Budget Brain.
             </p>
@@ -111,7 +115,7 @@ function PreviewCard({
   return (
     <section className={className}>
       <p className='bb-kicker mb-3'>{title}</p>
-      <div className='bb-card px-6 py-7'>{children}</div>
+      <div className='bb-card px-6 py-7 tracking-normal'>{children}</div>
     </section>
   );
 }

@@ -24,6 +24,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from '@/components/ui/input-otp';
+import type { OAuthLoginConnectContext } from '@/lib/oauth/loginConnectContext';
 
 const emailSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -49,7 +50,7 @@ export function LoginForm({
   oauthConnect,
   ...props
 }: React.ComponentPropsWithoutRef<'div'> & {
-  oauthConnect?: { appName: string };
+  oauthConnect?: OAuthLoginConnectContext;
 }) {
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<'email' | 'otp'>('email');
@@ -88,22 +89,28 @@ export function LoginForm({
   const otpSlotClass =
     'aspect-square h-auto w-full rounded-xl text-lg sm:text-xl';
 
+  const oauthEmailTitle = oauthConnect
+    ? oauthConnect.kind === 'named'
+      ? `Sign in to connect ${oauthConnect.appName}`
+      : 'Sign in to connect an app to Budget Brain'
+    : null;
+
+  const oauthEmailBody = oauthConnect
+    ? oauthConnect.kind === 'named'
+      ? `We’ll email you a one-time code to confirm it’s you, then finish connecting ${oauthConnect.appName} to Budget Brain.`
+      : 'We’ll email you a one-time code to confirm it’s you, then you can review the connection on the next screen.'
+    : null;
+
   return (
     <div className={cn('flex w-full flex-col', className)} {...props}>
       <div className='bb-card flex w-full flex-col gap-8 py-8 sm:py-10'>
         <div className='flex flex-col gap-3 px-5 text-center sm:px-8'>
           <h1 className='text-2xl font-semibold tracking-tight sm:text-3xl'>
-            {step === 'email'
-              ? oauthConnect
-                ? `Sign in to connect ${oauthConnect.appName}`
-                : 'Welcome'
-              : 'Enter verification code'}
+            {step === 'email' ? (oauthEmailTitle ?? 'Welcome') : 'Enter verification code'}
           </h1>
-          <p className='text-base leading-relaxed text-balance text-[var(--bb-sub)]'>
+          <p className='text-base leading-relaxed text-pretty text-[var(--bb-sub)]'>
             {step === 'email'
-              ? oauthConnect
-                ? `We’ll email you a one-time code to confirm it’s you, then finish connecting ${oauthConnect.appName} to Budget Brain.`
-                : 'Enter your email to sign in or create an account'
+              ? (oauthEmailBody ?? 'Enter your email to sign in or create an account')
               : `We sent a 6-digit code to ${email}`}
           </p>
         </div>

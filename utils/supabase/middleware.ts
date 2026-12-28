@@ -7,6 +7,11 @@ import {
   onboardingDoneCookieOptions,
   onboardingDoneCookieValue,
 } from '@/lib/onboarding/onboardingCookie'
+import {
+  OAUTH_NEXT_COOKIE,
+  oauthNextCookieOptions,
+  safeOAuthReturnPath,
+} from '@/lib/oauth/redirect'
 
 const PWA_PATHS = new Set(['/manifest.webmanifest', '/sw.js', '/offline'])
 
@@ -129,8 +134,12 @@ export async function updateSession(request: NextRequest) {
   if (!claims && request.nextUrl.pathname.startsWith('/oauth/consent')) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
-    url.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search)
+    const nextPath = safeOAuthReturnPath(request.nextUrl.pathname + request.nextUrl.search)
+    if (nextPath) url.searchParams.set('next', nextPath)
     const redirectResponse = NextResponse.redirect(url)
+    if (nextPath) {
+      redirectResponse.cookies.set(OAUTH_NEXT_COOKIE, nextPath, oauthNextCookieOptions())
+    }
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie)
     })
