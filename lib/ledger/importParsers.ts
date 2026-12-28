@@ -38,6 +38,27 @@ function parseDate(raw: string): string | null {
   return parsed.toISOString().slice(0, 10);
 }
 
+function headerIndex(headers: string[], ...candidates: string[]) {
+  for (const candidate of candidates) {
+    const idx = headers.indexOf(candidate);
+    if (idx !== -1) return idx;
+  }
+  return -1;
+}
+
+function syntheticExternalId(
+  prefix: 'csv' | 'ofx',
+  postedAt: string,
+  amount: number,
+  description: string,
+  tallies: Map<string, number>,
+) {
+  const base = `${prefix}-${postedAt}-${amount}-${description}`;
+  const n = tallies.get(base) ?? 0;
+  tallies.set(base, n + 1);
+  return `${base}-${n}`.slice(0, 180);
+}
+
 function splitCsvLine(line: string): string[] {
   const cells: string[] = [];
   let current = '';
@@ -81,14 +102,20 @@ export function parseBankCsv(text: string): ParsedImportRow[] {
   }
 
   const headers = splitCsvLine(lines[0]).map(normalizeHeader);
-  const indexOf = (...candidates: string[]) =>
-    headers.findIndex((h) => candidates.includes(h));
 
-  const dateIdx = indexOf('date', 'postedat', 'posteddate', 'transactiondate');
-  const amountIdx = indexOf('amount', 'value');
-  const debitIdx = indexOf('debit', 'withdrawal', 'outflow');
-  const creditIdx = indexOf('credit', 'deposit', 'inflow');
-  const descIdx = indexOf(
+  const dateIdx = headerIndex(
+    headers,
+    'postingdate',
+    'posteddate',
+    'postedat',
+    'transactiondate',
+    'date',
+  );
+  const amountIdx = headerIndex(headers, 'amount', 'value');
+  const debitIdx = headerIndex(headers, 'debit', 'withdrawal', 'outflow');
+  const creditIdx = headerIndex(headers, 'credit', 'deposit', 'inflow');
+  const descIdx = headerIndex(
+    headers,
     'description',
     'memo',
     'name',
@@ -96,8 +123,8 @@ export function parseBankCsv(text: string): ParsedImportRow[] {
     'merchant',
     'details',
   );
-  const merchantIdx = indexOf('merchant', 'payee');
-  const idIdx = indexOf('id', 'transactionid', 'fitid', 'externalid');
+  const merchantIdx = headerIndex(headers, 'merchant', 'payee');
+  const idIdx = headerIndex(headers, 'id', 'transactionid', 'fitid', 'externalid');
 
   if (dateIdx === -1) {
     throw new Error('CSV is missing a Date column.');
@@ -107,6 +134,7 @@ export function parseBankCsv(text: string): ParsedImportRow[] {
   }
 
   const rows: ParsedImportRow[] = [];
+  const syntheticTallies = new Map<string, number>();
 
   for (let i = 1; i < lines.length; i++) {
     const cells = splitCsvLine(lines[i]);
@@ -129,7 +157,7 @@ export function parseBankCsv(text: string): ParsedImportRow[] {
       (descIdx !== -1 ? cells[descIdx] : '')?.trim() || 'Imported transaction';
     const merchant =
       merchantIdx !== -1 ? cells[merchantIdx]?.trim() || undefined : undefined;
-    const externalId =
+    const explicitId =
       idIdx !== -1 ? cells[idIdx]?.trim() || undefined : undefined;
 
     rows.push({
@@ -137,7 +165,15 @@ export function parseBankCsv(text: string): ParsedImportRow[] {
       amount,
       description,
       merchant,
-      externalId: externalId || `csv-${postedAt}-${amount}-${description}`.slice(0, 180),
+      externalId:
+        explicitId ||
+        syntheticExternalId(
+          'csv',
+          postedAt,
+          amount,
+          description,
+          syntheticTallies,
+        ),
     });
   }
 
@@ -153,6 +189,7 @@ export function parseBankCsv(text: string): ParsedImportRow[] {
  * Amounts follow OFX sign: positive credit (in), negative debit (out).
  */
 export function parseOfxOrQfx(text: string): ParsedImportRow[] {
+  const syntheticTallies = new Map<string, number>();
   const blocks = text.match(/<STMTTRN>[\s\S]*?<\/STMTTRN>/gi) ?? [];
   if (blocks.length === 0) {
     // Some QFX files omit closing tags — split on STMTTRN open tags instead.
@@ -160,11 +197,13 @@ export function parseOfxOrQfx(text: string): ParsedImportRow[] {
     if (loose.length === 0) {
       throw new Error('No STMTTRN transactions found in OFX/QFX file.');
     }
-    return loose.map(parseOfxTxnFragment).filter(Boolean) as ParsedImportRow[];
+    return loose
+      .map((fragment) => parseOfxTxnFragment(fragment, syntheticTallies))
+      .filter(Boolean) as ParsedImportRow[];
   }
 
   return blocks
-    .map(parseOfxTxnFragment)
+    .map((fragment) => parseOfxTxnFragment(fragment, syntheticTallies))
     .filter(Boolean) as ParsedImportRow[];
 }
 
@@ -174,7 +213,10 @@ function parseOfxTag(fragment: string, tag: string): string | null {
   return match ? match[1].trim() : null;
 }
 
-function parseOfxTxnFragment(fragment: string): ParsedImportRow | null {
+function parseOfxTxnFragment(
+  fragment: string,
+  syntheticTallies: Map<string, number>,
+): ParsedImportRow | null {
   const amountRaw = parseOfxTag(fragment, 'TRNAMT');
   const dateRaw =
     parseOfxTag(fragment, 'DTPOSTED') ?? parseOfxTag(fragment, 'DTUSER');
@@ -199,7 +241,15 @@ function parseOfxTxnFragment(fragment: string): ParsedImportRow | null {
     amount,
     description,
     merchant: name || undefined,
-    externalId: fitid || `ofx-${postedAt}-${amount}-${description}`.slice(0, 180),
+    externalId:
+      fitid ||
+      syntheticExternalId(
+        'ofx',
+        postedAt,
+        amount,
+        description,
+        syntheticTallies,
+      ),
   };
 }
 

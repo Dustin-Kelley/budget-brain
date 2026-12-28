@@ -41,6 +41,28 @@ describe('parseBankCsv', () => {
     assert.equal(rows[0].description, 'Coffee, tea, pastry');
   });
 
+  it('keeps two identical rows with distinct synthetic ids', () => {
+    const csv = `date,amount,description
+2026-02-01,-5.00,STARBUCKS
+2026-02-01,-5.00,STARBUCKS`;
+
+    const rows = parseBankCsv(csv);
+    assert.equal(rows.length, 2);
+    assert.notEqual(rows[0].externalId, rows[1].externalId);
+    assert.match(rows[0].externalId ?? '', /-0$/);
+    assert.match(rows[1].externalId ?? '', /-1$/);
+  });
+
+  it('prefers Description over Details when both exist', () => {
+    const csv = `Details,Posting Date,Description,Amount
+DEBIT,01/15/2026,Real memo,-12.34`;
+
+    const rows = parseBankCsv(csv);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].postedAt, '2026-01-15');
+    assert.equal(rows[0].description, 'Real memo');
+  });
+
   it('uses transaction id when present', () => {
     const csv = `date,amount,description,transactionid
 2026-02-01,-3.00,Fee,abc-123`;

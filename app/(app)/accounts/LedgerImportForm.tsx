@@ -21,6 +21,9 @@ type CategoryOption = {
   name: string;
 };
 
+/** Matches Next.js default server action body limit when unset in next.config. */
+const MAX_IMPORT_BYTES = 1 * 1024 * 1024;
+
 export function LedgerImportForm({
   accounts,
   categories,
@@ -61,6 +64,13 @@ export function LedgerImportForm({
       releaseSubmit(gate);
       return;
     }
+    if (file.size > MAX_IMPORT_BYTES) {
+      toast.error(
+        'That file is too large (max 1 MB). Try a shorter date range or split the export.',
+      );
+      releaseSubmit(gate);
+      return;
+    }
 
     const formData = new FormData();
     formData.set('account_id', accountId);
@@ -89,6 +99,8 @@ export function LedgerImportForm({
       }
       if (fileRef.current) fileRef.current.value = '';
       router.refresh();
+    } catch {
+      toast.error('Import failed. Please try again.');
     } finally {
       releaseSubmit(gate);
       setPending(false);
@@ -173,10 +185,10 @@ export function LedgerImportForm({
           className='bb-solid inline-flex items-center gap-2 disabled:opacity-60'
           aria-busy={pending}
         >
-        <Icon
-          name='arrows-left-right'
-          size={16}
-        />
+          <Icon
+            name='arrows-left-right'
+            size={16}
+          />
           {pending ? 'Importing…' : 'Import transactions'}
         </button>
       </div>

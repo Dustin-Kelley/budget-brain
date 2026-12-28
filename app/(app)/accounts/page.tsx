@@ -66,16 +66,18 @@ async function AccountsBody({ month }: { month: string | undefined }) {
           </p>
         </div>
         <div className='flex flex-wrap gap-2'>
-          <a
-            href='#import'
-            className='bb-ghost'
-          >
-            <Icon
-              name='arrows-left-right'
-              size={15}
-            />
-            Import
-          </a>
+          {accounts.length > 0 ? (
+            <a
+              href='#import'
+              className='bb-ghost'
+            >
+              <Icon
+                name='arrows-left-right'
+                size={15}
+              />
+              Import
+            </a>
+          ) : null}
           <a
             href='#add-account'
             className='bb-solid'
