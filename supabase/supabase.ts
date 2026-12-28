@@ -18,6 +18,7 @@ export type Database = {
           key_prefix: string
           label: string
           last_used_at: string | null
+          oauth_connection_id: string | null
           revoked_at: string | null
           scopes: string[]
           user_id: string
@@ -30,6 +31,7 @@ export type Database = {
           key_prefix: string
           label: string
           last_used_at?: string | null
+          oauth_connection_id?: string | null
           revoked_at?: string | null
           scopes: string[]
           user_id: string
@@ -42,6 +44,46 @@ export type Database = {
           key_prefix?: string
           label?: string
           last_used_at?: string | null
+          oauth_connection_id?: string | null
+          revoked_at?: string | null
+          scopes?: string[]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      oauth_agent_connections: {
+        Row: {
+          api_key_id: string
+          client_name: string
+          created_at: string
+          household_id: string
+          id: string
+          last_used_at: string | null
+          oauth_client_id: string
+          revoked_at: string | null
+          scopes: string[]
+          user_id: string
+        }
+        Insert: {
+          api_key_id: string
+          client_name: string
+          created_at?: string
+          household_id: string
+          id?: string
+          last_used_at?: string | null
+          oauth_client_id: string
+          revoked_at?: string | null
+          scopes: string[]
+          user_id: string
+        }
+        Update: {
+          api_key_id?: string
+          client_name?: string
+          created_at?: string
+          household_id?: string
+          id?: string
+          last_used_at?: string | null
+          oauth_client_id?: string
           revoked_at?: string | null
           scopes?: string[]
           user_id?: string

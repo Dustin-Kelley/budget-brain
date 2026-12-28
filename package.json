@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "tsx --test lib/debts/*.test.ts lib/budget/*.test.ts lib/householdSync/*.test.ts lib/avatar.test.ts lib/api/*.test.ts",
+    "test": "tsx --test lib/debts/*.test.ts lib/budget/*.test.ts lib/householdSync/*.test.ts lib/avatar.test.ts lib/api/*.test.ts lib/oauth/*.test.ts lib/mcp/*.test.ts",
     "brand:icons": "node scripts/generate-brand-icons.mjs",
     "prepare": "husky"
   },
@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-alert-dialog": "^1.1.14",
     "@radix-ui/react-avatar": "^1.3.4",

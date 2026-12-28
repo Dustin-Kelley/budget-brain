@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['pg'],
+  serverExternalPackages: ['pg', '@modelcontextprotocol/sdk'],
   experimental: {
     // Client router cache for dynamic segments (default dynamic staleTime is 0).
     staleTimes: {
@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   },
   images: {
     domains: ['cdn.dribbble.com', 'gsilpsppthrhhqcuwzjw.supabase.co'],
+  },
+  async rewrites() {
+    return [{ source: '/mcp', destination: '/api/mcp' }];
   },
   async redirects() {
     return [

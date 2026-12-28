@@ -33,9 +33,10 @@ An agent is an AI assistant (ChatGPT, Claude, Grok, or similar) that can call we
 
 ## Auth
 
-- Header: Authorization: Bearer bb_live_... (bb_test_... in some dev setups)
-- Keys are created in the app: Settings → API keys. The full secret is shown once.
-- Each key has scopes. Missing scope → 403.
+- REST and MCP: Authorization: Bearer bb_live_... or OAuth access token bb_oauth_... from the Budget Brain authorization server (user consent in the app).
+- MCP without a token: 401 with WWW-Authenticate pointing at protected-resource metadata.
+- API keys are created in Settings → API keys (or derived automatically for OAuth connectors). The full key secret is shown once for manual keys.
+- Each key or OAuth grant has scopes. Missing scope → 403.
 
 Scopes:
 - budget:read — read months, income, groups, line items, transactions
@@ -55,7 +56,8 @@ Scopes:
 - copy-previous: copies groups, line items, and income from the latest earlier month into an empty target month (409 if target already has groups).
 - ensure-defaults: seeds starter groups at $0 planned when the household has never had a plan.
 - Debts: balances and schedules; line items may link via debt_id.
-- Not in API v1: bank accounts, ledger, reset month, rollover overwrite, invites, OAuth.
+- Not in API v1: bank accounts, ledger, reset month, rollover overwrite, invites.
+- MCP (recommended): Streamable HTTP at https://www.budgetbrain.io/api/mcp (alias /mcp). OAuth 2.1 with PKCE — metadata at /.well-known/oauth-authorization-server and /api/mcp/.well-known/oauth-protected-resource. Dynamic client registration at POST /api/oauth/register. Fallback: Authorization: Bearer bb_live_... on MCP and REST.
 - Activity feed: GET /api/v1/activity lists recent changes. Agent writes set api_key_id and appear as actor type agent.
 - Undo: POST /api/v1/activity/{id}/undo (budget:write) reverts an agent change when the record has not changed since. Tell your human what you changed after every write.
 

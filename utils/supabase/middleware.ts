@@ -17,6 +17,15 @@ function isPwaPath(pathname: string) {
   return false
 }
 
+function isPublicAgentPath(pathname: string) {
+  if (pathname.startsWith('/api/mcp')) return true
+  if (pathname === '/mcp' || pathname.startsWith('/mcp/')) return true
+  if (pathname.startsWith('/api/oauth')) return true
+  if (pathname.startsWith('/.well-known/')) return true
+  if (pathname.startsWith('/oauth/authorize')) return true
+  return false
+}
+
 export async function updateSession(request: NextRequest) {
   // The manifest, service worker, icons, and offline page must load
   // before anyone is signed in. Skip the session lookup entirely.
@@ -89,7 +98,9 @@ export async function updateSession(request: NextRequest) {
     !pathname.startsWith('/auth') &&
     !pathname.startsWith('/docs') &&
     !pathname.startsWith('/api/v1') &&
-    !pathname.startsWith('/llms.txt')
+    !pathname.startsWith('/llms.txt') &&
+    !pathname.startsWith('/oauth') &&
+    !isPublicAgentPath(pathname)
   ) {
     const { data: profile } = await supabase
       .from('users')
@@ -114,6 +125,17 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
+  if (!claims && request.nextUrl.pathname.startsWith('/oauth/consent')) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    url.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search)
+    const redirectResponse = NextResponse.redirect(url)
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie)
+    })
+    return redirectResponse
+  }
+
   if (
     !claims &&
     !request.nextUrl.pathname.startsWith('/login') &&
@@ -126,7 +148,8 @@ export async function updateSession(request: NextRequest) {
     !request.nextUrl.pathname.startsWith('/support') &&
     !request.nextUrl.pathname.startsWith('/docs') &&
     !request.nextUrl.pathname.startsWith('/api/v1') &&
-    !request.nextUrl.pathname.startsWith('/llms.txt')
+    !request.nextUrl.pathname.startsWith('/llms.txt') &&
+    !isPublicAgentPath(request.nextUrl.pathname)
   ) {
     // no session, potentially respond by redirecting the user to the welcome page
     const url = request.nextUrl.clone()

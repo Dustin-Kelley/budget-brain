@@ -304,8 +304,10 @@ export function OnboardingWizard({
             <motion.div key='connect' {...panel}>
               <h1 className='bb-title text-[22px]'>Connect your agent</h1>
               <p className='mt-2 text-[14px] text-[var(--bb-sub)]'>
-                We will create a scoped key and a starter prompt you can paste into ChatGPT, Claude,
-                or Grok.
+                Prefer MCP: in Claude go to Settings → Connectors → Add custom connector and paste{' '}
+                <span className='font-mono text-[13px]'>https://www.budgetbrain.io/api/mcp</span>.
+                ChatGPT uses the same URL in connector settings. Sign in when Budget Brain asks, then
+                approve the scopes. Or create a scoped API key below if the client cannot use OAuth.
               </p>
               {!apiKey ? (
                 <Button
