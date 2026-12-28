@@ -213,12 +213,12 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
       let result;
       try {
         result = await withApiCaller(caller, 'budget:write', async (db) => {
-          const fromCtx = await db.sql.query<{ planned: string }>(
-            `select planned::text from public.line_items where id = $1`,
+          const fromCtx = await db.sql.query<{ planned_amount: string }>(
+            `select planned_amount::text from public.line_items where id = $1`,
             [input.from_line_item_id],
           );
-          const toCtx = await db.sql.query<{ planned: string }>(
-            `select planned::text from public.line_items where id = $1`,
+          const toCtx = await db.sql.query<{ planned_amount: string }>(
+            `select planned_amount::text from public.line_items where id = $1`,
             [input.to_line_item_id],
           );
           const fromRow = fromCtx.rows[0];
@@ -227,14 +227,14 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
             return { status: 404, body: { title: 'Not found', detail: 'Line item not found.' } };
           }
           const first = await updateLineItem(db, input.from_line_item_id, {
-            planned: fromPlanned(fromRow.planned),
+            planned: fromPlanned(fromRow.planned_amount),
           });
           if (first.status >= 400) {
             const body = first.body as { detail?: string };
             throw new MoveMoneyError(body.detail ?? 'Could not update the first envelope.');
           }
           const second = await updateLineItem(db, input.to_line_item_id, {
-            planned: toPlanned(toRow.planned),
+            planned: toPlanned(toRow.planned_amount),
           });
           if (second.status >= 400) {
             const body = second.body as { detail?: string };
