@@ -14,9 +14,6 @@ export async function withApiCaller<T>(
   if (!callerHasScope(caller, scope)) {
     return { error: `This connection needs the ${scope} scope.`, status: 403 };
   }
-  if (caller.kind === 'oauth' && caller.householdId) {
-    // household validated in withUser
-  }
   return withUser(
     caller.userId,
     async (db) => {

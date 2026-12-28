@@ -208,26 +208,42 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
       const fromPlanned = (current: string) => money(money(current) - amt).toFixed(2);
       const toPlanned = (current: string) => money(money(current) + amt).toFixed(2);
 
-      const result = await withApiCaller(caller, 'budget:write', async (db) => {
-        const fromCtx = await db.sql.query<{ planned: string }>(
-          `select planned::text from public.line_items where id = $1`,
-          [input.from_line_item_id],
-        );
-        const toCtx = await db.sql.query<{ planned: string }>(
-          `select planned::text from public.line_items where id = $1`,
-          [input.to_line_item_id],
-        );
-        const fromRow = fromCtx.rows[0];
-        const toRow = toCtx.rows[0];
-        if (!fromRow || !toRow) {
-          return { status: 404, body: { title: 'Not found', detail: 'Line item not found.' } };
-        }
-        const first = await updateLineItem(db, input.from_line_item_id, {
-          planned: fromPlanned(fromRow.planned),
+      let result;
+      try {
+        result = await withApiCaller(caller, 'budget:write', async (db) => {
+          const fromCtx = await db.sql.query<{ planned: string }>(
+            `select planned::text from public.line_items where id = $1`,
+            [input.from_line_item_id],
+          );
+          const toCtx = await db.sql.query<{ planned: string }>(
+            `select planned::text from public.line_items where id = $1`,
+            [input.to_line_item_id],
+          );
+          const fromRow = fromCtx.rows[0];
+          const toRow = toCtx.rows[0];
+          if (!fromRow || !toRow) {
+            return { status: 404, body: { title: 'Not found', detail: 'Line item not found.' } };
+          }
+          const first = await updateLineItem(db, input.from_line_item_id, {
+            planned: fromPlanned(fromRow.planned),
+          });
+          if (first.status >= 400) {
+            const body = first.body as { detail?: string };
+            throw new Error(body.detail ?? 'Could not update the first envelope.');
+          }
+          const second = await updateLineItem(db, input.to_line_item_id, {
+            planned: toPlanned(toRow.planned),
+          });
+          if (second.status >= 400) {
+            const body = second.body as { detail?: string };
+            throw new Error(body.detail ?? 'Could not update the second envelope.');
+          }
+          return second;
         });
-        if (first.status >= 400) return first;
-        return updateLineItem(db, input.to_line_item_id, { planned: toPlanned(toRow.planned) });
-      });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Could not move money.';
+        return toolError(message);
+      }
       if ('error' in result) return toolError(result.error);
       return mapApiResult(result);
     },

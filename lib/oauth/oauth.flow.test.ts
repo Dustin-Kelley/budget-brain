@@ -6,6 +6,7 @@ import { pkceChallengeS256, randomToken } from './crypto';
 import {
   exchangeAuthorizationCode,
   lookupOAuthAccessToken,
+  refreshOAuthTokens,
   registerOAuthClient,
   revokeOAuthConnection,
   storeAuthorizationCode,
@@ -176,6 +177,60 @@ test('user B cannot revoke user A connection', async (t) => {
     await getPool().query(`delete from auth.users where id = any($1::uuid[])`, [
       [owner.userId, other.userId],
     ]);
+  });
+});
+
+test('reusing a rotated refresh token revokes the token family', async (t) => {
+  const user = await seedUser();
+  const registered = await registerOAuthClient('Claude', ['https://claude.ai/oauth/callback']);
+  assert.equal(registered.ok, true);
+  if (!registered.ok) return;
+
+  const client = await getPool().query<{
+    id: string;
+    client_id: string;
+    client_name: string;
+    redirect_uris: string[];
+  }>(`select id, client_id, client_name, redirect_uris from public.oauth_clients where client_id = $1`, [
+    registered.clientId,
+  ]);
+
+  const verifier = randomToken('ver_');
+  const code = randomToken('bb_code_');
+  await storeAuthorizationCode({
+    code,
+    client: client.rows[0],
+    userId: user.userId,
+    householdId: user.householdId,
+    redirectUri: 'https://claude.ai/oauth/callback',
+    scopes: ['budget:read'],
+    codeChallenge: pkceChallengeS256(verifier),
+    codeChallengeMethod: 'S256',
+  });
+  const exchanged = await exchangeAuthorizationCode({
+    code,
+    client: client.rows[0],
+    redirectUri: 'https://claude.ai/oauth/callback',
+    codeVerifier: verifier,
+  });
+  assert.equal(exchanged.ok, true);
+  if (!exchanged.ok) return;
+
+  const rotated = await refreshOAuthTokens(exchanged.refreshToken);
+  assert.equal(rotated.ok, true);
+  if (!rotated.ok) return;
+
+  const reused = await refreshOAuthTokens(exchanged.refreshToken);
+  assert.equal(reused.ok, false);
+
+  const newest = await lookupOAuthAccessToken(rotated.accessToken);
+  assert.equal(newest, null);
+  const newestRefresh = await refreshOAuthTokens(rotated.refreshToken);
+  assert.equal(newestRefresh.ok, false);
+
+  t.after(async () => {
+    await getPool().query(`delete from public.household where id = $1`, [user.householdId]);
+    await getPool().query(`delete from auth.users where id = $1`, [user.userId]);
   });
 });
 

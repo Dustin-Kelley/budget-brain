@@ -242,8 +242,24 @@ export async function refreshOAuthTokens(refreshToken: string) {
       [hash],
     );
     const token = row.rows[0];
-    if (!token || token.revoked_at || new Date(token.expires_at).getTime() <= Date.now()) {
+    if (!token || new Date(token.expires_at).getTime() <= Date.now()) {
       await client.query('rollback');
+      return { ok: false as const, error: 'invalid_grant' };
+    }
+    if (token.revoked_at) {
+      await client.query(
+        `update bb_private.oauth_access_tokens
+         set revoked_at = now()
+         where connection_id = $1 and revoked_at is null`,
+        [token.connection_id],
+      );
+      await client.query(
+        `update bb_private.oauth_refresh_tokens
+         set revoked_at = now()
+         where connection_id = $1 and revoked_at is null`,
+        [token.connection_id],
+      );
+      await client.query('commit');
       return { ok: false as const, error: 'invalid_grant' };
     }
 

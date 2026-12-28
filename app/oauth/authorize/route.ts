@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/app/queries/getCurrentUser';
+import { createClient } from '@/utils/supabase/server';
 import { resolveDatabaseUrl } from '@/lib/api/db';
 import { normalizeScopes, DEFAULT_API_SCOPES } from '@/lib/api/scopes';
 import { getOAuthClientByClientId, redirectUriAllowed } from '@/lib/oauth/store';
@@ -63,8 +63,11 @@ export async function GET(request: Request) {
   consent.searchParams.set('code_challenge', codeChallenge);
   consent.searchParams.set('code_challenge_method', codeChallengeMethod);
 
-  const { currentUser } = await getCurrentUser();
-  if (!currentUser) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
     const login = new URL('/login', url.origin);
     const nextPath = safeOAuthReturnPath(consent.pathname + consent.search);
     if (nextPath) login.searchParams.set('next', nextPath);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { Button } from '@/components/ui/button';
 import { SCOPE_DETAILS, type ApiScope } from '@/lib/api/scopes';
 import { revokeOAuthConnectionAction } from '../oauthConnectionActions';
 
@@ -65,7 +66,7 @@ export function ConnectedAgents({
 
   return (
     <div className='bb-card divide-y divide-[var(--bb-line)] px-4 sm:px-[22px]'>
-      {error ? <p className='py-3 text-[13px] text-[var(--bb-danger)]'>{error}</p> : null}
+      {error ? <p className='py-3 text-[13px] text-[var(--bb-bad-text)]'>{error}</p> : null}
       {connections.map((row) => (
         <div key={row.id} className='flex flex-col gap-2 py-4 sm:flex-row sm:items-center'>
           <div className='min-w-0 flex-1'>
@@ -80,17 +81,19 @@ export function ConnectedAgents({
           </div>
           {confirmId === row.id ? (
             <div className='flex shrink-0 gap-2'>
-              <button
+              <Button
                 type='button'
-                className='bb-ghost text-[13px]'
+                variant='ghost'
+                size='sm'
                 disabled={pending}
                 onClick={() => setConfirmId(null)}
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type='button'
-                className='rounded-[10px] bg-[var(--bb-danger)] px-3 py-2 text-[13px] font-medium text-white transition-transform duration-200 ease-out active:scale-[0.98]'
+                variant='destructive'
+                size='sm'
                 disabled={pending}
                 onClick={() => {
                   startTransition(async () => {
@@ -102,16 +105,18 @@ export function ConnectedAgents({
                 }}
               >
                 Revoke
-              </button>
+              </Button>
             </div>
           ) : (
-            <button
+            <Button
               type='button'
-              className='bb-ghost shrink-0 text-[13px] text-[var(--bb-danger)]'
+              variant='destructive-ghost'
+              size='sm'
+              className='shrink-0'
               onClick={() => setConfirmId(row.id)}
             >
               Revoke…
-            </button>
+            </Button>
           )}
         </div>
       ))}

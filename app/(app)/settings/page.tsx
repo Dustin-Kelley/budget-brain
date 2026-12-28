@@ -171,11 +171,26 @@ export default async function SettingsPage({
 
 async function ApiKeysSection() {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const filtered = await supabase
     .from('api_keys')
     .select('id, label, key_prefix, scopes, created_at, last_used_at, revoked_at, oauth_connection_id')
     .is('oauth_connection_id', null)
     .order('created_at', { ascending: false });
+
+  let data = filtered.data;
+  let error = filtered.error;
+  if (error && error.message.toLowerCase().includes('oauth_connection_id')) {
+    const fallback = await supabase
+      .from('api_keys')
+      .select('id, label, key_prefix, scopes, created_at, last_used_at, revoked_at')
+      .order('created_at', { ascending: false });
+    data =
+      fallback.data?.map((row) => ({
+        ...row,
+        oauth_connection_id: null,
+      })) ?? null;
+    error = fallback.error;
+  }
 
   if (error) {
     const message = error.message.toLowerCase();

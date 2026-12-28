@@ -29,6 +29,12 @@ function withCors(response: Response) {
   return new Response(response.body, { status: response.status, headers });
 }
 
+function resourcePath(request: Request) {
+  const path = new URL(request.url).pathname;
+  if (path === '/mcp' || path.startsWith('/mcp/')) return '/mcp';
+  return '/api/mcp';
+}
+
 async function handleMcp(request: Request) {
   const origin = appOriginFromRequest(request);
   if (!resolveDatabaseUrl()) {
@@ -43,7 +49,7 @@ async function handleMcp(request: Request) {
   const auth = await authenticateBearer(request);
   if (!auth.ok) {
     const headers = new Headers({ 'content-type': 'application/json' });
-    headers.set('www-authenticate', wwwAuthenticateHeader(origin));
+    headers.set('www-authenticate', wwwAuthenticateHeader(origin, resourcePath(request)));
     return withCors(
       new Response(
         JSON.stringify({

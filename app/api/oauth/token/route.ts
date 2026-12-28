@@ -27,10 +27,10 @@ export async function POST(request: Request) {
   if (!resolveDatabaseUrl()) {
     return Response.json({ error: 'unavailable' }, { status: 503 });
   }
-  const body = await parseBody(request);
-  const grantType = body.grant_type;
 
   try {
+    const body = await parseBody(request);
+    const grantType = body.grant_type;
     if (grantType === 'authorization_code') {
       const clientId = body.client_id;
       const code = body.code;
@@ -82,6 +82,9 @@ export async function POST(request: Request) {
   } catch (error) {
     if (isMissingMigration(error)) {
       return Response.json({ error: 'migration_required' }, { status: 503 });
+    }
+    if (error instanceof SyntaxError) {
+      return Response.json({ error: 'invalid_request' }, { status: 400 });
     }
     console.error(error);
     return Response.json({ error: 'server_error' }, { status: 500 });

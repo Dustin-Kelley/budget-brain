@@ -30,9 +30,13 @@ function bearerToken(request: Request) {
   return token;
 }
 
-export function wwwAuthenticateHeader(resourceOrigin: string) {
+export function wwwAuthenticateHeader(resourceOrigin: string, resourcePath = '/api/mcp') {
   const origin = resourceOrigin.replace(/\/$/, '');
-  return `Bearer realm="budget-brain", resource_metadata="${origin}/.well-known/oauth-protected-resource"`;
+  const metadata =
+    resourcePath === '/mcp'
+      ? `${origin}/.well-known/oauth-protected-resource/mcp`
+      : `${origin}/.well-known/oauth-protected-resource`;
+  return `Bearer realm="budget-brain", resource_metadata="${metadata}"`;
 }
 
 export async function authenticateBearer(request: Request): Promise<
