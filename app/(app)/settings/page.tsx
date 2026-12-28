@@ -75,14 +75,22 @@ export default async function SettingsPage({
       <section>
         <div className='bb-kicker mb-3'>API keys</div>
         <p className='mb-3 text-[13.5px] text-[var(--bb-sub)]'>
-          A personal key lets an advisor read and update this household. Copy
-          the key when you create it. It is not shown again.{' '}
-          <a
+          Give your agent (ChatGPT, Claude, Grok, or similar) a scoped key to read
+          and update this household. Copy the key when you create it — it is not
+          shown again.{' '}
+          <Link
+            href='/docs'
+            className='text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2 hover:decoration-[var(--bb-text)]'
+          >
+            Connect your agent
+          </Link>{' '}
+          ·{' '}
+          <Link
             href='/docs/api'
             className='text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2 hover:decoration-[var(--bb-text)]'
           >
             API reference
-          </a>
+          </Link>
         </p>
         <Suspense
           fallback={

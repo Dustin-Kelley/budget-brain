@@ -3,15 +3,15 @@ import type { Metadata } from 'next';
 import { LandingPage } from '@/components/marketing/LandingPage';
 
 const description =
-  'Plan the month, track spending, and see where your money goes. Zero-based budgeting without bank connections.';
+  'Bring the ChatGPT, Claude, or Grok you already pay for. Your agent reads, updates, and coaches your envelope budget — you still edit every dollar yourself.';
 
 const siteUrl =
   process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-  'https://budget-brain-kappa.vercel.app';
+  'https://www.budgetbrain.io';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: 'Budget Brain — Give every dollar a job',
+  title: 'Budget Brain — The budgeting system your agent can use',
   description,
   openGraph: {
     title: 'Budget Brain',

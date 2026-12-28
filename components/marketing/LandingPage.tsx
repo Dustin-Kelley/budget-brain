@@ -1,26 +1,42 @@
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 
 import { Wordmark } from '@/components/ui/wordmark';
-import { DesktopBudgetMockup } from './mockups/DesktopBudgetMockup';
+import { AgentChatMock } from './mockups/AgentChatMock';
+import { HeroBudgetMockup } from './mockups/HeroBudgetMockup';
 import { MobileBudgetRemainingMockup } from './mockups/MobileBudgetRemainingMockup';
-import { MobileHomeMockup } from './mockups/MobileHomeMockup';
 import './landing.css';
 
-const FEATURES = [
+const HOW_IT_WORKS = [
   {
-    dot: 'var(--landing-indigo)',
-    title: 'Plan every dollar',
-    body: "Add this month's income, then give each dollar a group and an item until nothing is left unassigned.",
+    step: '1',
+    title: 'Create your budget',
+    body: 'Sign in, add income, and set up your month. You can plan by hand or let your agent help once connected.',
   },
   {
-    dot: 'var(--landing-orange)',
-    title: 'Track spending',
-    body: 'Add, edit and delete transactions by hand. Assign each one to the budget item it belongs to.',
+    step: '2',
+    title: 'Connect your agent',
+    body: 'Create a scoped API key in Settings and give it to the ChatGPT, Claude, or Grok you already use.',
   },
   {
-    dot: 'var(--landing-good)',
-    title: 'See the month',
-    body: 'Home shows income, what you budgeted and what you spent, broken out by group.',
+    step: '3',
+    title: 'Just talk to it',
+    body: 'Log purchases, plan next month, or ask for a check-in. You still see and edit every dollar in the app.',
+  },
+] as const;
+
+const TRUST_ITEMS = [
+  {
+    title: 'Your subscription, your agent',
+    body: 'Budget Brain does not run AI on your household data. You bring the assistant you already pay for.',
+  },
+  {
+    title: 'Keys you control',
+    body: 'Scoped API keys with read or write permissions. Revoke anytime from Settings.',
+  },
+  {
+    title: 'Nothing hidden',
+    body: 'The same budget you see in the app is what your agent reads and updates. No black box.',
   },
 ] as const;
 
@@ -29,10 +45,7 @@ export function LandingPage() {
     <div className='bb-landing flex min-h-[100dvh] flex-col'>
       <header className='bb-safe-top sticky top-0 z-50 border-b border-[var(--landing-border)] bg-[color-mix(in_srgb,var(--landing-bg)_92%,transparent)] backdrop-blur-md'>
         <div className='landing-shell flex h-14 items-center justify-between md:h-16'>
-          <Link
-            href='/welcome'
-            className='text-[var(--landing-text)] hover:no-underline'
-          >
+          <Link href='/welcome' className='text-[var(--landing-text)] hover:no-underline'>
             <Wordmark
               iconSize={28}
               className='text-[var(--landing-text)]'
@@ -40,20 +53,13 @@ export function LandingPage() {
             />
           </Link>
           <div className='flex items-center gap-3 md:gap-4'>
-            <a
-              href='#how-it-works'
-              className='landing-link hidden text-sm md:inline'
-            >
+            <a href='#how-it-works' className='landing-link hidden text-sm md:inline'>
               How it works
             </a>
-            <Link href='/docs/api' className='landing-link hidden text-sm md:inline'>
-              API
+            <Link href='/docs' className='landing-link hidden text-sm md:inline'>
+              Connect
             </Link>
-            <Link
-              href='/login'
-              className='landing-btn-outline'
-              data-slot='button'
-            >
+            <Link href='/login' className='landing-btn-outline' data-slot='button'>
               Sign in
             </Link>
           </div>
@@ -61,90 +67,155 @@ export function LandingPage() {
       </header>
 
       <main className='flex-1'>
-        <section className='landing-shell pt-12 pb-8 md:pt-16 md:pb-10'>
+        <section className='landing-shell pt-12 pb-10 md:pt-16 md:pb-14'>
           <div className='mx-auto flex max-w-3xl flex-col items-center text-center'>
-            <p className='landing-pill'>
+            <p className='landing-pill landing-reveal'>
               <span className='landing-pill-dot' aria-hidden />
-              Zero-based budgeting
+              Bring your own agent
             </p>
-            <h1 className='landing-h1 mt-5'>Give every dollar a job.</h1>
-            <p className='landing-sub mt-5 mx-auto'>
-              Plan the month, track what you spend, and see income next to what
-              you budgeted and what you spent.
-            </p>
-            <Link
-              href='/login'
-              className='landing-btn-indigo mt-8 w-full max-w-xs md:w-auto'
-              data-slot='button'
-            >
-              Get started
-            </Link>
-            <p className='mt-4 max-w-md text-sm text-[var(--landing-sub)]'>
-              <span className='hidden md:inline'>
-                No bank connection needed. You enter it, you stay in control.
+            <h1 className='landing-h1 landing-reveal mt-5'>
+              The budgeting system your agent can actually use.
+            </h1>
+            <p className='landing-sub landing-reveal mt-5 mx-auto max-w-2xl'>
+              Bring the ChatGPT, Claude, or Grok you already pay for. Your agent reads, updates,
+              and coaches your budget, and you still see and edit every dollar yourself.{' '}
+              <span className='block mt-2 text-[0.95rem] text-[var(--landing-dim)]'>
+                An agent is an AI assistant that can take actions — like logging a purchase for you.
               </span>
-              <span className='md:hidden'>No bank connection needed.</span>
             </p>
+            <div className='landing-reveal mt-8 flex w-full max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center'>
+              <Link
+                href='/login'
+                className='landing-btn-indigo w-full sm:w-auto'
+                data-slot='button'
+              >
+                Create your account
+              </Link>
+              <Link
+                href='/docs'
+                className='landing-btn-outline w-full sm:w-auto'
+                data-slot='button'
+              >
+                Connect your agent
+              </Link>
+            </div>
           </div>
 
-          <div className='landing-hero-glow mx-auto mt-10 max-w-[980px]'>
-            <div className='landing-hero-fade hidden md:block'>
-              <DesktopBudgetMockup />
-            </div>
-            <div className='relative z-[1] mx-auto max-w-[280px] md:hidden'>
-              <MobileHomeMockup />
+          <div className='landing-hero-glow mx-auto mt-10 max-w-[1040px]'>
+            <div className='landing-hero-split relative z-[1]'>
+              <AgentChatMock className='landing-hero-chat' />
+              <HeroBudgetMockup className='landing-hero-budget hidden md:block' />
+              <div className='mx-auto max-w-[280px] md:hidden'>
+                <HeroBudgetMockup />
+              </div>
             </div>
           </div>
         </section>
 
         <section
           id='how-it-works'
-          className='landing-shell scroll-mt-20 pb-16 md:pb-24'
+          className='landing-shell scroll-mt-20 pb-16 md:pb-20'
         >
-          <FeatureGrid />
+          <div className='mx-auto max-w-2xl text-center md:max-w-none'>
+            <h2 className='landing-h2'>How it works</h2>
+            <p className='landing-sub mx-auto mt-3 max-w-lg'>
+              Three steps from a blank month to an agent that knows your envelopes.
+            </p>
+          </div>
+          <div className='mt-10 grid gap-4 md:grid-cols-3'>
+            {HOW_IT_WORKS.map((item, index) => (
+              <article
+                key={item.title}
+                className='landing-step-card landing-reveal'
+                style={
+                  { '--landing-stagger': `${index * 55}ms` } as CSSProperties
+                }
+              >
+                <span className='landing-step-num' aria-hidden>
+                  {item.step}
+                </span>
+                <h3 className='text-[17px] font-semibold tracking-[-0.02em]'>
+                  {item.title}
+                </h3>
+                <p className='mt-2 text-sm leading-relaxed text-[var(--landing-sub)]'>
+                  {item.body}
+                </p>
+              </article>
+            ))}
+          </div>
+          <p className='mt-8 text-center'>
+            <Link href='/docs' className='landing-link text-sm font-medium'>
+              Read the connect guide →
+            </Link>
+          </p>
         </section>
 
-        <section className='landing-shell hidden pb-20 md:block'>
-          <div className='grid items-center gap-12 lg:grid-cols-2 lg:gap-16'>
-            <div>
-              <h2 className='landing-h2'>{`Your month,\nat a glance.`}</h2>
+        <section className='landing-shell pb-16 md:pb-20'>
+          <div className='landing-trust-panel landing-reveal'>
+            <h2 className='landing-h2 text-center'>Trust and privacy</h2>
+            <ul className='mt-8 grid gap-4 md:grid-cols-3'>
+              {TRUST_ITEMS.map((item) => (
+                <li key={item.title} className='landing-trust-card'>
+                  <h3 className='text-[15px] font-semibold tracking-[-0.02em]'>
+                    {item.title}
+                  </h3>
+                  <p className='mt-2 text-sm leading-relaxed text-[var(--landing-sub)]'>
+                    {item.body}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id='how-budget-works' className='landing-shell pb-16 md:pb-20'>
+          <div className='grid items-center gap-10 lg:grid-cols-2 lg:gap-16'>
+            <div className='landing-reveal'>
+              <p className='text-xs font-semibold uppercase tracking-wide text-[var(--landing-dim)]'>
+                How the budget works
+              </p>
+              <h2 className='landing-h2 mt-2'>{`Zero-based envelopes,\nclear by design.`}</h2>
               <p className='mt-5 text-lg leading-relaxed text-[var(--landing-sub)]'>
-                Home shows what came in, where you planned for it to go, and
-                what is left to budget, broken out by group.
+                Each month you plan income, assign amounts to groups and line items, and file
+                spending against those envelopes until nothing is left unassigned. It is the same
+                model whether you tap numbers yourself or ask your agent to log a Costco run.
               </p>
-              <p className='mt-8 text-lg font-semibold tracking-[-0.02em]'>
-                Start next month from this one.
-              </p>
-              <p className='mt-2 text-[var(--landing-sub)]'>
-                Copy your groups, line items and income into an empty month,
-                then adjust what changed.
+              <p className='mt-4 text-sm text-[var(--landing-sub)]'>
+                Home shows income, budgeted, spent, and what is left. Transactions file under the
+                month you are budgeting — not only the calendar date on the receipt.
               </p>
             </div>
-            <div className='relative mx-auto h-[420px] w-full max-w-md'>
-              <MobileHomeMockup
-                className='absolute top-0 left-0 z-10 w-[220px] -rotate-2'
-                compact
-              />
-              <MobileBudgetRemainingMockup className='absolute top-8 right-0 z-20 w-[220px] rotate-2' />
+            <div className='relative mx-auto h-[380px] w-full max-w-sm landing-reveal landing-reveal-delayed'>
+              <MobileBudgetRemainingMockup className='absolute top-0 right-0 z-10 w-[220px] rotate-1' />
+              <MobileBudgetRemainingMockup className='absolute top-12 left-0 z-20 w-[220px] -rotate-2 opacity-95' />
             </div>
           </div>
         </section>
 
         <section className='landing-shell pb-16 md:pb-20'>
-          <div className='landing-closing-card mx-auto max-w-3xl'>
+          <div className='landing-closing-card mx-auto max-w-3xl landing-reveal'>
             <h2 className='text-2xl font-semibold tracking-[-0.03em] md:text-3xl'>
-              Plan your next month.
+              Your budget. Your agent. Your control.
             </h2>
             <p className='mx-auto mt-3 max-w-md text-[var(--landing-sub)]'>
-              Light or dark, in your browser or installed on your phone.
+              Light or dark, browser or phone — and an agent that can help when you want it.
             </p>
-            <Link
-              href='/login'
-              className='landing-btn-indigo mt-8 inline-flex w-full max-w-xs sm:w-auto'
-              data-slot='button'
-            >
-              Get started
-            </Link>
+            <div className='mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row'>
+              <Link
+                href='/login'
+                className='landing-btn-indigo inline-flex w-full max-w-xs sm:w-auto'
+                data-slot='button'
+              >
+                Get started
+              </Link>
+              <Link
+                href='/docs'
+                className='landing-btn-outline inline-flex w-full max-w-xs sm:w-auto'
+                data-slot='button'
+              >
+                Connect guide
+              </Link>
+            </div>
           </div>
         </section>
       </main>
@@ -161,33 +232,14 @@ export function LandingPage() {
   );
 }
 
-function FeatureGrid() {
-  return (
-    <div className='grid gap-4 md:grid-cols-3'>
-      {FEATURES.map((f) => (
-        <article key={f.title} className='landing-feature-card'>
-          <span
-            className='landing-feature-dot block'
-            style={{ background: f.dot }}
-            aria-hidden
-          />
-          <h2 className='text-[17px] font-semibold tracking-[-0.02em]'>
-            {f.title}
-          </h2>
-          <p className='mt-2 text-sm leading-relaxed text-[var(--landing-sub)]'>
-            {f.body}
-          </p>
-        </article>
-      ))}
-    </div>
-  );
-}
-
 function FooterLinks() {
   return (
     <div className='flex flex-wrap justify-center gap-4 sm:justify-end'>
+      <Link href='/docs' className='landing-link text-xs'>
+        Connect your agent
+      </Link>
       <Link href='/docs/api' className='landing-link text-xs'>
-        API docs
+        API reference
       </Link>
       <Link href='/privacy' className='landing-link text-xs'>
         <span className='hidden sm:inline'>Privacy Policy</span>

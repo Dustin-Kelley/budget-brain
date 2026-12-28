@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 export function CopyBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
+  const statusId = useId();
 
   async function onCopy() {
     try {
@@ -20,9 +21,17 @@ export function CopyBlock({ code }: { code: string }) {
       <pre className='api-docs-code'>
         <code>{code}</code>
       </pre>
-      <button type='button' className='api-docs-copy' onClick={onCopy}>
+      <button
+        type='button'
+        className='api-docs-copy'
+        onClick={onCopy}
+        aria-describedby={statusId}
+      >
         {copied ? 'Copied' : 'Copy'}
       </button>
+      <p id={statusId} className='sr-only' aria-live='polite' aria-atomic='true'>
+        {copied ? 'Copied to clipboard' : ''}
+      </p>
     </div>
   );
 }
