@@ -19,7 +19,7 @@ const HOW_IT_WORKS = [
   {
     step: '2',
     title: 'Connect your agent',
-    body: 'Create a scoped API key in Settings and give it to the ChatGPT, Claude, or Grok you already use.',
+    body: 'Add the MCP connector and sign in with OAuth. Use an API key only if the agent cannot use MCP.',
   },
   {
     step: '3',
@@ -34,8 +34,8 @@ const TRUST_ITEMS = [
     body: 'Budget Brain does not run AI on your household data. You bring the assistant you already pay for.',
   },
   {
-    title: 'Keys you control',
-    body: 'Scoped API keys with read or write permissions. Revoke anytime from Settings.',
+    title: 'Access you control',
+    body: 'OAuth sign-in, or a scoped API key. Choose read or write access. Revoke anytime from Settings.',
   },
   {
     title: 'Nothing hidden',

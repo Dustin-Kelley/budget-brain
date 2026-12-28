@@ -4,7 +4,7 @@ import { breadcrumbJsonLd, techArticleJsonLd } from '@/lib/seo/jsonld';
 import { pageMetadata } from '@/lib/seo/metadata';
 
 const description =
-  'Give ChatGPT, Claude, or Grok a scoped API key so your agent can read and update your household budget. You stay in control.';
+  'Connect ChatGPT, Claude, or Grok with the Budget Brain MCP connector and OAuth sign-in. Use an API key if the agent cannot use MCP.';
 
 export const metadata = pageMetadata({
   title: 'Connect ChatGPT, Claude, or Grok',

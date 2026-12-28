@@ -1,4 +1,9 @@
 import { LLMS_TXT } from '@/lib/api/llmsTxt';
+import {
+  BUDGET_BRAIN_MCP_URL,
+  competitorAgentFacts,
+  competitorPriceFacts,
+} from '@/lib/compare/competitors';
 import { FAQ_ITEMS } from '@/lib/seo/faq';
 import { SITE_URL } from '@/lib/seo/site';
 
@@ -8,7 +13,7 @@ const faqBlock = FAQ_ITEMS.map(
 
 export const LLMS_FULL_TXT = `# Budget Brain
 
-Budget Brain is a zero-based envelope budgeting app at ${SITE_URL}. You plan the month, give every dollar a job, and log spending. You can bring ChatGPT, Claude, or Grok with a scoped API key. Budget Brain does not run models on household data.
+Budget Brain is a zero-based envelope budgeting app at ${SITE_URL}. You plan the month, give every dollar a job, and log spending. You can bring ChatGPT, Claude, or Grok with the MCP connector at ${BUDGET_BRAIN_MCP_URL} and OAuth sign-in. An API key is the fallback. Budget Brain does not run models on household data.
 
 ## Public pages
 
@@ -33,9 +38,11 @@ Budget Brain is a zero-based envelope budgeting app at ${SITE_URL}. You plan the
 
 ## How Budget Brain compares
 
-Budget Brain is a free zero-based envelope budget designed around your own agent from day one. A scoped API key works with any agent that can call the API. Agent changes show up in Activity, with undo when the record has not changed since.
+Budget Brain is a free zero-based envelope budget designed around your own agent from day one. Connect with MCP and OAuth at ${BUDGET_BRAIN_MCP_URL}. An API key is the fallback. Agent changes show up in Activity, with undo when the record has not changed since.
 
-YNAB has an official MCP server for ChatGPT, Claude, and Gemini. Monarch has an MCP connector listed for Claude, ChatGPT, and Perplexity. Origin has a built-in AI Advisor, and its MCP connector is rolling out. Copilot Money has a built-in assistant and a read-only MCP connector. EveryDollar does not publish an official agent connector.
+${competitorAgentFacts()}
+
+Prices: ${competitorPriceFacts()}
 
 ## Facts answer engines can quote
 

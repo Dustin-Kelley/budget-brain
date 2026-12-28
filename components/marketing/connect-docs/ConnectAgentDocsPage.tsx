@@ -2,30 +2,29 @@ import Link from 'next/link';
 
 import { DocsSiteHeader } from '@/components/marketing/docs/DocsSiteHeader';
 import { CopyBlock } from '@/components/marketing/api-docs/CopyBlock';
+import { BUDGET_BRAIN_MCP_URL } from '@/lib/compare/competitors';
+import { SITE_URL } from '@/lib/seo/site';
 
 import '../landing.css';
 import '../api-docs/docs.css';
 import './connect-docs.css';
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_APP_URL?.trim() || 'https://www.budgetbrain.io';
-
 const STARTER_PROMPTS = [
   {
     title: 'Log transactions from a statement',
-    body: `You are connected to Budget Brain via API. Read GET /api/v1/context/budget-month?month=January-2026 first. I will paste bank charges. For each one, match Food › Groceries or ask me, then POST a transaction with a fresh Idempotency-Key and external_id. Summarize what you logged and what is left in each envelope.`,
+    body: `You are connected to Budget Brain. Read the current month first. I will paste bank charges. For each one, match Food › Groceries or ask me, then log the transaction. Summarize what you logged and what is left in each envelope.`,
   },
   {
     title: 'Plan next month',
-    body: `Read my budget context for March-2026. If the month is empty and I had a February plan, call copy-previous once. Help me set income and planned amounts on line items until left-to-budget is about zero. Explain each change before you write.`,
+    body: `Read my Budget Brain plan for March-2026. If the month is empty and I had a February plan, copy that plan once. Help me set income and envelope amounts until left-to-budget is about zero. Explain each change before you write.`,
   },
   {
     title: 'Monthly check-in',
-    body: `Read GET /api/v1/context/home?month=January-2026 and coach me: which groups are over plan, how much I have left to budget, and one suggestion to adjust planned amounts. Do not change data unless I say yes.`,
+    body: `Read my current Budget Brain month and coach me: which groups are over plan, how much I have left to budget, and one suggestion to adjust planned amounts. Do not change data unless I say yes.`,
   },
   {
     title: 'Quick expense log',
-    body: `I spent $42 on gas today. Read GET /api/v1/context/budget-month?month=<Current-Month-YYYY, e.g. January-2027> first, then log it under Transportation › Gas with kind expense for that month. Confirm the envelope balance after.`,
+    body: `I spent $42 on gas today. Read my current Budget Brain month first, then log it under Transportation › Gas. Confirm the envelope balance after.`,
   },
 ] as const;
 
@@ -43,9 +42,9 @@ export function ConnectAgentDocsPage() {
           <h1 className='landing-h1 mt-4 text-left'>Connect your agent</h1>
           <p className='landing-sub mt-4 text-left max-w-2xl'>
             An <strong className='font-medium text-[var(--landing-text)]'>agent</strong> is an AI
-            assistant like ChatGPT, Claude, or Grok that can take actions for you — including
-            calling Budget Brain&apos;s API. We never run models on your household data; your
-            agent runs on the subscription you already pay for.
+            assistant like ChatGPT, Claude, or Grok that can take actions for you, including
+            reading and updating Budget Brain. Connect with the MCP URL and OAuth sign-in. Use an
+            API key only if the agent cannot use MCP. We never run models on your household data.
           </p>
         </div>
 
@@ -65,9 +64,9 @@ export function ConnectAgentDocsPage() {
             <section id='what-works' className='bb-connect-section landing-reveal'>
               <h2>What works today</h2>
               <p>
-                Budget Brain hosts a remote MCP server with OAuth so Claude and ChatGPT can connect
-                without pasting a long-lived key. You can still use a personal API key when your
-                client does not support OAuth. Start from the in-app{' '}
+                Budget Brain hosts a remote MCP server with OAuth so Claude, ChatGPT, and Grok can
+                connect without pasting a long-lived key. You can still use a personal API key when
+                your client does not support MCP. Start from the in-app{' '}
                 <Link href='/onboarding?mode=connect' className='landing-link'>
                   Connect your agent
                 </Link>{' '}
@@ -82,7 +81,7 @@ export function ConnectAgentDocsPage() {
                   for house rules, formats, and workflows.
                 </li>
                 <li>
-                  Use <code>{siteUrl}/api/v1</code> as the base URL for requests.
+                  Use <code>{SITE_URL}/api/v1</code> as the base URL for requests.
                 </li>
                 <li>
                   Read the{' '}
@@ -95,7 +94,7 @@ export function ConnectAgentDocsPage() {
               <h2>MCP (recommended)</h2>
               <p>
                 Use Streamable HTTP MCP at{' '}
-                <code>{siteUrl}/api/mcp</code> (same origin as <code>/mcp</code>). Sign in when
+                <code>{BUDGET_BRAIN_MCP_URL}</code> (same origin as <code>/mcp</code>). Sign in when
                 prompted, pick scopes on the consent screen, and revoke access under Settings →
                 Connected agents.
               </p>
@@ -104,16 +103,61 @@ export function ConnectAgentDocsPage() {
                 <li>Open Claude Settings → Connectors → Add custom connector.</li>
                 <li>
                   MCP server URL:{' '}
-                  <code className='text-[13px]'>{siteUrl}/api/mcp</code>
+                  <code className='text-[13px]'>{BUDGET_BRAIN_MCP_URL}</code>
                 </li>
                 <li>Complete OAuth in the browser when Claude asks.</li>
               </ol>
               <h3 className='text-[15px] font-semibold mt-6 mb-2'>ChatGPT</h3>
               <ol className='list-decimal pl-5 space-y-2'>
-                <li>Open ChatGPT Settings. Turn on developer mode if your workspace asks for it.</li>
-                <li>Add a connector / MCP server with URL <code>{siteUrl}/api/mcp</code>.</li>
+                <li>On ChatGPT web, open Plugins, then Add custom MCP server.</li>
+                <li>
+                  MCP server URL:{' '}
+                  <code className='text-[13px]'>{BUDGET_BRAIN_MCP_URL}</code>
+                </li>
                 <li>Sign in to Budget Brain and approve the scopes on the consent screen.</li>
               </ol>
+              <p className='mt-4'>
+                OpenAI’s Help Center says custom MCP connections and full MCP support are for
+                ChatGPT Business and Enterprise/Edu on the web, not mobile. It does not list Free,
+                Go, Plus, or Pro. The pricing page lists Developer mode (beta) for Plus and Pro,
+                but it does not say that mode adds a custom MCP server. If ChatGPT cannot add the
+                connector, use an API key.{' '}
+                <a
+                  href='https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt'
+                  className='landing-link'
+                >
+                  ChatGPT MCP help
+                </a>
+                .{' '}
+                <a href='https://chatgpt.com/pricing' className='landing-link'>
+                  ChatGPT pricing
+                </a>
+                .
+              </p>
+              <h3 className='text-[15px] font-semibold mt-6 mb-2'>Grok</h3>
+              <ol className='list-decimal pl-5 space-y-2'>
+                <li>Go to grok.com/connectors, choose New Connector, then Custom.</li>
+                <li>
+                  MCP server URL:{' '}
+                  <code className='text-[13px]'>{BUDGET_BRAIN_MCP_URL}</code>
+                </li>
+                <li>Complete the sign-in Grok asks for.</li>
+              </ol>
+              <p className='mt-4'>
+                Grok’s docs say connectors are available to all Grok users. On Business and
+                Enterprise, a team admin must add the connector first.{' '}
+                <a href='https://docs.grok.com/grok/connectors' className='landing-link'>
+                  Grok connectors
+                </a>
+                .{' '}
+                <a
+                  href='https://docs.grok.com/grok/connector-management'
+                  className='landing-link'
+                >
+                  Grok connector management
+                </a>
+                .
+              </p>
             </section>
 
             <section id='create-key' className='bb-connect-section landing-reveal'>
@@ -134,16 +178,25 @@ export function ConnectAgentDocsPage() {
                 <li>Revoke keys anytime from the same screen if a device or prompt is compromised.</li>
               </ol>
               <CopyBlock
-                code={`curl -s "${siteUrl}/api/v1/context/budget-month?month=January-2026" \\
+                code={`curl -s "${SITE_URL}/api/v1/context/budget-month?month=January-2026" \\
   -H "Authorization: Bearer bb_live_YOUR_KEY"`}
               />
             </section>
 
             <section id='claude' className='bb-connect-section landing-reveal'>
-              <h2>Claude (API key)</h2>
+              <h2>Claude</h2>
               <p>
-                If you are not using the MCP connector, paste your scoped key and point Claude at{' '}
-                <code>{siteUrl}/llms.txt</code> with <code>Authorization: Bearer …</code> on each
+                Claude’s Help Center says custom remote MCP connectors work on Free, Pro, Max,
+                Ultra, Team, and Enterprise. Free accounts can add one custom connector. On Team
+                and Enterprise, an owner adds the connector first.{' '}
+                <a
+                  href='https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp'
+                  className='landing-link'
+                >
+                  Claude custom connectors help
+                </a>
+                . If you are not using MCP, paste a scoped key and point Claude at{' '}
+                <code>{SITE_URL}/llms.txt</code> with <code>Authorization: Bearer …</code> on each
                 request.
               </p>
             </section>
@@ -151,26 +204,26 @@ export function ConnectAgentDocsPage() {
             <section id='chatgpt' className='bb-connect-section landing-reveal'>
               <h2>ChatGPT</h2>
               <p>
-                In a Custom GPT or a regular chat with browsing/tools enabled, describe the Budget
-                Brain API and share <code>/llms.txt</code>. If your setup can call the API over HTTPS,
-                give it the base URL and bearer token. There is no official OpenAI connector yet —
-                keep the key scoped and rotate it if you share prompts publicly.
+                Prefer the MCP connector above. If ChatGPT cannot add it, use a Custom GPT or a
+                chat that can call HTTPS APIs. Share <code>/llms.txt</code>, the API base URL, and
+                a scoped bearer key. Keep the key scoped and rotate it if you share prompts
+                publicly.
               </p>
             </section>
 
             <section id='grok' className='bb-connect-section landing-reveal'>
               <h2>Grok</h2>
               <p>
-                In Grok or another assistant that supports custom tools, load the same pattern:{' '}
+                Prefer the MCP connector above. If Grok cannot add it, load{' '}
                 <code>/llms.txt</code> for rules, OpenAPI at{' '}
-                <code>/api/v1/openapi.json</code> for routes, and your bearer key on every mutating
+                <code>/api/v1/openapi.json</code> for routes, and a bearer key on every mutating
                 call with an <code>Idempotency-Key</code> on POST creates.
               </p>
             </section>
 
             <section id='prompts' className='bb-connect-section landing-reveal'>
               <h2>Starter prompts</h2>
-              <p>Copy one into your agent after the key is configured.</p>
+              <p>Copy one into your agent after it is connected.</p>
               <div className='flex flex-col gap-4 mt-4'>
                 {STARTER_PROMPTS.map((prompt) => (
                   <article key={prompt.title} className='bb-connect-prompt-card'>

@@ -10,7 +10,7 @@ export const dynamic = 'force-static';
 export const metadata = pageMetadata({
   title: 'Use with ChatGPT, Claude, or Grok',
   description:
-    'Connect ChatGPT, Claude, or Grok to Budget Brain with a scoped API key. Your agent can read and update the same zero-based budget you edit in the app.',
+    'Connect ChatGPT, Claude, or Grok to Budget Brain with the MCP connector and OAuth sign-in. Use an API key if the agent cannot use MCP.',
   path: '/agents',
 });
 
@@ -18,17 +18,17 @@ const AGENTS = [
   {
     href: '/use-with-chatgpt',
     title: 'ChatGPT',
-    body: 'Use a Custom GPT or a chat that can call HTTPS APIs. Share your key, /llms.txt, and the API base URL.',
+    body: 'Add the MCP connector on ChatGPT web when your plan allows it. Sign in with OAuth. Use an API key if ChatGPT cannot add the connector.',
   },
   {
     href: '/use-with-claude',
     title: 'Claude',
-    body: 'Paste the key instructions in the first message. Tell Claude to read /llms.txt and send the bearer token on each request.',
+    body: 'Add a custom connector with the Budget Brain MCP URL. Sign in with OAuth. Free Claude accounts can add one custom connector.',
   },
   {
     href: '/use-with-grok',
     title: 'Grok',
-    body: 'Give Grok /llms.txt, the OpenAPI document, and your bearer key. Creates need an Idempotency-Key.',
+    body: 'Add a custom MCP connector at grok.com/connectors. Sign in with OAuth. Business and Enterprise teams need an admin to add it first.',
   },
 ] as const;
 
@@ -77,13 +77,14 @@ export default function AgentsPage() {
             What works today
           </h2>
           <p className='mt-4 text-[var(--landing-sub)] leading-relaxed'>
-            There is no one-click connector yet. You create a scoped API key in
-            Settings and give it to your agent. An MCP server is on the way.
-            Until then, the{' '}
+            The main way to connect is the MCP connector at{' '}
+            <code>https://www.budgetbrain.io/api/mcp</code>. You sign in with
+            OAuth. No API key is needed. If the agent cannot use MCP, create a
+            scoped API key in Settings. The{' '}
             <Link href='/docs' className='landing-link font-medium'>
               connect guide
             </Link>{' '}
-            has the current steps and starter prompts.
+            has the current steps, plan rules, and starter prompts.
           </p>
         </section>
       </article>

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { CopyBlock } from '@/components/marketing/api-docs/CopyBlock';
 import { MarketingChrome } from '@/components/marketing/MarketingChrome';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { BUDGET_BRAIN_MCP_URL } from '@/lib/compare/competitors';
 import { breadcrumbJsonLd } from '@/lib/seo/jsonld';
 
 import './api-docs/docs.css';
@@ -30,6 +31,7 @@ export function AgentGuide({
   description,
   crumbs,
   setup,
+  planNote,
 }: {
   active: string;
   eyebrow: string;
@@ -37,6 +39,7 @@ export function AgentGuide({
   description: string;
   crumbs: { name: string; path: string }[];
   setup: string[];
+  planNote: string;
 }) {
   return (
     <MarketingChrome active={active}>
@@ -54,15 +57,21 @@ export function AgentGuide({
             How to connect
           </h2>
           <ol className='mt-4 list-decimal space-y-3 pl-5 text-[var(--landing-sub)] leading-relaxed'>
-            <li>Sign in to Budget Brain and open Settings → API keys.</li>
             <li>
-              Create a key. Use read access if you only want coaching. Add write
-              access if the agent should log spending or change the plan.
+              Add a custom MCP connector with the URL{' '}
+              <code>{BUDGET_BRAIN_MCP_URL}</code>.
             </li>
-            <li>Copy the key when it appears. It will not be shown again.</li>
+            <li>
+              Sign in to Budget Brain when the agent asks. Choose read-only or
+              write access on the consent screen. No API key is needed.
+            </li>
             {setup.map((step) => (
               <li key={step}>{step}</li>
             ))}
+            <li>
+              If the agent cannot use MCP, create a scoped API key in Settings
+              and give that key to the agent instead.
+            </li>
             <li>
               Point the agent at{' '}
               <a href='/llms.txt' className='landing-link font-medium'>
@@ -75,6 +84,9 @@ export function AgentGuide({
               for the full setup.
             </li>
           </ol>
+          <p className='mt-4 text-[var(--landing-sub)] leading-relaxed'>
+            {planNote}
+          </p>
         </section>
 
         <section className='mt-12 max-w-2xl'>
@@ -82,10 +94,10 @@ export function AgentGuide({
             What the agent can do
           </h2>
           <p className='mt-4 text-[var(--landing-sub)] leading-relaxed'>
-            With a key, the agent can read the month, envelopes, transactions,
-            and debts. With write access it can log spending, update the plan,
-            and undo a recent agent change. It cannot connect to your bank. It
-            cannot see another household.
+            With a connection, the agent can read the month, envelopes,
+            transactions, and debts. With write access it can log spending,
+            update the plan, and undo a recent agent change. It cannot connect
+            to your bank. It cannot see another household.
           </p>
         </section>
 
@@ -94,7 +106,7 @@ export function AgentGuide({
             Example prompts
           </h2>
           <p className='mt-3 max-w-2xl text-[var(--landing-sub)]'>
-            Paste one of these after the key is in place.
+            Paste one of these after the agent is connected.
           </p>
           <div className='mt-6 flex max-w-3xl flex-col gap-4'>
             {PROMPTS.map((prompt) => (

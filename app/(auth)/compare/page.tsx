@@ -35,9 +35,9 @@ export default function CompareHubPage() {
         </h1>
         <p className='landing-sub mt-5 max-w-2xl'>
           Budget Brain is a free zero-based envelope budget designed around
-          your own agent from day one. YNAB has an MCP server. Monarch has an
-          MCP connector. Other apps often win on bank sync, investing, and
-          native apps. These pages say so plainly.
+          your own agent from day one. Connect with MCP and OAuth. YNAB has an
+          MCP server. Monarch has an MCP connector. Other apps often win on
+          bank sync, investing, and native apps. These pages say so plainly.
         </p>
 
         <div className='mt-10 grid gap-4 md:grid-cols-2'>

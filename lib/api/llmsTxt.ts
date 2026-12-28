@@ -5,15 +5,15 @@
 
 export const LLMS_TXT = `# Budget Brain
 
-Budget Brain is a zero-based envelope budgeting app at https://www.budgetbrain.io. People plan the month, give every dollar a job, and log spending. They can bring ChatGPT, Claude, or Grok with a scoped API key. Budget Brain does not run models on household data. It does not connect to a bank.
+Budget Brain is a zero-based envelope budgeting app at https://www.budgetbrain.io. People plan the month, give every dollar a job, and log spending. They can bring ChatGPT, Claude, or Grok with the MCP connector at https://www.budgetbrain.io/api/mcp and OAuth sign-in. An API key is the fallback when an agent cannot use MCP. Budget Brain does not run models on household data. It does not connect to a bank.
 
 Public pages: https://www.budgetbrain.io/welcome · FAQ https://www.budgetbrain.io/faq · Agents https://www.budgetbrain.io/agents · Compare https://www.budgetbrain.io/compare · Full notes https://www.budgetbrain.io/llms-full.txt
 
-Budget Brain is designed around your own agent from day one. A scoped API key works with any agent that can call the API. YNAB has an MCP server. Monarch has an MCP connector. See https://www.budgetbrain.io/compare for the current comparison.
+Budget Brain is designed around your own agent from day one. The primary connection is MCP with OAuth. An API key works with any agent that can call the API. YNAB has an MCP server. Monarch has an MCP connector. See https://www.budgetbrain.io/compare for the current comparison.
 
 # Agent guide
 
-Your human signs in on the web; you read and update the same numbers through the API with their personal API key.
+Your human signs in on the web. Prefer MCP at https://www.budgetbrain.io/api/mcp with OAuth. If you cannot use MCP, read and update the same numbers through the API with their personal API key.
 
 Production base URL: https://www.budgetbrain.io/api/v1
 This file: https://www.budgetbrain.io/llms.txt
@@ -22,7 +22,7 @@ OpenAPI: GET /api/v1/openapi.json
 
 ## What an agent is here
 
-An agent is an AI assistant (ChatGPT, Claude, Grok, or similar) that can call web APIs on the user's behalf. Budget Brain does not run models on household data; the user brings their own subscription and key.
+An agent is an AI assistant (ChatGPT, Claude, Grok, or similar) that can call web APIs on the user's behalf. Budget Brain does not run models on household data; the user brings their own subscription. Prefer MCP with OAuth. An API key is the fallback.
 
 ## House rules (always)
 

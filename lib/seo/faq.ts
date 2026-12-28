@@ -1,3 +1,8 @@
+import {
+  BUDGET_BRAIN_MCP_URL,
+  competitorAgentFacts,
+} from '@/lib/compare/competitors';
+
 export type FaqItem = {
   question: string;
   answer: string;
@@ -12,13 +17,12 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     question: 'Does Budget Brain work with ChatGPT, Claude, or Grok?',
-    answer:
-      'Yes. Budget Brain does not run its own AI on your household data. You bring the ChatGPT, Claude, or Grok subscription you already pay for. You create a scoped API key in Settings, give that key to your agent, and the agent can read the budget and, if you allow it, log spending or change the plan.',
+    answer: `Yes. Budget Brain does not run its own AI on your household data. You bring the ChatGPT, Claude, or Grok account you already use. The main way to connect is the MCP connector at ${BUDGET_BRAIN_MCP_URL}. You sign in with OAuth. No API key is needed. If the agent cannot use MCP, create a scoped API key in Settings and give that key to the agent. The agent can read the budget and, if you allow it, log spending or change the plan.`,
   },
   {
     question: 'Is my data safe, and what can the agent see?',
     answer:
-      'Your budget lives in your household account. An agent only sees what its API key allows. A read-only key can look at the plan, spending, and debts. A write key can also change those numbers. The agent cannot see another household. You can revoke a key anytime in Settings. Budget Brain does not sell your financial data.',
+      'Your budget lives in your household account. An agent only sees what its connection allows. A read-only connection can look at the plan, spending, and debts. A write connection can also change those numbers. The agent cannot see another household. You can revoke an MCP connection or an API key anytime in Settings. Budget Brain does not sell your financial data.',
   },
   {
     question: 'Is Budget Brain free?',
@@ -27,8 +31,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     question: 'How is Budget Brain different from YNAB, Monarch, or Copilot?',
-    answer:
-      'YNAB, Monarch, Origin, EveryDollar, and Copilot Money are full money apps. Most of them connect to banks, and most charge a subscription. YNAB has an official MCP server. Monarch has an MCP connector. Origin has a built-in AI Advisor, and its MCP connector is rolling out. Copilot Money has a built-in assistant and a read-only MCP connector. EveryDollar does not publish an official agent connector. Budget Brain is a free zero-based envelope budget designed around your own agent from day one. A scoped API key works with any agent. It does not connect to your bank. Agent changes show up in Activity, and you can undo them.',
+    answer: `YNAB, Monarch, Origin, EveryDollar, and Copilot Money are full money apps. Most of them connect to banks, and most charge a subscription. ${competitorAgentFacts()} Budget Brain is a free zero-based envelope budget designed around your own agent from day one. Connect with MCP and OAuth, or with an API key if the agent cannot use MCP. It does not connect to your bank. Agent changes show up in Activity, and you can undo them.`,
   },
   {
     question: 'What is zero-based budgeting?',
@@ -38,7 +41,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Do I need an API key?',
     answer:
-      'No. You can use Budget Brain without an agent. You only need an API key if you want ChatGPT, Claude, Grok, or a script to read or update the budget. You create keys in Settings, choose read or write access, and revoke them whenever you want.',
+      'No. You can use Budget Brain without an agent. If you connect an agent, start with the MCP connector and OAuth sign-in. You only need an API key if the agent cannot use MCP. You create keys in Settings, choose read or write access, and revoke them whenever you want.',
   },
   {
     question: 'Does Budget Brain connect to my bank?',

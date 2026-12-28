@@ -28,6 +28,77 @@ export type Competitor = {
 
 export const BUDGET_BRAIN_PRICE = 'Free today. No paid plan in the app.';
 
+export const BUDGET_BRAIN_MCP_URL = 'https://www.budgetbrain.io/api/mcp';
+
+export const BUDGET_BRAIN_AGENT_ACCESS =
+  'MCP connector with OAuth sign-in. API key if the agent cannot use MCP. Read and write.';
+
+export const BUDGET_BRAIN_MATRIX_AGENT = 'MCP with OAuth. API key as fallback.';
+
+/** One place for competitor prices and agent facts. Matrix, compare pages, FAQ, and llms read from here. */
+export const COMPETITOR_FACTS = {
+  ynab: {
+    name: 'YNAB',
+    matrixPrice: '$109/year or $14.99/month.',
+    articlePrice: '$109 a year, or $14.99 a month, plus tax where it applies.',
+    priceSentence: 'YNAB is $109 a year or $14.99 a month.',
+    matrixAgent: 'MCP server',
+    matrixAssistant: 'MCP server for ChatGPT, Claude, and Gemini.',
+    articleAgent:
+      'MCP server. ChatGPT, Claude, and Gemini can read the plan and, if you allow it, make changes. YNAB says the MCP is only available for those three tools today.',
+  },
+  monarch: {
+    name: 'Monarch',
+    matrixPrice: 'Core $99.99/year or $14.99/month.',
+    articlePrice:
+      'Core is $99.99 a year or $14.99 a month. Plus is $199.99 a year.',
+    priceSentence:
+      'Monarch Core is $99.99 a year or $14.99 a month. Plus is $199.99 a year.',
+    matrixAgent: 'MCP connector',
+    matrixAssistant: 'Built-in AI Assistant, plus MCP connector.',
+    articleAgent:
+      'MCP connector, listed for Claude, ChatGPT, and Perplexity. Write access is optional. Monarch help says it cannot undo changes made by your agent. Grok is listed as coming soon.',
+  },
+  origin: {
+    name: 'Origin',
+    matrixPrice: '$99/year. Signup offers vary.',
+    articlePrice:
+      'Regular membership is $99 a year. Current offers and eligibility appear at signup.',
+    priceSentence:
+      'Origin’s regular membership is $99 a year. Signup offers vary.',
+    matrixAgent: 'Built-in AI Advisor, plus MCP rolling out',
+    matrixAssistant: 'Built-in AI Advisor, plus MCP rolling out.',
+    articleAgent:
+      'AI Advisor is built into Origin. MCP Connector is rolling out for Claude, ChatGPT, Grok, and other tools. You choose view-only or make changes. The latest bulk edit can be undone within 10 minutes.',
+  },
+  everydollar: {
+    name: 'EveryDollar',
+    matrixPrice: 'Free manual plan. Premium $79.99/year.',
+    articlePrice:
+      'Free version stays free. Premium is $79.99 a year or $17.99 a month.',
+    priceSentence:
+      'EveryDollar has a free manual plan. Premium is $79.99 a year or $17.99 a month.',
+    matrixAgent: 'No official agent connector',
+    matrixAssistant:
+      'Ramsey coaching on Premium. No official agent connector.',
+    articleAgent:
+      'Built around the Ramsey plan. Premium adds coaching. EveryDollar does not publish an official API or MCP for your own agent.',
+  },
+  copilot: {
+    name: 'Copilot Money',
+    matrixPrice:
+      '$109/year or $18/month. Home page shows a limited $9/month offer.',
+    articlePrice:
+      'Copilot lists $109 a year, or $18 a month, with a free trial. The home page currently shows a limited $9 a month offer.',
+    priceSentence:
+      'Copilot Money lists $109 a year or $18 a month. The home page currently shows a limited $9 a month offer.',
+    matrixAgent: 'Read-only MCP connector',
+    matrixAssistant: 'Built-in assistant, plus read-only MCP.',
+    articleAgent:
+      'A built-in money assistant lives inside Copilot Money. The MCP connector lets Claude, ChatGPT, Cursor, or Codex read your data. Copilot says write operations are not supported.',
+  },
+} as const;
+
 export const MATRIX_COLUMNS = [
   { key: 'budgetBrain', label: 'Budget Brain' },
   { key: 'ynab', label: 'YNAB' },
@@ -55,23 +126,23 @@ export const MATRIX_ROWS: { topic: string; values: Record<MatrixKey, string> }[]
     {
       topic: 'Works with your agent',
       values: {
-        budgetBrain: 'Scoped API key. Any agent. Read and write.',
-        ynab: 'MCP server',
-        monarch: 'MCP connector',
-        origin: 'Built-in AI Advisor, plus MCP rolling out',
-        everydollar: 'No official agent connector',
-        copilot: 'Read-only MCP connector',
+        budgetBrain: BUDGET_BRAIN_MATRIX_AGENT,
+        ynab: COMPETITOR_FACTS.ynab.matrixAgent,
+        monarch: COMPETITOR_FACTS.monarch.matrixAgent,
+        origin: COMPETITOR_FACTS.origin.matrixAgent,
+        everydollar: COMPETITOR_FACTS.everydollar.matrixAgent,
+        copilot: COMPETITOR_FACTS.copilot.matrixAgent,
       },
     },
     {
       topic: 'Built-in assistant vs your agent',
       values: {
         budgetBrain: 'Designed around your own agent from day one.',
-        ynab: 'MCP server for ChatGPT, Claude, and Gemini.',
-        monarch: 'Built-in AI Assistant, plus MCP connector.',
-        origin: 'Built-in AI Advisor, plus MCP rolling out.',
-        everydollar: 'Ramsey coaching on Premium. No official agent connector.',
-        copilot: 'Built-in assistant, plus read-only MCP.',
+        ynab: COMPETITOR_FACTS.ynab.matrixAssistant,
+        monarch: COMPETITOR_FACTS.monarch.matrixAssistant,
+        origin: COMPETITOR_FACTS.origin.matrixAssistant,
+        everydollar: COMPETITOR_FACTS.everydollar.matrixAssistant,
+        copilot: COMPETITOR_FACTS.copilot.matrixAssistant,
       },
     },
     {
@@ -122,11 +193,11 @@ export const MATRIX_ROWS: { topic: string; values: Record<MatrixKey, string> }[]
       topic: 'Price',
       values: {
         budgetBrain: 'Free today.',
-        ynab: '$109/year or $14.99/month.',
-        monarch: 'Core $99.99/year or $14.99/month.',
-        origin: '$99/year. Monthly has been listed at $12.99.',
-        everydollar: 'Free manual plan. Premium $79.99/year.',
-        copilot: '$109/year or $18/month.',
+        ynab: COMPETITOR_FACTS.ynab.matrixPrice,
+        monarch: COMPETITOR_FACTS.monarch.matrixPrice,
+        origin: COMPETITOR_FACTS.origin.matrixPrice,
+        everydollar: COMPETITOR_FACTS.everydollar.matrixPrice,
+        copilot: COMPETITOR_FACTS.copilot.matrixPrice,
       },
     },
   ];
@@ -142,7 +213,7 @@ export const COMPETITORS: Competitor[] = [
       'A fair comparison of Budget Brain and YNAB. Zero-based envelopes, bank connections, price, and using ChatGPT, Claude, or Grok with your budget.',
     headline: 'Budget Brain as a YNAB alternative',
     intro:
-      'Both apps use zero-based envelopes, and both can work with an outside agent. YNAB launched an official MCP server on December 17, 2026 for ChatGPT, Claude, and Gemini. Budget Brain is a free envelope budget designed around your own agent from day one. A scoped API key works with any agent that can call the API, including Grok.',
+      'Both apps use zero-based envelopes, and both can work with an outside agent. YNAB launched an official MCP server on December 17, 2026 for ChatGPT, Claude, and Gemini. Budget Brain is a free envelope budget designed around your own agent from day one. Connect with the MCP URL and OAuth sign-in. An API key is the fallback.',
     rows: [
       {
         topic: 'Budget method',
@@ -159,9 +230,8 @@ export const COMPETITORS: Competitor[] = [
       {
         topic: 'Agent access',
         budgetBrain:
-          'Built for ChatGPT, Claude, or Grok with a scoped API key. The agent can read and, if you allow it, write. Budget Brain does not run its own model.',
-        other:
-          'MCP server. ChatGPT, Claude, and Gemini can read the plan and, if you allow it, make changes. YNAB says the MCP is only available for those three tools today.',
+          BUDGET_BRAIN_AGENT_ACCESS,
+        other: COMPETITOR_FACTS.ynab.articleAgent,
       },
       {
         topic: 'Undo agent changes',
@@ -176,7 +246,7 @@ export const COMPETITORS: Competitor[] = [
       {
         topic: 'Price',
         budgetBrain: BUDGET_BRAIN_PRICE,
-        other: '$109 a year, or $14.99 a month, plus tax where it applies.',
+        other: COMPETITOR_FACTS.ynab.articlePrice,
       },
       {
         topic: 'Where you use it',
@@ -185,7 +255,7 @@ export const COMPETITORS: Competitor[] = [
       },
     ],
     betterBudgetBrain:
-      'Choose Budget Brain if you want a free zero-based plan designed around your own agent, a scoped API key that any agent can use, and an Activity feed with one-tap undo. YNAB already has an MCP server. Budget Brain is free today, and Grok is a first-class agent here.',
+      'Choose Budget Brain if you want a free zero-based plan designed around your own agent, MCP with OAuth, and an Activity feed with one-tap undo. YNAB already has an MCP server. Budget Brain is free today, and Grok is a first-class agent here.',
     betterOther:
       'Choose YNAB if you want bank connections, a mature native app, and its MCP server for ChatGPT, Claude, or Gemini. Budget Brain does not try to replace bank sync.',
     sources: [
@@ -226,9 +296,8 @@ export const COMPETITORS: Competitor[] = [
       {
         topic: 'Agent access',
         budgetBrain:
-          'Built for ChatGPT, Claude, or Grok with a scoped API key. Read and write if you allow it.',
-        other:
-          'MCP connector, listed for Claude, ChatGPT, and Perplexity. Write access is optional. Monarch help says it cannot undo changes made by your agent. Grok is listed as coming soon.',
+          BUDGET_BRAIN_AGENT_ACCESS,
+        other: COMPETITOR_FACTS.monarch.articleAgent,
       },
       {
         topic: 'Household',
@@ -238,8 +307,7 @@ export const COMPETITORS: Competitor[] = [
       {
         topic: 'Price',
         budgetBrain: BUDGET_BRAIN_PRICE,
-        other:
-          'Core is $99.99 a year or $14.99 a month. Plus is $199.99 a year.',
+        other: COMPETITOR_FACTS.monarch.articlePrice,
       },
       {
         topic: 'Where you use it',
@@ -248,7 +316,7 @@ export const COMPETITORS: Competitor[] = [
       },
     ],
     betterBudgetBrain:
-      'Choose Budget Brain if you want zero-based envelopes, any agent through a scoped API key, and one-tap undo in Activity. Monarch already has an MCP connector. Budget Brain is free today and built around the agent from the start.',
+      'Choose Budget Brain if you want zero-based envelopes, MCP with OAuth, and one-tap undo in Activity. Monarch already has an MCP connector. Budget Brain is free today and built around the agent from the start.',
     betterOther:
       'Choose Monarch if you want automatic bank tracking, net worth, investments, a built-in assistant, and its MCP connector. Budget Brain does not connect to banks.',
     sources: [
@@ -291,9 +359,8 @@ export const COMPETITORS: Competitor[] = [
       {
         topic: 'Agent access',
         budgetBrain:
-          'Bring ChatGPT, Claude, or Grok with a scoped API key. The agent can read and, if you allow it, write. Budget Brain does not run its own model.',
-        other:
-          'AI Advisor is built into Origin. MCP Connector is rolling out for Claude, ChatGPT, Grok, and other tools. You choose view-only or make changes. The latest bulk edit can be undone within 10 minutes.',
+          BUDGET_BRAIN_AGENT_ACCESS,
+        other: COMPETITOR_FACTS.origin.articleAgent,
       },
       {
         topic: 'Household',
@@ -309,8 +376,7 @@ export const COMPETITORS: Competitor[] = [
       {
         topic: 'Price',
         budgetBrain: BUDGET_BRAIN_PRICE,
-        other:
-          'Regular membership is $99 a year. Monthly billing has been listed at $12.99. Introductory offers vary at signup.',
+        other: COMPETITOR_FACTS.origin.articlePrice,
       },
     ],
     betterBudgetBrain:
@@ -346,7 +412,7 @@ export const COMPETITORS: Competitor[] = [
       'A fair comparison of Budget Brain and EveryDollar. Zero-based budgeting, bank connect, price, and using ChatGPT, Claude, or Grok with your budget.',
     headline: 'Budget Brain as an EveryDollar alternative',
     intro:
-      'EveryDollar is Ramsey’s zero-based budget. The free plan is manual. Premium adds bank connect. Budget Brain is also a free zero-based plan, and it is built so ChatGPT, Claude, or Grok can read and update it through the API. EveryDollar does not publish an official agent connector.',
+      'EveryDollar is Ramsey’s zero-based budget. The free plan is manual. Premium adds bank connect. Budget Brain is also a free zero-based plan, and it is built so ChatGPT, Claude, or Grok can read and update it through MCP, with an API key as the fallback. EveryDollar does not publish an official agent connector.',
     rows: [
       {
         topic: 'Budget method',
@@ -363,9 +429,8 @@ export const COMPETITORS: Competitor[] = [
       {
         topic: 'Agent access',
         budgetBrain:
-          'Built for ChatGPT, Claude, or Grok with a scoped API key.',
-        other:
-          'Built around the Ramsey plan. Premium adds coaching. EveryDollar does not publish an official API or MCP for your own agent.',
+          BUDGET_BRAIN_AGENT_ACCESS,
+        other: COMPETITOR_FACTS.everydollar.articleAgent,
       },
       {
         topic: 'Household',
@@ -375,8 +440,7 @@ export const COMPETITORS: Competitor[] = [
       {
         topic: 'Price',
         budgetBrain: BUDGET_BRAIN_PRICE,
-        other:
-          'Free version stays free. Premium is $79.99 a year or $17.99 a month.',
+        other: COMPETITOR_FACTS.everydollar.articlePrice,
       },
       {
         topic: 'Where you use it',
@@ -409,7 +473,7 @@ export const COMPETITORS: Competitor[] = [
       'A fair comparison of Budget Brain and Copilot Money. Envelope budgeting, bank connections, price, and using ChatGPT, Claude, or Grok with your budget.',
     headline: 'Budget Brain as a Copilot Money alternative',
     intro:
-      'Copilot Money is a paid tracking app with bank sync, investments, net worth, a built-in money assistant, and a read-only MCP for Claude, ChatGPT, Cursor, and Codex. Budget Brain is a free zero-based envelope budget that your own ChatGPT, Claude, or Grok can read and update through the API.',
+      'Copilot Money is a paid tracking app with bank sync, investments, net worth, a built-in money assistant, and a read-only MCP for Claude, ChatGPT, Cursor, and Codex. Budget Brain is a free zero-based envelope budget that your own ChatGPT, Claude, or Grok can read and update through MCP, with an API key as the fallback.',
     rows: [
       {
         topic: 'Budget method',
@@ -425,9 +489,8 @@ export const COMPETITORS: Competitor[] = [
       {
         topic: 'Agent access',
         budgetBrain:
-          'Bring ChatGPT, Claude, or Grok with a scoped API key. The agent can read and, if you allow it, write.',
-        other:
-          'A built-in money assistant lives inside Copilot Money. The MCP connector lets Claude, ChatGPT, Cursor, or Codex read your data. Copilot says write operations are not supported.',
+          BUDGET_BRAIN_AGENT_ACCESS,
+        other: COMPETITOR_FACTS.copilot.articleAgent,
       },
       {
         topic: 'Household',
@@ -437,7 +500,7 @@ export const COMPETITORS: Competitor[] = [
       {
         topic: 'Price',
         budgetBrain: BUDGET_BRAIN_PRICE,
-        other: '$109 a year, or $18 a month, with a free trial.',
+        other: COMPETITOR_FACTS.copilot.articlePrice,
       },
       {
         topic: 'Where you use it',
@@ -466,6 +529,25 @@ export const COMPETITORS: Competitor[] = [
     ],
   },
 ];
+
+export function competitorPriceFacts() {
+  return [
+    COMPETITOR_FACTS.ynab.priceSentence,
+    COMPETITOR_FACTS.monarch.priceSentence,
+    COMPETITOR_FACTS.origin.priceSentence,
+    COMPETITOR_FACTS.everydollar.priceSentence,
+    COMPETITOR_FACTS.copilot.priceSentence,
+  ].join(' ');
+}
+
+export function competitorAgentFacts() {
+  return (Object.keys(COMPETITOR_FACTS) as CompareSlug[])
+    .map((slug) => {
+      const facts = COMPETITOR_FACTS[slug];
+      return `${facts.name}: ${facts.articleAgent}`;
+    })
+    .join(' ');
+}
 
 export function competitorBySlug(slug: CompareSlug) {
   const competitor = COMPETITORS.find((item) => item.slug === slug);

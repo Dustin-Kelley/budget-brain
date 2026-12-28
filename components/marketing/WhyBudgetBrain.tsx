@@ -1,6 +1,11 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 
+import {
+  BUDGET_BRAIN_MCP_URL,
+  competitorPriceFacts,
+} from '@/lib/compare/competitors';
+
 import { CompareMatrix } from './CompareMatrix';
 
 const CARDS = [
@@ -10,15 +15,15 @@ const CARDS = [
   },
   {
     title: 'Works with any agent',
-    body: 'ChatGPT, Claude, Grok, or another agent that can call an API. You create a scoped key. Budget Brain does not lock you into one assistant.',
+    body: `Connect ChatGPT, Claude, Grok, or another agent at ${BUDGET_BRAIN_MCP_URL}. Sign in with OAuth. Use an API key only if the agent cannot use MCP.`,
   },
   {
-    title: 'Scoped keys and one-tap undo',
-    body: 'A key can be read-only or allow writes. Every agent change shows up in Activity. Undo reverts it when the record has not moved on.',
+    title: 'OAuth, scoped access, and one-tap undo',
+    body: 'You choose read-only or write access on the consent screen. Every agent change shows up in Activity. Undo reverts it when the record has not moved on.',
   },
   {
     title: 'Free today',
-    body: 'There is no paid plan in the app. YNAB is $109 a year. Monarch Core is $99.99 a year. Origin is $99 a year. Copilot Money is $109 a year.',
+    body: `There is no paid plan in the app. ${competitorPriceFacts()}`,
   },
 ] as const;
 

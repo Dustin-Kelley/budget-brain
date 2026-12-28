@@ -9,7 +9,7 @@ export const dynamic = 'force-static';
 export const metadata = pageMetadata({
   title: 'FAQ',
   description:
-    'Answers about Budget Brain: ChatGPT, Claude, and Grok, privacy, price, zero-based budgeting, API keys, and bank connections.',
+    'Answers about Budget Brain: ChatGPT, Claude, and Grok, privacy, price, zero-based budgeting, MCP, API keys, and bank connections.',
   path: '/faq',
 });
 
