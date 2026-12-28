@@ -23,6 +23,8 @@ import {
 import { listActivity, undoActivity } from '@/lib/api/activityData';
 import { getMe } from '@/lib/api/identityData';
 import { listDebts, updateDebt } from '@/lib/api/debtData';
+import { debtUpdateAllowedInputKeys } from '@/lib/api/debtPatch';
+import { callerHasScope } from '@/lib/api/authenticate';
 import { jsonToolContent, mapApiResult, runCreate, toolError, withApiCaller } from './execute';
 import { registerBudgetTool } from './registerTool';
 import { money } from '@/lib/budget/math';
@@ -94,6 +96,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         external_id: z.string().max(200).optional(),
       },
       annotations: { destructiveHint: false },
+      writeParity: {
+        pathParams: ['month'],
+        apiHandlerFields: ['amount', 'date', 'kind', 'description', 'line_item_id', 'external_id'],
+      },
     },
     async (input) => {
       const caller = getCaller();
@@ -129,6 +135,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         description: z.string().max(500).optional(),
         line_item_id: z.string().uuid().optional(),
         external_id: z.string().max(200).optional(),
+      },
+      writeParity: {
+        pathParams: ['month'],
+        apiHandlerFields: ['amount', 'date', 'kind', 'description', 'line_item_id', 'external_id'],
       },
     },
     async (input) => {
@@ -183,6 +193,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         line_item_id: z.string().uuid(),
         planned: z.string().describe('Planned amount with two decimals'),
       },
+      writeParity: {
+        pathParams: ['line_item_id'],
+        apiHandlerFields: ['planned'],
+      },
     },
     async (input) => {
       const caller = getCaller();
@@ -207,6 +221,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         from_line_item_id: z.string().uuid(),
         to_line_item_id: z.string().uuid(),
         amount: z.string().describe('Positive amount to move'),
+      },
+      writeParity: {
+        mcpOnlyFields: ['from_line_item_id', 'to_line_item_id', 'amount'],
+        apiHandlerFields: ['planned'],
       },
     },
     async (input) => {
@@ -270,6 +288,11 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         name: z.string().max(80),
         first_line_item_name: z.string().max(80).optional(),
       },
+      writeParity: {
+        pathParams: ['month'],
+        mcpOnlyFields: ['first_line_item_name'],
+        apiHandlerFields: ['name'],
+      },
     },
     async (input) => {
       const caller = getCaller();
@@ -305,6 +328,11 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
       inputSchema: {
         month: monthField,
         strategy: z.enum(['copy_previous', 'ensure_defaults']).optional(),
+      },
+      writeParity: {
+        pathParams: ['month'],
+        mcpOnlyFields: ['strategy'],
+        apiHandlerFields: [],
       },
     },
     async ({ month, strategy }) => {
@@ -410,6 +438,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
       description: 'Revert one reversible agent activity row. Confirm with the user first.',
       inputSchema: { activity_id: z.string().uuid() },
       annotations: { destructiveHint: true },
+      writeParity: {
+        pathParams: ['activity_id'],
+        apiHandlerFields: [],
+      },
     },
     async ({ activity_id }) => {
       const caller = getCaller();
@@ -443,7 +475,7 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
     {
       title: 'Update a debt',
       description:
-        'Patch debt terms for the household. Use apr (0–100) or the alias interest_rate; use required_payment or the alias minimum_payment — never both names for the same field. Optional link_line_item_id sets that envelope’s debt_id to this debt; unlink_line_item_id clears the link when it points at this debt (same mechanism as the mortgage budget line). Confirm before changing terms the user did not ask for.',
+        'Patch debt terms for the household. Use apr (0–100) or the alias interest_rate; use required_payment or the alias minimum_payment — never both names for the same field. Optional link_line_item_id / unlink_line_item_id change line_items.debt_id and need budget:write on the connection in addition to debts:write. Confirm before changing terms the user did not ask for.',
       inputSchema: {
         debt_id: z.string().uuid(),
         name: z.string().max(120).optional(),
@@ -468,12 +500,25 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
           .describe('Remove the debt link from this line item when it points at this debt.'),
       },
       annotations: { destructiveHint: true },
+      writeParity: {
+        pathParams: ['debt_id'],
+        apiHandlerFields: debtUpdateAllowedInputKeys(),
+        aliases: { interest_rate: 'apr', minimum_payment: 'required_payment' },
+      },
     },
     async (input) => {
       const caller = getCaller();
       if (!caller) return toolError('Not authenticated');
       const { debt_id, ...body } = input;
-      const result = await withApiCaller(caller, 'debts:write', (db) => updateDebt(db, debt_id, body));
+      const hasLink = 'link_line_item_id' in body || 'unlink_line_item_id' in body;
+      if (hasLink && !callerHasScope(caller, 'budget:write')) {
+        return toolError(
+          'Linking a debt to a budget line item needs budget:write on this connection.',
+        );
+      }
+      const result = await withApiCaller(caller, 'debts:write', (db) =>
+        updateDebt(db, debt_id, body, caller.scopes),
+      );
       if ('error' in result) return toolError(result.error);
       return mapApiResult(result);
     },
@@ -494,6 +539,18 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         line_item_id: z.string().uuid().nullable().optional(),
         month: monthField.optional(),
         kind: z.enum(['expense', 'income']).optional(),
+      },
+      writeParity: {
+        pathParams: ['transaction_id'],
+        apiHandlerFields: [
+          'amount',
+          'date',
+          'description',
+          'line_item_id',
+          'month',
+          'kind',
+          'external_id',
+        ],
       },
     },
     async (input) => {
@@ -517,6 +574,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         'Permanently remove one budget transaction in your household. Confirm with the user first. Logs activity for undo.',
       inputSchema: { transaction_id: z.string().uuid() },
       annotations: { destructiveHint: true },
+      writeParity: {
+        pathParams: ['transaction_id'],
+        apiHandlerFields: [],
+      },
     },
     async ({ transaction_id }) => {
       const caller = getCaller();
@@ -539,6 +600,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         line_item_id: z.string().uuid(),
         name: z.string().max(80),
       },
+      writeParity: {
+        pathParams: ['line_item_id'],
+        apiHandlerFields: ['name'],
+      },
     },
     async (input) => {
       const caller = getCaller();
@@ -560,6 +625,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         'Remove an envelope from its group. Transactions that pointed at it keep their amounts but lose the assignment (line_item_id becomes null). Confirm first.',
       inputSchema: { line_item_id: z.string().uuid() },
       annotations: { destructiveHint: true },
+      writeParity: {
+        pathParams: ['line_item_id'],
+        apiHandlerFields: [],
+      },
     },
     async ({ line_item_id }) => {
       const caller = getCaller();
@@ -583,6 +652,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         group_id: z.string().uuid(),
         name: z.string().max(80).optional(),
         color_key: z.string().optional(),
+      },
+      writeParity: {
+        pathParams: ['group_id'],
+        apiHandlerFields: ['name', 'color_key'],
       },
     },
     async (input) => {
@@ -609,6 +682,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         'Delete a category group and every line item inside it (cascade). Transactions on those items are unassigned, not deleted. Confirm first.',
       inputSchema: { group_id: z.string().uuid() },
       annotations: { destructiveHint: true },
+      writeParity: {
+        pathParams: ['group_id'],
+        apiHandlerFields: [],
+      },
     },
     async ({ group_id }) => {
       const caller = getCaller();
@@ -632,6 +709,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         name: z.string().max(80).optional(),
         amount: z.string().optional(),
       },
+      writeParity: {
+        pathParams: ['income_id'],
+        apiHandlerFields: ['name', 'amount'],
+      },
     },
     async (input) => {
       const caller = getCaller();
@@ -653,6 +734,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
       description: 'Remove one income line from its budget month. Confirm first.',
       inputSchema: { income_id: z.string().uuid() },
       annotations: { destructiveHint: true },
+      writeParity: {
+        pathParams: ['income_id'],
+        apiHandlerFields: [],
+      },
     },
     async ({ income_id }) => {
       const caller = getCaller();
@@ -675,6 +760,10 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
         month: monthField,
         name: z.string().max(80),
         amount: z.string(),
+      },
+      writeParity: {
+        pathParams: ['month'],
+        apiHandlerFields: ['name', 'amount'],
       },
     },
     async (input) => {

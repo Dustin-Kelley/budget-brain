@@ -91,11 +91,5 @@ export function normalizeDebtUpdateBody(
   const extra = unknownField(working, [...DEBT_UPDATE_FIELDS]);
   if (extra) return validation(`Unknown field ${extra}.`, extra);
 
-  const hasDebtField = DEBT_UPDATE_FIELDS.some((key) => key in body || key in working);
-  const hasLink = Boolean(linkLineItemId || unlinkLineItemId);
-  if (!hasDebtField && !hasLink) {
-    return validation('Send at least one debt field or a link_line_item_id / unlink_line_item_id.');
-  }
-
   return { debtBody: working, linkLineItemId, unlinkLineItemId };
 }

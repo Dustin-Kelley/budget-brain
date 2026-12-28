@@ -5,7 +5,7 @@ import { closePool, getPool } from './db';
 import { hashApiKey } from './keys';
 import { handleAgentRequest } from './router';
 
-const SCOPES = ['debts:read', 'debts:write'];
+const SCOPES = ['debts:read', 'debts:write', 'budget:write'];
 
 async function seed() {
   const pool = getPool();
@@ -108,6 +108,19 @@ test('update debt persists apr via interest_rate alias and rejects unknown field
       interest_rate: '2',
     });
     assert.equal(clash.status, 422);
+
+    const noop = await call('PATCH', `/api/v1/debts/${debtId}`, seedRow.token, {});
+    assert.equal(noop.status, 200);
+    assert.equal(noop.json.apr, '12.5');
+
+    const halfFail = await call('PATCH', `/api/v1/debts/${debtId}`, seedRow.token, {
+      interest_rate: '50',
+      link_line_item_id: randomUUID(),
+    });
+    assert.equal(halfFail.status, 422);
+    const still = await call('GET', `/api/v1/context/debts/${debtId}`, seedRow.token);
+    assert.equal(still.status, 200);
+    assert.equal(still.json.apr, '12.5');
   } finally {
     await getPool().query(`delete from public.debts where household_id = $1`, [seedRow.householdId]);
     await getPool().query(`delete from public.household_sync where household_id = $1`, [

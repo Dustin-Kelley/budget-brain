@@ -13,6 +13,58 @@ import { isUuid } from './keys';
 import { formatMoney } from './money';
 import { notFound, problem, validation, type ApiResult } from './problems';
 
+function requireBudgetWriteForDebtLink(
+  scopes: string[] | undefined,
+  hasLink: boolean,
+): ApiResult | null {
+  if (!hasLink) return null;
+  if (scopes?.includes('budget:write')) return null;
+  return problem(
+    403,
+    'forbidden',
+    'Insufficient scope',
+    'Linking or unlinking a budget line item needs budget:write in addition to debts:write.',
+  );
+}
+
+async function validateDebtLineItemLink(
+  db: UserDb,
+  debtId: string,
+  linkLineItemId: string | null,
+  unlinkLineItemId: string | null,
+): Promise<ApiResult | null> {
+  if (linkLineItemId) {
+    const found = await db.sql.query<{ id: string }>(
+      `select id from public.line_items where id = $1`,
+      [linkLineItemId],
+    );
+    if (!found.rows[0]) {
+      return validation('That budget item was not found.', 'link_line_item_id');
+    }
+  }
+  if (unlinkLineItemId) {
+    const item = await db.sql.query<{ debt_id: string | null }>(
+      `select debt_id from public.line_items where id = $1`,
+      [unlinkLineItemId],
+    );
+    const row = item.rows[0];
+    if (!row) {
+      return validation('That budget item was not found.', 'unlink_line_item_id');
+    }
+    if (row.debt_id !== debtId) {
+      return validation(
+        'That budget item is not linked to this debt.',
+        'unlink_line_item_id',
+      );
+    }
+  }
+  return null;
+}
+
+async function rollbackDebtPatch(db: UserDb) {
+  await db.sql.query('rollback to savepoint debt_patch');
+}
+
 type DebtRow = {
   id: string;
   name: string;
@@ -484,10 +536,9 @@ export async function updateDebt(
   db: UserDb,
   id: string,
   body: Record<string, unknown>,
+  callerScopes?: string[],
 ): Promise<ApiResult> {
   if (!isUuid(id)) return notFound('That debt was not found.');
-  const normalized = normalizeDebtUpdateBody(body);
-  if ('status' in normalized) return normalized;
 
   const current = await db.sql.query<DebtRow>(
     `select * from public.debts where id = $1`,
@@ -496,14 +547,45 @@ export async function updateDebt(
   const existing = current.rows[0];
   if (!existing) return notFound('That debt was not found.');
 
+  if (Object.keys(body).length === 0) {
+    return getDebt(db, id);
+  }
+
+  const normalized = normalizeDebtUpdateBody(body);
+  if ('status' in normalized) return normalized;
+
   const debtBody = normalized.debtBody;
   const hasDebtFields = Object.keys(debtBody).length > 0;
+  const hasLink = Boolean(normalized.linkLineItemId || normalized.unlinkLineItemId);
+
+  if (!hasDebtFields && !hasLink) {
+    return getDebt(db, id);
+  }
+
+  const scopeProblem = requireBudgetWriteForDebtLink(callerScopes, hasLink);
+  if (scopeProblem) return scopeProblem;
+
+  const linkProblem = await validateDebtLineItemLink(
+    db,
+    id,
+    normalized.linkLineItemId,
+    normalized.unlinkLineItemId,
+  );
+  if (linkProblem) return linkProblem;
+
+  await db.sql.query('savepoint debt_patch');
 
   if (hasDebtFields) {
     const draft = draftFromBody(debtBody, draftFromRecord(asRecord(existing)));
-    if (isApiResult(draft)) return draft;
+    if (isApiResult(draft)) {
+      await rollbackDebtPatch(db);
+      return draft;
+    }
     const parsed = parseDebtDraft(draft);
-    if (!parsed.ok) return validation(parsed.error);
+    if (!parsed.ok) {
+      await rollbackDebtPatch(db);
+      return validation(parsed.error);
+    }
     const row = rowFromParsed(parsed);
     const updated = await db.sql.query(
       `update public.debts set
@@ -544,33 +626,29 @@ export async function updateDebt(
         id,
       ],
     );
-    if (!updated.rows[0]) return notFound('That debt was not found.');
+    if (!updated.rows[0]) {
+      await rollbackDebtPatch(db);
+      return notFound('That debt was not found.');
+    }
   }
 
   if (normalized.linkLineItemId) {
     const linked = await updateLineItem(db, normalized.linkLineItemId, { debt_id: id });
-    if (linked.status >= 400) return linked;
+    if (linked.status >= 400) {
+      await rollbackDebtPatch(db);
+      return linked;
+    }
   }
 
   if (normalized.unlinkLineItemId) {
-    const item = await db.sql.query<{ debt_id: string | null }>(
-      `select debt_id from public.line_items where id = $1`,
-      [normalized.unlinkLineItemId],
-    );
-    const row = item.rows[0];
-    if (!row) {
-      return validation('That budget item was not found.', 'unlink_line_item_id');
-    }
-    if (row.debt_id !== id) {
-      return validation(
-        'That budget item is not linked to this debt.',
-        'unlink_line_item_id',
-      );
-    }
     const unlinked = await updateLineItem(db, normalized.unlinkLineItemId, { debt_id: null });
-    if (unlinked.status >= 400) return unlinked;
+    if (unlinked.status >= 400) {
+      await rollbackDebtPatch(db);
+      return unlinked;
+    }
   }
 
+  await db.sql.query('release savepoint debt_patch');
   return getDebt(db, id);
 }
 

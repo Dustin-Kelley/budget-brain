@@ -1,26 +1,38 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MCP_WRITE_TOOL_SPECS } from './writeToolSpecs';
+import { createBudgetBrainMcpServer } from './createServer';
+import {
+  clearMcpWriteToolRegistry,
+  getRegisteredMcpWriteTools,
+  inputSchemaKeys,
+} from './writeToolRegistry';
 
-test('MCP write tools map every advertised field to API allowlists or MCP-only keys', () => {
-  for (const [name, spec] of Object.entries(MCP_WRITE_TOOL_SPECS)) {
+test('MCP write tool schemas match REST handler field allowlists', () => {
+  clearMcpWriteToolRegistry();
+  createBudgetBrainMcpServer(() => null);
+
+  const tools = getRegisteredMcpWriteTools();
+  assert.ok(tools.length > 0, 'expected registered write tools');
+
+  for (const { name, inputSchema, parity } of tools) {
+    const schemaKeys = inputSchemaKeys(inputSchema);
     const allowed = new Set([
-      ...(spec.mcpOnlyKeys ?? []),
-      ...spec.apiBodyKeys,
-      ...Object.keys(spec.aliases ?? {}),
+      ...(parity.pathParams ?? []),
+      ...(parity.mcpOnlyFields ?? []),
+      ...parity.apiHandlerFields,
+      ...Object.keys(parity.aliases ?? {}),
     ]);
-    for (const key of spec.mcpInputKeys) {
+    for (const key of schemaKeys) {
       assert.ok(
         allowed.has(key),
-        `${name}: MCP schema key "${key}" is not in apiBodyKeys, mcpOnlyKeys, or aliases`,
+        `${name}: schema advertises "${key}" but handler parity does not list it`,
       );
     }
-
-    if (spec.aliases) {
-      for (const [alias, canonical] of Object.entries(spec.aliases)) {
+    if (parity.aliases) {
+      for (const alias of Object.keys(parity.aliases)) {
         assert.ok(
-          spec.apiBodyKeys.includes(canonical) || spec.mcpInputKeys.includes(canonical),
-          `${name}: alias ${alias} → ${canonical} but canonical is not accepted`,
+          schemaKeys.includes(alias),
+          `${name}: alias ${alias} is documented in parity but missing from the Zod schema`,
         );
       }
     }

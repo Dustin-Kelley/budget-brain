@@ -614,7 +614,7 @@ Budget Brain is a zero-based envelope budget...
     idempotent: false,
     summary: 'Update any fields on an existing debt.',
     body:
-      'Send any of the same fields as create. Aliases accepted: `interest_rate` (maps to `apr`), `minimum_payment` (maps to `required_payment`) — never send both names for the same value. Optional: `link_line_item_id` (sets `line_items.debt_id` on that envelope), `unlink_line_item_id` (clears the link when it points at this debt). Unknown fields return 422.',
+      'Send any of the same fields as create. Aliases accepted: `interest_rate` (maps to `apr`), `minimum_payment` (maps to `required_payment`) — never send both names for the same value. Optional: `link_line_item_id` (sets `line_items.debt_id` on that envelope), `unlink_line_item_id` (clears the link when it points at this debt) — those need `budget:write` as well as `debts:write`. Empty body returns the current debt (200). Unknown fields return 422.',
     exampleRequest: authCurl('/debts/DEBT_UUID', 'PATCH', '{"balance":"11500.00"}'),
     exampleResponse: '{ "household_id", "debt": { … } }',
   },
