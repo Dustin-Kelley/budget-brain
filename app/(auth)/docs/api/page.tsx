@@ -1,26 +1,35 @@
-import type { Metadata } from 'next';
-
 import { ApiDocsPage } from '@/components/marketing/api-docs/ApiDocsPage';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { breadcrumbJsonLd, techArticleJsonLd } from '@/lib/seo/jsonld';
+import { pageMetadata } from '@/lib/seo/metadata';
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_APP_URL?.trim() || 'https://www.budgetbrain.io';
+const description =
+  'API for envelope budgeting: personal API keys, scopes, and endpoints for agents that read and update a household budget.';
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: 'API reference — Budget Brain',
-  description:
-    'API for envelope budgeting: personal API keys, scopes, and endpoints for advisors and AI agents.',
-  alternates: {
-    canonical: '/docs/api',
-  },
-  openGraph: {
-    title: 'Budget Brain API',
-    description:
-      'Read and update your household budget with a personal API key. Documentation for humans and agents.',
-    type: 'website',
-  },
-};
+export const metadata = pageMetadata({
+  title: 'API reference',
+  description,
+  path: '/docs/api',
+});
 
 export default function ApiDocsRoute() {
-  return <ApiDocsPage />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([
+            { name: 'Home', path: '/welcome' },
+            { name: 'Connect your agent', path: '/docs' },
+            { name: 'API reference', path: '/docs/api' },
+          ]),
+          techArticleJsonLd({
+            title: 'Budget Brain API reference',
+            description,
+            path: '/docs/api',
+          }),
+        ]}
+      />
+      <ApiDocsPage />
+    </>
+  );
 }

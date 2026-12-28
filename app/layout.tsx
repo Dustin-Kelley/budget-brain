@@ -4,8 +4,11 @@ import { Geist_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { RegisterServiceWorker } from '@/components/pwa/RegisterServiceWorker';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { Toaster } from 'sonner';
 import { COLOR_THEME_BOOT_SCRIPT } from '@/lib/color-themes';
+import { siteGraphJsonLd } from '@/lib/seo/jsonld';
+import { rootMetadata } from '@/lib/seo/metadata';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: '--font-jakarta',
@@ -19,13 +22,8 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
-const description =
-  'Plan the month, track spending, and see where your money goes.';
-
 export const metadata: Metadata = {
-  title: 'Budget Brain',
-  description,
-  applicationName: 'Budget Brain',
+  ...rootMetadata,
   appleWebApp: {
     capable: true,
     title: 'Budget Brain',
@@ -80,6 +78,14 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{ __html: COLOR_THEME_BOOT_SCRIPT }}
         />
+        <link
+          rel='preload'
+          href='/fonts/InterVariable.woff2'
+          as='font'
+          type='font/woff2'
+          crossOrigin='anonymous'
+        />
+        <JsonLd data={siteGraphJsonLd()} />
       </head>
       <body
         className={`${plusJakartaSans.variable} ${geistMono.variable} antialiased`}

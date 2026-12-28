@@ -3,9 +3,15 @@
  * Keep accurate to the API v1 in lib/api/.
  */
 
-export const LLMS_TXT = `# Budget Brain — agent guide
+export const LLMS_TXT = `# Budget Brain
 
-Budget Brain is a household envelope budget. Your human signs in on the web; you read and update the same numbers through the API with their personal API key.
+Budget Brain is a zero-based envelope budgeting app at https://www.budgetbrain.io. People plan the month, give every dollar a job, and log spending. They can bring ChatGPT, Claude, or Grok with a scoped API key. Budget Brain does not run models on household data. It does not connect to a bank.
+
+Public pages: https://www.budgetbrain.io/welcome · FAQ https://www.budgetbrain.io/faq · Agents https://www.budgetbrain.io/agents · Full notes https://www.budgetbrain.io/llms-full.txt
+
+# Agent guide
+
+Your human signs in on the web; you read and update the same numbers through the API with their personal API key.
 
 Production base URL: https://www.budgetbrain.io/api/v1
 This file: https://www.budgetbrain.io/llms.txt

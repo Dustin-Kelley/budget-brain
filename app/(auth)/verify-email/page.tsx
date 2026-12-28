@@ -1,6 +1,9 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { noIndexMetadata } from "@/lib/seo/metadata"
 import Link from "next/link"
+
+export const metadata = noIndexMetadata
 
 export default function VerifyEmailPage() {
   return (
