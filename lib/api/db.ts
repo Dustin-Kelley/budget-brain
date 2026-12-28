@@ -21,6 +21,8 @@ let pool: Pool | null = null;
  * It looks up API keys and runs OAuth via `bb_private.*` before `SET LOCAL ROLE authenticated`.
  * Any migration that creates or replaces a `bb_private` function the API calls must
  * `GRANT EXECUTE ... TO bb_api` (see supabase/migrations/20261228230000_bb_api_grants.sql).
+ * Writes to RLS-protected `public` tables (for example `api_keys`) must go through those
+ * security definer RPCs, not direct SQL as `bb_api`.
  * Idempotency runs after the role switch and uses functions granted to `authenticated`.
  */
 export function resolveDatabaseUrl() {

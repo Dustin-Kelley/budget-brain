@@ -35,8 +35,7 @@ export async function registerOAuthClient(clientName: string, redirectUris: stri
 export async function getOAuthClientByClientId(clientId: string): Promise<OAuthClientRow | null> {
   const result = await getPool().query<OAuthClientRow>(
     `select id, client_id, client_name, redirect_uris
-     from public.oauth_clients
-     where client_id = $1`,
+     from bb_private.lookup_oauth_client_by_client_id($1)`,
     [clientId],
   );
   return result.rows[0] ?? null;
@@ -146,38 +145,24 @@ export async function exchangeAuthorizationCode(input: {
     const keyPrefix = apiToken.slice(0, 16);
     const label = input.client.client_name.slice(0, 80);
 
-    const connection = await client.query<{ id: string; api_key_id: string }>(
-      `with new_key as (
-         insert into public.api_keys (
-           user_id, household_id, label, key_hash, key_prefix, scopes
-         ) values ($1, $2, $3, $4, $5, $6)
-         returning id
-       )
-       insert into public.oauth_agent_connections (
-         user_id, household_id, oauth_client_id, api_key_id, scopes, client_name
-       )
-       select $1, $2, $7, new_key.id, $6, $8
-       from new_key
-       returning id, api_key_id`,
+    const connection = await client.query<{ connection_id: string; api_key_id: string }>(
+      `select connection_id, api_key_id
+       from bb_private.create_oauth_agent_connection(
+         $1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7::text[], $8
+       )`,
       [
         row.user_id,
         row.household_id,
+        input.client.id,
         label,
         keyHash,
         keyPrefix,
         scopes,
-        input.client.id,
         input.client.client_name,
       ],
     );
 
-    const connectionId = connection.rows[0].id;
-    const apiKeyId = connection.rows[0].api_key_id;
-
-    await client.query(
-      `update public.api_keys set oauth_connection_id = $1 where id = $2`,
-      [connectionId, apiKeyId],
-    );
+    const connectionId = connection.rows[0].connection_id;
 
     await client.query(
       `update bb_private.oauth_authorization_codes set used_at = now() where code_hash = $1`,
