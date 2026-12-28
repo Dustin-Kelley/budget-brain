@@ -2,6 +2,9 @@ import type { CSSProperties } from 'react';
 import Link from 'next/link';
 
 import { Wordmark } from '@/components/ui/wordmark';
+import { FaqList } from './FaqList';
+import { MarketingFooterLinks } from './MarketingChrome';
+import { WhyBudgetBrain } from './WhyBudgetBrain';
 import { AgentChatMock } from './mockups/AgentChatMock';
 import { HeroBudgetMockup } from './mockups/HeroBudgetMockup';
 import { MobileBudgetRemainingMockup } from './mockups/MobileBudgetRemainingMockup';
@@ -16,7 +19,7 @@ const HOW_IT_WORKS = [
   {
     step: '2',
     title: 'Connect your agent',
-    body: 'Create a scoped API key in Settings and give it to the ChatGPT, Claude, or Grok you already use.',
+    body: 'Add the MCP connector and sign in with OAuth. Use an API key only if the agent cannot use MCP.',
   },
   {
     step: '3',
@@ -31,8 +34,8 @@ const TRUST_ITEMS = [
     body: 'Budget Brain does not run AI on your household data. You bring the assistant you already pay for.',
   },
   {
-    title: 'Keys you control',
-    body: 'Scoped API keys with read or write permissions. Revoke anytime from Settings.',
+    title: 'Access you control',
+    body: 'OAuth sign-in, or a scoped API key. Choose read or write access. Revoke anytime from Settings.',
   },
   {
     title: 'Nothing hidden',
@@ -42,7 +45,7 @@ const TRUST_ITEMS = [
 
 export function LandingPage() {
   return (
-    <div className='bb-landing flex min-h-[100dvh] flex-col'>
+    <div className='bb-landing flex min-h-[100svh] flex-col'>
       <header className='bb-safe-top sticky top-0 z-50 border-b border-[var(--landing-border)] bg-[color-mix(in_srgb,var(--landing-bg)_92%,transparent)] backdrop-blur-md'>
         <div className='landing-shell flex h-14 items-center justify-between md:h-16'>
           <Link href='/welcome' className='text-[var(--landing-text)] hover:no-underline'>
@@ -56,8 +59,23 @@ export function LandingPage() {
             <a href='#how-it-works' className='landing-link hidden text-sm md:inline'>
               How it works
             </a>
+            <a href='#why-budget-brain' className='landing-link hidden text-sm md:inline'>
+              Why Budget Brain
+            </a>
+            <Link href='/compare' className='landing-link hidden text-sm md:inline'>
+              Compare
+            </Link>
+            <Link href='/agents' className='landing-link hidden text-sm md:inline'>
+              Agents
+            </Link>
+            <Link href='/faq' className='landing-link hidden text-sm md:inline'>
+              FAQ
+            </Link>
             <Link href='/docs' className='landing-link hidden text-sm md:inline'>
               Connect
+            </Link>
+            <Link href='/faq' className='landing-link text-sm md:hidden'>
+              FAQ
             </Link>
             <Link href='/login' className='landing-btn-outline' data-slot='button'>
               Sign in
@@ -192,6 +210,10 @@ export function LandingPage() {
           </div>
         </section>
 
+        <WhyBudgetBrain />
+
+        <FaqList />
+
         <section className='landing-shell pb-16 md:pb-20'>
           <div className='landing-closing-card mx-auto max-w-3xl landing-reveal'>
             <h2 className='text-2xl font-semibold tracking-[-0.03em] md:text-3xl'>
@@ -225,29 +247,9 @@ export function LandingPage() {
           <p className='text-xs text-[var(--landing-dim)]'>
             &copy; {new Date().getFullYear()} Budget Brain
           </p>
-          <FooterLinks />
+          <MarketingFooterLinks />
         </div>
       </footer>
-    </div>
-  );
-}
-
-function FooterLinks() {
-  return (
-    <div className='flex flex-wrap justify-center gap-4 sm:justify-end'>
-      <Link href='/docs' className='landing-link text-xs'>
-        Connect your agent
-      </Link>
-      <Link href='/docs/api' className='landing-link text-xs'>
-        API reference
-      </Link>
-      <Link href='/privacy' className='landing-link text-xs'>
-        <span className='hidden sm:inline'>Privacy Policy</span>
-        <span className='sm:hidden'>Privacy</span>
-      </Link>
-      <Link href='/support' className='landing-link text-xs'>
-        Support
-      </Link>
     </div>
   );
 }

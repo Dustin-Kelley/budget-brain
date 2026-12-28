@@ -30,6 +30,9 @@ export function DocsSiteHeader({ active }: { active: DocsNavActive }) {
           >
             API reference
           </Link>
+          <Link href='/faq' className='landing-link hidden text-sm md:inline'>
+            FAQ
+          </Link>
           <Link href='/login' className='landing-btn-outline' data-slot='button'>
             Sign in
           </Link>

@@ -12,8 +12,9 @@ export const config = {
      * - _next (static files, image optimizer, and other Next internals)
      * - favicon.ico
      * - the web manifest, service worker, icons, and the offline page
+     * - generated Open Graph images
      * - public images and other static files
      */
-    '/((?!_next/|favicon.ico|sw\\.js|manifest\\.webmanifest|offline|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|avif|webmanifest|txt|xml|woff2?)$).*)',
+    '/((?!_next/|favicon.ico|sw\\.js|manifest\\.webmanifest|offline|opengraph-image|twitter-image|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|avif|webmanifest|txt|xml|woff2?)$).*)',
   ],
 }

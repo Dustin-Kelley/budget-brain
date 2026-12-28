@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Budget Brain',
     short_name: 'Budget Brain',
     description:
-      'Plan the month, track spending, and see where your money goes.',
+      'Zero-based budgeting app that works with ChatGPT, Claude, or Grok.',
     id: '/',
     start_url: '/',
     scope: '/',

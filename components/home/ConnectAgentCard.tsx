@@ -8,8 +8,8 @@ export function ConnectAgentCard() {
           Bring your own agent
         </p>
         <p className='mt-1 text-[14px] text-[var(--bb-text)]'>
-          Connect ChatGPT, Claude, or Grok with a scoped API key so your agent can log spending for
-          you.
+          Connect ChatGPT, Claude, or Grok with the MCP connector and OAuth sign-in so your agent
+          can log spending for you.
         </p>
       </div>
       <Link

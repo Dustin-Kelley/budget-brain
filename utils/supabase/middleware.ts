@@ -97,8 +97,17 @@ export async function updateSession(request: NextRequest) {
     !pathname.startsWith('/login') &&
     !pathname.startsWith('/auth') &&
     !pathname.startsWith('/docs') &&
+    !pathname.startsWith('/faq') &&
+    !pathname.startsWith('/agents') &&
+    !pathname.startsWith('/compare') &&
+    !pathname.startsWith('/use-with-chatgpt') &&
+    !pathname.startsWith('/use-with-claude') &&
+    !pathname.startsWith('/use-with-grok') &&
     !pathname.startsWith('/api/v1') &&
     !pathname.startsWith('/llms.txt') &&
+    !pathname.startsWith('/llms-full.txt') &&
+    !pathname.startsWith('/opengraph-image') &&
+    !pathname.startsWith('/twitter-image') &&
     !pathname.startsWith('/oauth') &&
     !isPublicAgentPath(pathname)
   ) {
@@ -147,8 +156,17 @@ export async function updateSession(request: NextRequest) {
     !request.nextUrl.pathname.startsWith('/privacy') &&
     !request.nextUrl.pathname.startsWith('/support') &&
     !request.nextUrl.pathname.startsWith('/docs') &&
+    !request.nextUrl.pathname.startsWith('/faq') &&
+    !request.nextUrl.pathname.startsWith('/agents') &&
+    !request.nextUrl.pathname.startsWith('/compare') &&
+    !request.nextUrl.pathname.startsWith('/use-with-chatgpt') &&
+    !request.nextUrl.pathname.startsWith('/use-with-claude') &&
+    !request.nextUrl.pathname.startsWith('/use-with-grok') &&
     !request.nextUrl.pathname.startsWith('/api/v1') &&
     !request.nextUrl.pathname.startsWith('/llms.txt') &&
+    !request.nextUrl.pathname.startsWith('/llms-full.txt') &&
+    !request.nextUrl.pathname.startsWith('/opengraph-image') &&
+    !request.nextUrl.pathname.startsWith('/twitter-image') &&
     !isPublicAgentPath(request.nextUrl.pathname)
   ) {
     // no session, potentially respond by redirecting the user to the welcome page

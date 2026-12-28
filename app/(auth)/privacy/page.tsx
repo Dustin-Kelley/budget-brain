@@ -1,5 +1,13 @@
 import Link from 'next/link';
 import { Wordmark } from '@/components/ui/wordmark';
+import { pageMetadata } from '@/lib/seo/metadata';
+
+export const metadata = pageMetadata({
+  title: 'Privacy Policy',
+  description:
+    'How Budget Brain collects, stores, and protects household budget data. We do not sell your financial data.',
+  path: '/privacy',
+});
 
 export default function PrivacyPolicyPage() {
   return (

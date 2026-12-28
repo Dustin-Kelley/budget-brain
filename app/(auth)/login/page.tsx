@@ -1,7 +1,15 @@
 import { Suspense } from 'react';
 import { LoginForm } from '../components/LoginForm';
 import { Wordmark } from '@/components/ui/wordmark';
+import { pageMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
+
+export const metadata = pageMetadata({
+  title: 'Sign in',
+  description: 'Sign in to Budget Brain with your email.',
+  path: '/login',
+  index: false,
+});
 
 export default function Page() {
   return (

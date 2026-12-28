@@ -6,6 +6,10 @@ export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
   title: 'Offline',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 const OFFLINE_CSS = `

@@ -1,6 +1,14 @@
 import Link from 'next/link';
 import { Mail } from 'lucide-react';
 import { Wordmark } from '@/components/ui/wordmark';
+import { pageMetadata } from '@/lib/seo/metadata';
+
+export const metadata = pageMetadata({
+  title: 'Support',
+  description:
+    'Get help with Budget Brain, including account questions, bug reports, and data deletion.',
+  path: '/support',
+});
 
 export default function SupportPage() {
   return (
