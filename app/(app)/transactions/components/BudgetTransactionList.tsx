@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { transactionTitle } from '@/lib/budget/math';
 import {
@@ -29,6 +30,7 @@ import {
   draftForNew,
   type TransactionEditor,
 } from '@/app/(app)/plan/components/TransactionFormDialog';
+import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TransactionFilters } from './TransactionFilters';
 import { TransactionSections } from './TransactionRows';
@@ -214,9 +216,14 @@ export function BudgetTransactionList({
 
   return (
     <>
-      <div>
-        <h1 className='bb-title'>Transactions</h1>
-        <p className='mt-1.5 text-[14px] text-[var(--bb-sub)]'>{intro}</p>
+      <div className='flex flex-wrap items-start justify-between gap-3'>
+        <div>
+          <h1 className='bb-title'>Transactions</h1>
+          <p className='mt-1.5 text-[14px] text-[var(--bb-sub)]'>{intro}</p>
+        </div>
+        <Button asChild variant='outline' size='sm' className='shrink-0'>
+          <Link href='/transactions/import'>Import CSV</Link>
+        </Button>
       </div>
 
       {budget.loadError ? (
