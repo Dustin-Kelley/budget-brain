@@ -51,9 +51,8 @@ const PILLARS: {
 export function SecurityTrustPage() {
   return (
     <LegalPageShell
-      variant='landing'
       title='Security & trust'
-      subtitle={<>Last updated: March 10, 2026</>}
+      subtitle={<>Last updated: December 28, 2026</>}
     >
       <p className='text-lg text-[var(--landing-sub)]'>
         Budget Brain is built for households who want an envelope budget their agent can help
@@ -65,7 +64,7 @@ export function SecurityTrustPage() {
         {PILLARS.map(({ icon: Icon, title, body }) => (
           <article
             key={title}
-            className='landing-step-card rounded-xl border border-[var(--landing-border)] bg-[var(--landing-card)] p-5'
+            className='landing-step-card rounded-2xl border border-[var(--landing-border)] bg-[var(--landing-card)] p-5'
           >
             <PillarIcon Icon={Icon} />
             <h2 className='mt-4 text-[17px] font-semibold tracking-[-0.02em] text-[var(--landing-text)]'>
@@ -139,7 +138,7 @@ export function SecurityTrustPage() {
         </ul>
       </section>
 
-      <section className='rounded-xl border border-[var(--landing-border)] bg-[color-mix(in_srgb,var(--landing-indigo)_8%,var(--landing-card))] p-6'>
+      <section className='rounded-2xl border border-[var(--landing-border)] bg-[color-mix(in_srgb,var(--landing-indigo)_8%,var(--landing-card))] p-6'>
         <h2 className='text-lg font-semibold text-[var(--landing-text)]'>Report a vulnerability</h2>
         <p className='mt-2 text-sm'>
           Responsible disclosure is welcome. Email{' '}

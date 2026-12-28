@@ -155,7 +155,6 @@ export async function updateSession(request: NextRequest) {
     !request.nextUrl.pathname.startsWith('/verify-email') &&
     !request.nextUrl.pathname.startsWith('/reset-password') &&
     !request.nextUrl.pathname.startsWith('/privacy') &&
-    !request.nextUrl.pathname.startsWith('/security') &&
     !request.nextUrl.pathname.startsWith('/support') &&
     !request.nextUrl.pathname.startsWith('/security') &&
     !request.nextUrl.pathname.startsWith('/help') &&
