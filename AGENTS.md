@@ -15,9 +15,11 @@ References: [aiforui.dev/polish](https://aiforui.dev/polish), [break-ui skill](h
 ## Cursor Cloud specific instructions
 
 Budget Brain is a Next.js 15 (App Router, Turbopack) + Supabase app. Auth is
-email OTP; data lives in a local Supabase (Postgres) stack. There is no test
-framework configured (see `WARP.md`). Standard commands live in `package.json`
-(`dev`, `build`, `lint`, `start`) and `WARP.md`.
+email OTP; data lives in a local Supabase (Postgres) stack. Tests use `node:test`
+via `tsx`, Postgres integration suites against local Supabase, and Playwright e2e
+against `next start`. See `docs/testing.md` and `.github/workflows/ci.yml`.
+Standard commands live in `package.json` (`dev`, `build`, `lint`, `start`,
+`test`, `test:unit`, `test:e2e`, `typecheck`) and `WARP.md`.
 
 Product direction: multi-account finance overview (cash flow + allocation),
 dogfooding toward a future SaaS bank-link product. See `docs/OVERHAUL_PLAN.md`.
@@ -31,7 +33,8 @@ Two services must run for the app to work end to end:
    - `sudo dockerd > /tmp/dockerd.log 2>&1 &` (only if `docker info` fails)
    - `sudo supabase start` (run from `/workspace`; applies migrations + config)
    - Stop/reset with `sudo supabase stop --no-backup` then `sudo supabase start`.
-   - Studio: http://localhost:54323 ; Mailpit (emails): http://localhost:54324
+   - Studio: http://localhost:54323 ; Mailpit (emails): check `MAILPIT_URL` from
+     `supabase status -o env` (port 54330 in `supabase/config.toml`)
 2. Next.js dev server: `npm run dev` (serves http://localhost:3000).
 
 The dev server needs `.env.local` (git-ignored). If it is missing, recreate it
@@ -90,7 +93,7 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
 - Email OTP login: local Supabase does not send real email. A custom local
   template (`supabase/templates/magic_link.html`, wired in `supabase/config.toml`)
   surfaces both the 6-digit code and a "Sign in" link to the app's
-  `/auth/confirm` route. Read them at Mailpit (http://localhost:54324).
+  `/auth/confirm` route. Read them at the Mailpit URL from `supabase status -o env`.
 - Use `localhost` (not `127.0.0.1`) consistently for the app in the browser;
   mixing the two hosts splits auth cookies and breaks the session. `site_url`
   in `supabase/config.toml` is set to `http://localhost:3000` for this reason.
@@ -98,13 +101,28 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
   keyboard input. For scripted/agent logins, complete auth via the Mailpit
   "Sign in" link (which hits `/auth/confirm`) instead of typing the code. That
   link is one-time use.
-- After login the app redirects to the `/welcome` marketing page; the actual
-  overview is at `/`, accounts/import at `/accounts`, ledger at `/transactions`,
-  the envelope planner at `/plan`, and debts at `/debts`.
+- Email OTP confirm redirects signed-in users to `/` (not `/welcome`). New users
+  with null `onboarding_completed_at` are redirected to `/onboarding` until they
+  finish or choose **Skip for now**. E2e `auth.setup` marks onboarding complete in
+  local Postgres before saving storage state; the sign-in spec still checks the
+  onboarding screen after Mailpit auth.
+- Marketing intro is `/welcome`; the signed-in overview is `/`, accounts/import
+  at `/accounts`, ledger at `/transactions`, the envelope planner at `/plan`, and
+  debts at `/debts`.
 
 ### Lint / build / test
 
 - Lint: `npm run lint`
 - Build: `npm run build`
 - Run (dev): `npm run dev`
-- Tests: `npm test` runs the debt payoff math. There is no broader app test framework.
+- Typecheck: `npm run typecheck` (or `npx tsc --noEmit`)
+- Unit tests only: `npm run test:unit` (no Postgres)
+- `npm test` always runs unit tests; integration suites run only when local Postgres
+  is reachable (`127.0.0.1`, `localhost`, or `::1`). With hosted `DATABASE_URL` and
+  no local stack, integration is skipped with a message — CI runs them on every PR.
+- E2e needs local Supabase (`eval "$(bash scripts/ci/write-github-env.sh)"` after
+  `supabase start`). Details in `docs/testing.md`.
+- CI on pull requests runs jobs **CI** (lint, typecheck, `npm test`) and **E2E**
+  (build + Playwright) with a local `supabase start` — never hosted Supabase.
+- Daily dev can use hosted Supabase in `.env.local`; the local-only Postgres guard
+  applies only to integration tests and e2e DB helpers (`lib/test/localDatabase.ts`).

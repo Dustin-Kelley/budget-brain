@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "tsx --test lib/debts/*.test.ts lib/budget/*.test.ts lib/householdSync/*.test.ts lib/avatar.test.ts lib/api/*.test.ts lib/oauth/*.test.ts lib/mcp/*.test.ts lib/import/*.test.ts lib/ledger/*.test.ts",
+    "test": "node scripts/run-tests.mjs",
+    "test:unit": "node scripts/run-tests.mjs --unit",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit",
     "brand:icons": "node scripts/generate-brand-icons.mjs",
     "prepare": "husky"
   },
@@ -62,6 +65,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.49.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",

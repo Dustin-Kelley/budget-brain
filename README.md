@@ -64,16 +64,21 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). Use `localhost`, not `127.0.0.1`, so the auth cookie stays on one host.
 
-Local sign-in does not send real email. The code and the sign-in link show up in Mailpit at [http://localhost:54324](http://localhost:54324).
+Local sign-in does not send real email. The code and sign-in link show up in Mailpit at the URL from `supabase status -o env` (`MAILPIT_URL`, port 54330 by default).
 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server (Turbopack) |
 | `npm run lint` | ESLint |
-| `npx tsc --noEmit` | Typecheck. There is no `typecheck` script. |
+| `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
+| `npm run test` | Unit tests always; integration only with local Postgres (CI runs both) |
+| `npm run test:unit` | Unit tests only (no Postgres) |
+| `npm run test:e2e` | Playwright smoke tests (local Supabase only; CI runs on every PR) |
 | `npm run build` | Production build |
 
-A pre-commit hook lints staged files. No test runner is configured.
+See [docs/testing.md](docs/testing.md). Hosted Supabase is fine for `npm run dev`; local Supabase is optional and used for integration/e2e on your machine — CI covers those on every PR.
+
+A pre-commit hook lints staged files only (no full test suite).
 
 ## Database
 

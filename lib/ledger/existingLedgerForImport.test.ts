@@ -71,10 +71,10 @@ test('fetchExistingLedgerRowsForImport paginates until a short final page', asyn
 });
 
 test('fetchStoredExternalIdsOnAccount merges every page', async () => {
-  const pages = [
-    [{ external_id: 'a' }, { external_id: 'b' }],
-    [{ external_id: 'c' }],
-  ];
+  const filler = Array.from({ length: LEDGER_EXISTING_PAGE_SIZE - 1 }, () => ({
+    external_id: 'filler',
+  }));
+  const pages = [[...filler, { external_id: 'a' }], [{ external_id: 'b' }, { external_id: 'c' }]];
   let pageIndex = 0;
   const supabase = {
     from() {
@@ -105,5 +105,6 @@ test('fetchStoredExternalIdsOnAccount merges every page', async () => {
     'household',
     'account',
   );
-  assert.deepEqual([...ids].sort(), ['a', 'b', 'c']);
+  assert.equal(pageIndex, 2);
+  assert.deepEqual([...ids].sort(), ['a', 'b', 'c', 'filler']);
 });
