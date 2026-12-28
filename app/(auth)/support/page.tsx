@@ -27,7 +27,7 @@ export default function SupportPage() {
 
         <div className='mb-6 rounded-xl border bg-muted/40 p-5'>
           <p className='text-sm text-muted-foreground leading-relaxed'>
-            Signed in? Browse the in-app{' '}
+            Browse the{' '}
             <Link
               href='/help'
               className='font-medium text-primary underline underline-offset-4 hover:text-primary/80'

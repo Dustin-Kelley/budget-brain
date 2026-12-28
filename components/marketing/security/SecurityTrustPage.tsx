@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { LegalPageShell } from '@/components/marketing/legal/LegalPageShell';
+import { SecurityDetailSections } from '@/components/marketing/security/SecurityDetailSections';
 
 const PILLARS: {
   title: string;
@@ -99,19 +100,7 @@ export function SecurityTrustPage() {
         </p>
       </section>
 
-      <section className='space-y-3'>
-        <h2 className='text-xl font-semibold text-[var(--landing-text)]'>Agents &amp; API keys</h2>
-        <p>
-          You bring the AI assistant. Budget Brain exposes a scoped HTTP API and MCP server so your
-          agent can read months, log transactions, or move money between envelopes when you allow
-          write access. Every change also appears in the app and in the household Activity feed;
-          many agent writes can be undone there. See the{' '}
-          <Link href='/docs' className='landing-link font-medium'>
-            connect guide
-          </Link>{' '}
-          for scopes and setup.
-        </p>
-      </section>
+      <SecurityDetailSections />
 
       <section className='space-y-3'>
         <h2 className='text-xl font-semibold text-[var(--landing-text)]'>Incidents</h2>
