@@ -28,7 +28,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'How is Budget Brain different from YNAB, Monarch, or Copilot?',
     answer:
-      'YNAB, Monarch, and Copilot are full money apps. They usually connect to banks and charge a subscription. Budget Brain is a zero-based envelope budget built so your own agent can use it. It does not connect to your bank. You log spending yourself, or you paste charges and your agent files them. You stay in control of every dollar in the app.',
+      'YNAB, Monarch, Origin, EveryDollar, and Copilot Money are full money apps. Most of them connect to banks, and most charge a subscription. YNAB has an official MCP server. Monarch has an MCP connector. Origin has a built-in AI Advisor, and its MCP connector is rolling out. Copilot Money has a built-in assistant and a read-only MCP connector. EveryDollar does not publish an official agent connector. Budget Brain is a free zero-based envelope budget designed around your own agent from day one. A scoped API key works with any agent. It does not connect to your bank. Agent changes show up in Activity, and you can undo them.',
   },
   {
     question: 'What is zero-based budgeting?',

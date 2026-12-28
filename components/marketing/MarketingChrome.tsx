@@ -8,7 +8,7 @@ import './landing.css';
 const NAV_LINKS = [
   { href: '/faq', label: 'FAQ' },
   { href: '/agents', label: 'Agents' },
-  { href: '/compare/ynab', label: 'Compare' },
+  { href: '/compare', label: 'Compare' },
   { href: '/docs', label: 'Connect' },
 ] as const;
 
@@ -38,7 +38,9 @@ export function MarketingChrome({
             aria-label='Public pages'
           >
             {NAV_LINKS.map((link) => {
-              const isActive = active === link.href;
+              const isActive =
+                active === link.href ||
+                (link.href === '/compare' && Boolean(active?.startsWith('/compare')));
               return (
                 <Link
                   key={link.href}
@@ -91,8 +93,8 @@ export function MarketingFooterLinks() {
       <Link href='/agents' className='landing-link text-xs'>
         Agents
       </Link>
-      <Link href='/compare/ynab' className='landing-link text-xs'>
-        YNAB alternative
+      <Link href='/compare' className='landing-link text-xs'>
+        Compare apps
       </Link>
       <Link href='/docs' className='landing-link text-xs'>
         Connect your agent

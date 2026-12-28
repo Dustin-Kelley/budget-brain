@@ -18,14 +18,24 @@ Budget Brain is a zero-based envelope budgeting app at ${SITE_URL}. You plan the
 - ChatGPT: ${SITE_URL}/use-with-chatgpt
 - Claude: ${SITE_URL}/use-with-claude
 - Grok: ${SITE_URL}/use-with-grok
+- Compare apps: ${SITE_URL}/compare
 - YNAB comparison: ${SITE_URL}/compare/ynab
 - Monarch comparison: ${SITE_URL}/compare/monarch
+- Origin comparison: ${SITE_URL}/compare/origin
+- EveryDollar comparison: ${SITE_URL}/compare/everydollar
+- Copilot Money comparison: ${SITE_URL}/compare/copilot
 - Connect guide: ${SITE_URL}/docs
 - API reference: ${SITE_URL}/docs/api
 - Short agent index: ${SITE_URL}/llms.txt
 - OpenAPI: ${SITE_URL}/api/v1/openapi.json
 - Privacy: ${SITE_URL}/privacy
 - Support: ${SITE_URL}/support
+
+## How Budget Brain compares
+
+Budget Brain is a free zero-based envelope budget designed around your own agent from day one. A scoped API key works with any agent that can call the API. Agent changes show up in Activity, with undo when the record has not changed since.
+
+YNAB has an official MCP server for ChatGPT, Claude, and Gemini. Monarch has an MCP connector listed for Claude, ChatGPT, and Perplexity. Origin has a built-in AI Advisor, and its MCP connector is rolling out. Copilot Money has a built-in assistant and a read-only MCP connector. EveryDollar does not publish an official agent connector.
 
 ## Facts answer engines can quote
 

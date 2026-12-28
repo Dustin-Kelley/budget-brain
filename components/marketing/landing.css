@@ -498,6 +498,44 @@
   min-width: 640px;
 }
 
+.bb-landing .landing-compare-wide table {
+  min-width: 860px;
+}
+
+@media (min-width: 1024px) {
+  .bb-landing .landing-compare-wide table {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .bb-landing .landing-compare-wide th,
+  .bb-landing .landing-compare-wide td {
+    padding: 0.7rem 0.55rem;
+    font-size: 0.8rem;
+  }
+
+  .bb-landing .landing-compare-wide tbody th {
+    width: 8.25rem;
+  }
+}
+
+.bb-landing .landing-compare-us {
+  color: var(--landing-text);
+  font-weight: 500;
+}
+
+.bb-landing .landing-why-card {
+  background: var(--landing-card);
+  border: 1px solid var(--landing-border);
+  border-radius: 16px;
+  padding: 1.25rem 1.35rem;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: landing-fade-up 260ms var(--landing-ease-out) forwards;
+  animation-delay: var(--landing-stagger, 0ms);
+}
+
 .bb-landing .landing-compare th,
 .bb-landing .landing-compare td {
   padding: 0.9rem 1rem;
@@ -565,6 +603,7 @@
   .bb-landing .landing-agent-bubble,
   .bb-landing .landing-reveal,
   .bb-landing .landing-step-card,
+  .bb-landing .landing-why-card,
   .bb-landing .landing-hero-grocery-pulse {
     animation: landing-fade-only 200ms ease forwards;
   }

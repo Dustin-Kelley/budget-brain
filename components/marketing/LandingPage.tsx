@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Wordmark } from '@/components/ui/wordmark';
 import { FaqList } from './FaqList';
 import { MarketingFooterLinks } from './MarketingChrome';
+import { WhyBudgetBrain } from './WhyBudgetBrain';
 import { AgentChatMock } from './mockups/AgentChatMock';
 import { HeroBudgetMockup } from './mockups/HeroBudgetMockup';
 import { MobileBudgetRemainingMockup } from './mockups/MobileBudgetRemainingMockup';
@@ -58,6 +59,12 @@ export function LandingPage() {
             <a href='#how-it-works' className='landing-link hidden text-sm md:inline'>
               How it works
             </a>
+            <a href='#why-budget-brain' className='landing-link hidden text-sm md:inline'>
+              Why Budget Brain
+            </a>
+            <Link href='/compare' className='landing-link hidden text-sm md:inline'>
+              Compare
+            </Link>
             <Link href='/agents' className='landing-link hidden text-sm md:inline'>
               Agents
             </Link>
@@ -202,6 +209,8 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+
+        <WhyBudgetBrain />
 
         <FaqList />
 

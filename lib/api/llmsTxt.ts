@@ -7,7 +7,9 @@ export const LLMS_TXT = `# Budget Brain
 
 Budget Brain is a zero-based envelope budgeting app at https://www.budgetbrain.io. People plan the month, give every dollar a job, and log spending. They can bring ChatGPT, Claude, or Grok with a scoped API key. Budget Brain does not run models on household data. It does not connect to a bank.
 
-Public pages: https://www.budgetbrain.io/welcome · FAQ https://www.budgetbrain.io/faq · Agents https://www.budgetbrain.io/agents · Full notes https://www.budgetbrain.io/llms-full.txt
+Public pages: https://www.budgetbrain.io/welcome · FAQ https://www.budgetbrain.io/faq · Agents https://www.budgetbrain.io/agents · Compare https://www.budgetbrain.io/compare · Full notes https://www.budgetbrain.io/llms-full.txt
+
+Budget Brain is designed around your own agent from day one. A scoped API key works with any agent that can call the API. YNAB has an MCP server. Monarch has an MCP connector. See https://www.budgetbrain.io/compare for the current comparison.
 
 # Agent guide
 
