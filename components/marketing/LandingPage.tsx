@@ -235,6 +235,12 @@ export function LandingPage() {
 function FooterLinks() {
   return (
     <div className='flex flex-wrap justify-center gap-4 sm:justify-end'>
+      <Link href='/help' className='landing-link text-xs'>
+        Help
+      </Link>
+      <Link href='/security' className='landing-link text-xs'>
+        Security
+      </Link>
       <Link href='/docs' className='landing-link text-xs'>
         Connect your agent
       </Link>

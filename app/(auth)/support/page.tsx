@@ -52,7 +52,19 @@ export default function SupportPage() {
           <p className='text-xs text-muted-foreground'>
             &copy; {new Date().getFullYear()} Budget Brain. All rights reserved.
           </p>
-          <div className='flex gap-4'>
+          <div className='flex flex-wrap justify-center gap-4 sm:justify-end'>
+            <Link
+              href='/help'
+              className='text-xs text-muted-foreground hover:text-foreground transition-colors'
+            >
+              Help
+            </Link>
+            <Link
+              href='/security'
+              className='text-xs text-muted-foreground hover:text-foreground transition-colors'
+            >
+              Security
+            </Link>
             <Link
               href='/privacy'
               className='text-xs text-muted-foreground hover:text-foreground transition-colors'
