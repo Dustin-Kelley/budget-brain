@@ -1,5 +1,6 @@
 import type { UserDb } from '@/lib/api/db';
 import type { ActivityRow } from '@/lib/activity/types';
+import type { ImportBatchSnapshot } from '@/lib/import/types';
 import { problem, type ApiResult } from '@/lib/api/problems';
 
 function parseMoney(value: unknown): number {
@@ -10,17 +11,10 @@ function parseMoney(value: unknown): number {
 
 async function currentEntityUpdatedAt(
   db: UserDb,
-  entityType: ActivityRow['entity_type'],
+  entityType: ActivityRow['entity_type'] | 'ledger_transaction',
   entityId: string,
 ): Promise<string | null> {
-  const table =
-    entityType === 'transaction'
-      ? 'transactions'
-      : entityType === 'line_item'
-        ? 'line_items'
-        : entityType === 'category'
-          ? 'categories'
-          : 'income';
+  const table = entityTable(entityType);
   const result = await db.sql.query<{ updated_at: string | null }>(
     `select updated_at from public.${table} where id = $1`,
     [entityId],
@@ -40,11 +34,17 @@ export async function undoHouseholdActivity(db: UserDb, activityId: string): Pro
   if (row.reverted_at) {
     return problem(409, 'conflict', 'Already undone', 'This change was already reverted.');
   }
-  if (row.actor_type !== 'agent') {
+  const userImportBatch =
+    row.actor_type === 'user' && row.entity_type === 'import_batch';
+  if (row.actor_type !== 'agent' && !userImportBatch) {
     return problem(403, 'forbidden', 'Cannot undo', 'Only agent changes can be undone from here.');
   }
   if (!row.reversible) {
     return problem(409, 'conflict', 'Not reversible', row.revert_error ?? 'This change cannot be undone.');
+  }
+
+  if (row.entity_type === 'import_batch' && row.action === 'create') {
+    return undoImportBatch(db, row);
   }
 
   const exists = await currentEntityUpdatedAt(db, row.entity_type, row.entity_id);
@@ -155,6 +155,71 @@ async function markReverted(db: UserDb, id: string) {
   await db.sql.query(`select public.mark_household_activity_reverted($1)`, [id]);
 }
 
+async function undoImportBatch(db: UserDb, row: ActivityRow): Promise<ApiResult> {
+  const snapshot = row.after_snapshot as ImportBatchSnapshot | null;
+  const list = snapshot?.transactions;
+  if (!list?.length) {
+    return problem(409, 'conflict', 'Not reversible', 'This import has nothing to undo.');
+  }
+
+  const ledger = Boolean(snapshot?.ledger);
+  const entityKind = ledger ? 'ledger_transaction' : 'transaction';
+  const table = entityTable(entityKind);
+  const ids = list.map((entry) => entry.id);
+
+  const currentRows = await db.sql.query<{ id: string; updated_at: string | null }>(
+    `select id, updated_at from public.${table} where id = any($1::uuid[])`,
+    [ids],
+  );
+  const byId = new Map(currentRows.rows.map((row) => [row.id, row.updated_at]));
+
+  if (byId.size !== ids.length) {
+    return problem(
+      409,
+      'conflict',
+      'Record changed',
+      'Some imported transactions were deleted or changed, so the batch cannot be undone.',
+    );
+  }
+
+  for (const entry of list) {
+    const current = byId.get(entry.id) ?? null;
+    if (entry.updated_at && current) {
+      const stamp = new Date(entry.updated_at).getTime();
+      const now = new Date(current).getTime();
+      if (!Number.isNaN(stamp) && !Number.isNaN(now) && stamp !== now) {
+        return problem(
+          409,
+          'conflict',
+          'Record changed',
+          'Some imported transactions were edited after import, so the batch cannot be undone.',
+        );
+      }
+    }
+  }
+
+  await db.sql.query('savepoint bb_activity_undo');
+  try {
+    await db.sql.query(`delete from public.${table} where id = any($1::uuid[])`, [ids]);
+    await db.sql.query('release savepoint bb_activity_undo');
+    await markReverted(db, row.id);
+    return {
+      status: 200,
+      body: {
+        household_id: db.householdId,
+        activity_id: row.id,
+        reverted: true,
+        summary: row.summary,
+      },
+    };
+  } catch (error) {
+    await db.sql.query('rollback to savepoint bb_activity_undo');
+    const message = error instanceof Error ? error.message : 'Undo failed';
+    await markRevertFailed(db, row.id, message);
+    return problem(500, 'internal-error', 'Undo failed', message);
+  }
+}
+
 async function markRevertFailed(db: UserDb, id: string, message: string) {
   await db.sql.query(`select public.mark_household_activity_revert_failed($1, $2)`, [
     id,
@@ -162,15 +227,20 @@ async function markRevertFailed(db: UserDb, id: string, message: string) {
   ]);
 }
 
-async function deleteEntity(db: UserDb, entityType: ActivityRow['entity_type'], id: string) {
-  const table =
-    entityType === 'transaction'
-      ? 'transactions'
-      : entityType === 'line_item'
-        ? 'line_items'
-        : entityType === 'category'
-          ? 'categories'
-          : 'income';
+function entityTable(entityType: ActivityRow['entity_type'] | 'ledger_transaction') {
+  if (entityType === 'ledger_transaction') return 'ledger_transactions';
+  if (entityType === 'transaction') return 'transactions';
+  if (entityType === 'line_item') return 'line_items';
+  if (entityType === 'category') return 'categories';
+  return 'income';
+}
+
+async function deleteEntity(
+  db: UserDb,
+  entityType: ActivityRow['entity_type'] | 'ledger_transaction',
+  id: string,
+) {
+  const table = entityTable(entityType);
   const deleted = await db.sql.query(`delete from public.${table} where id = $1 returning id`, [id]);
   if (!deleted.rows[0]) throw new Error('Could not delete the record.');
 }

@@ -1,4 +1,10 @@
-export type ActivityEntityType = 'transaction' | 'line_item' | 'category' | 'income';
+export type ActivityEntityType =
+  | 'transaction'
+  | 'ledger_transaction'
+  | 'line_item'
+  | 'category'
+  | 'income'
+  | 'import_batch';
 export type ActivityAction = 'create' | 'update' | 'delete';
 export type ActivityActorType = 'user' | 'agent';
 
