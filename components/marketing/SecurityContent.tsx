@@ -167,11 +167,11 @@ const sections = [
 
 export function SecurityContent() {
   return (
-    <div className='prose prose-neutral max-w-none space-y-10'>
+    <div className='max-w-none space-y-10'>
       {sections.map((section) => (
         <section key={section.title}>
           <h2 className='mb-3 text-xl font-semibold text-foreground'>{section.title}</h2>
-          <div className='space-y-3 text-muted-foreground leading-relaxed [&_p+p]:mt-3'>
+          <div className='space-y-3 text-muted-foreground leading-relaxed'>
             {section.body}
           </div>
         </section>

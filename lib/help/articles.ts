@@ -273,6 +273,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
 ];
 
-export const HELP_BY_SLUG = Object.fromEntries(
+const helpBySlug = Object.fromEntries(
   HELP_ARTICLES.map((article) => [article.slug, article]),
 ) as Record<string, HelpArticle>;
+
+export function getHelpArticle(slug: string): HelpArticle | undefined {
+  if (!Object.hasOwn(helpBySlug, slug)) return undefined;
+  return helpBySlug[slug];
+}

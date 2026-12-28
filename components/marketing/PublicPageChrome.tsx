@@ -44,8 +44,16 @@ export function PublicPageFooter() {
   );
 }
 
-export function PublicFooterLinks({ className }: { className?: string }) {
-  const linkClass = `text-muted-foreground transition-colors hover:text-foreground ${className ?? ''}`;
+export function PublicFooterLinks({
+  className,
+  linkClassName,
+}: {
+  className?: string;
+  linkClassName?: string;
+}) {
+  const linkClass =
+    linkClassName ??
+    `text-muted-foreground transition-colors hover:text-foreground ${className ?? ''}`;
   return (
     <div className='flex flex-wrap justify-center gap-x-4 gap-y-2 sm:justify-end'>
       <Link href='/help' className={linkClass}>
@@ -56,6 +64,9 @@ export function PublicFooterLinks({ className }: { className?: string }) {
       </Link>
       <Link href='/docs' className={linkClass}>
         Connect your agent
+      </Link>
+      <Link href='/docs/api' className={linkClass}>
+        API reference
       </Link>
       <Link href='/privacy' className={linkClass}>
         Privacy

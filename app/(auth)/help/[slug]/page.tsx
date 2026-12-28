@@ -4,7 +4,9 @@ import { notFound } from 'next/navigation';
 
 import { PublicPageLayout } from '@/components/marketing/PublicPageChrome';
 import { HelpArticleBody } from '@/components/marketing/help/HelpArticleBody';
-import { HELP_ARTICLES, HELP_BY_SLUG } from '@/lib/help/articles';
+import { HELP_ARTICLES, getHelpArticle } from '@/lib/help/articles';
+
+export const dynamicParams = false;
 
 const siteUrl =
   process.env.NEXT_PUBLIC_APP_URL?.trim() || 'https://www.budgetbrain.io';
@@ -21,7 +23,7 @@ export async function generateMetadata({
   params: Promise<Params>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = HELP_BY_SLUG[slug];
+  const article = getHelpArticle(slug);
   if (!article) {
     return { title: 'Help — Budget Brain' };
   }
@@ -44,7 +46,7 @@ export default async function HelpArticlePage({
   params: Promise<Params>;
 }) {
   const { slug } = await params;
-  const article = HELP_BY_SLUG[slug];
+  const article = getHelpArticle(slug);
   if (!article) notFound();
 
   return (
