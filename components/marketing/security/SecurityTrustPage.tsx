@@ -20,7 +20,7 @@ const PILLARS: {
   {
     icon: Lock,
     title: 'Encryption in transit',
-    body: 'Traffic between your browser and Budget Brain uses HTTPS. Database traffic to Supabase is encrypted the same way.',
+    body: 'Traffic between your browser and Budget Brain uses HTTPS. Data is hosted on Supabase and Vercel; see their security documentation for provider-level protections.',
   },
   {
     icon: Users,
@@ -65,7 +65,7 @@ export function SecurityTrustPage() {
         {PILLARS.map(({ icon: Icon, title, body }) => (
           <article
             key={title}
-            className='landing-step-card rounded-2xl border border-[var(--landing-border)] bg-[var(--landing-card)] p-5'
+            className='rounded-2xl border border-[var(--landing-border)] bg-[var(--landing-card)] p-5'
           >
             <PillarIcon Icon={Icon} />
             <h2 className='mt-4 text-[17px] font-semibold tracking-[-0.02em] text-[var(--landing-text)]'>
