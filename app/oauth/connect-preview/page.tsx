@@ -46,7 +46,11 @@ export default function OAuthConnectPreviewPage() {
             This agent will work on{' '}
             <strong className='font-medium text-[var(--bb-text)]'>Demo household</strong>.
           </p>
-          <OAuthAgentTrustNotice trust={verifiedTrust} selfReportedName='Cursor' />
+          <OAuthAgentTrustNotice
+            trust={verifiedTrust}
+            selfReportedName='Cursor'
+            redirectUri='https://www.cursor.com/agents/mcp/oauth/callback'
+          />
           <OAuthAgentAccessSummary />
           <OAuthConsentForm
             clientId='preview_client'
@@ -68,7 +72,11 @@ export default function OAuthConnectPreviewPage() {
             This agent will work on{' '}
             <strong className='font-medium text-[var(--bb-text)]'>Demo household</strong>.
           </p>
-          <OAuthAgentTrustNotice trust={unknownTrust} selfReportedName='Fake Cursor' />
+          <OAuthAgentTrustNotice
+            trust={unknownTrust}
+            selfReportedName='Fake Cursor'
+            redirectUri='https://evil.example/oauth/callback'
+          />
           <OAuthConsentForm
             clientId='preview_client'
             allowName='Fake Cursor'

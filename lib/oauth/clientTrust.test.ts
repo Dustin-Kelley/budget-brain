@@ -5,6 +5,7 @@ import {
   isKnownAgentRedirect,
   redirectHost,
   resolveAgentTrust,
+  trustReturnOrigin,
 } from './clientTrust';
 
 test('verified agent hosts resolve to branded trust on https', () => {
@@ -44,6 +45,12 @@ test('a client that only claims a known name on an unknown host stays unverified
   assert.equal(redirectHost('https://evil.example/oauth/callback'), 'evil.example');
   assert.equal(isKnownAgentRedirect('https://evil.example/oauth/callback'), false);
   assert.equal(isKnownAgentRedirect('https://claude.ai.evil.example/cb'), false);
+});
+
+test('trust return origin falls back to scheme when host is empty', () => {
+  const trust = resolveAgentTrust('myapp:/oauth/callback');
+  assert.equal(trust.kind, 'unknown');
+  assert.equal(trustReturnOrigin('myapp:/oauth/callback', trust), 'myapp://');
 });
 
 test('display name prefers registry over self-reported client_name when verified', () => {

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { BadgeCheck, Info } from 'lucide-react';
 import type { AgentTrust } from '@/lib/oauth/clientTrust';
+import { trustReturnOrigin } from '@/lib/oauth/clientTrust';
 
 const AGENT_ACCESS_BULLETS = [
   'Read and update your budget for the permissions you choose below.',
@@ -11,10 +12,13 @@ const AGENT_ACCESS_BULLETS = [
 export function OAuthAgentTrustNotice({
   trust,
   selfReportedName,
+  redirectUri,
 }: {
   trust: AgentTrust;
   selfReportedName: string;
+  redirectUri: string;
 }) {
+  const returnOrigin = trustReturnOrigin(redirectUri, trust);
   if (trust.kind === 'verified') {
     return (
       <div className='mt-5 rounded-[var(--bb-radius-card)] border border-[var(--bb-line)] bg-[var(--bb-surface)] px-4 py-3.5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 motion-safe:ease-out'>
@@ -28,7 +32,7 @@ export function OAuthAgentTrustNotice({
         </p>
         <p className='mt-1.5 text-[13px] leading-relaxed tracking-normal text-[var(--bb-sub)]'>
           After you allow, you&apos;ll return to{' '}
-          <span className='font-medium text-[var(--bb-text)]'>{trust.host}</span>.
+          <span className='font-medium text-[var(--bb-text)]'>{returnOrigin}</span>.
         </p>
       </div>
     );
@@ -41,7 +45,7 @@ export function OAuthAgentTrustNotice({
           Local development
         </p>
         <p className='mt-1 text-[13px] leading-relaxed tracking-normal text-[var(--bb-sub)]'>
-          Redirects to <span className='font-medium text-[var(--bb-text)]'>{trust.host}</span> on
+          Redirects to <span className='font-medium text-[var(--bb-text)]'>{returnOrigin}</span> on
           this machine. Only continue if you started this from your dev environment.
         </p>
       </div>
@@ -55,7 +59,7 @@ export function OAuthAgentTrustNotice({
         body={
           <>
             Only continue if you started this connection from{' '}
-            <span className='font-medium text-[var(--bb-text)]'>{trust.host}</span>. The name &ldquo;
+            <span className='font-medium text-[var(--bb-text)]'>{returnOrigin}</span>. The name &ldquo;
             {selfReportedName}&rdquo; was chosen by the app, not by Budget Brain.
           </>
         }

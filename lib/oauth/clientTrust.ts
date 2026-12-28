@@ -109,3 +109,18 @@ export function agentConnectDisplayName(
 export function isKnownAgentRedirect(redirectUri: string) {
   return resolveAgentTrust(redirectUri).kind === 'verified';
 }
+
+/** User-visible origin for trust copy (host, or scheme when host is empty). */
+export function trustReturnOrigin(redirectUri: string, trust: AgentTrust): string {
+  if (trust.host && trust.host !== 'unknown') return trust.host;
+  try {
+    const { protocol } = new URL(redirectUri);
+    if (protocol !== 'https:' && protocol !== 'http:') {
+      const scheme = protocol.replace(/:$/, '').trim();
+      if (scheme) return `${scheme}://`;
+    }
+  } catch {
+    // ignore
+  }
+  return 'this app';
+}

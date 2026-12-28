@@ -86,7 +86,11 @@ export default async function OAuthConsentPage({
           <strong className='font-medium text-[var(--bb-text)]'>{householdName}</strong>.
         </p>
 
-        <OAuthAgentTrustNotice trust={trust} selfReportedName={client.client_name} />
+        <OAuthAgentTrustNotice
+          trust={trust}
+          selfReportedName={client.client_name}
+          redirectUri={redirectUri}
+        />
         {showAccessSummary ? <OAuthAgentAccessSummary /> : null}
 
         <OAuthConsentForm
