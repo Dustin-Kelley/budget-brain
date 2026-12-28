@@ -20,7 +20,7 @@ npm run lint
 npm run typecheck
 ```
 
-`npm test` without local Postgres prints a short skip message for integration suites and exits successfully after unit tests.
+`npm test` without local Postgres prints a short skip message for integration suites and exits successfully after unit tests. In CI (`REQUIRE_INTEGRATION_DB=1`), missing or unreachable local Postgres fails the job instead of skipping.
 
 Integration and e2e **require** a Postgres URL on `127.0.0.1`, `localhost`, or `::1`. A hosted `DATABASE_URL` is fine for the app but will not run integration or e2e DB helpers.
 

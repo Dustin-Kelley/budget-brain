@@ -7,6 +7,14 @@ export const INTEGRATION_TESTS_SKIP_MESSAGE =
   'Skipping integration tests: they need local Postgres (127.0.0.1, localhost, or ::1). ' +
   'Start `supabase start`, or rely on CI — every pull request runs integration tests there.';
 
+export const INTEGRATION_TESTS_FAIL_MESSAGE =
+  'Integration tests require local Postgres on 127.0.0.1, localhost, or ::1, and it must be reachable. ' +
+  'CI sets REQUIRE_INTEGRATION_DB=1 — if you see this in CI, Supabase failed to start or DATABASE_URL is wrong.';
+
+export function integrationDbRequired() {
+  return process.env.CI === 'true' || process.env.REQUIRE_INTEGRATION_DB === '1';
+}
+
 function normalizeDbHostname(hostname) {
   if (hostname.startsWith('[') && hostname.endsWith(']')) {
     return hostname.slice(1, -1);

@@ -43,6 +43,8 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Unit and integration tests
+        env:
+          REQUIRE_INTEGRATION_DB: '1'
         run: npm test
 
   E2E:

@@ -5,8 +5,11 @@ import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import {
+  INTEGRATION_TESTS_FAIL_MESSAGE,
   INTEGRATION_TESTS_SKIP_MESSAGE,
+  integrationDbRequired,
   integrationPostgresReachable,
+  resolveLocalIntegrationDatabaseUrl,
 } from './local-integration-db.mjs';
 
 const require = createRequire(import.meta.url);
@@ -62,9 +65,17 @@ if (integration.length === 0) process.exit(0);
 
 const reachable = await integrationPostgresReachable();
 if (!reachable) {
+  const detail = resolveLocalIntegrationDatabaseUrl()
+    ? 'Postgres is not accepting connections.'
+    : 'DATABASE_URL is missing or not a local host (127.0.0.1, localhost, ::1).';
+  if (integrationDbRequired()) {
+    console.error(`\n${INTEGRATION_TESTS_FAIL_MESSAGE}\n${detail}\n`);
+    process.exit(1);
+  }
   console.log(`\n${INTEGRATION_TESTS_SKIP_MESSAGE}\n`);
   process.exit(0);
 }
 
+console.log(`\nRunning ${integration.length} integration test file(s) against local Postgres.\n`);
 status = runTsxTests(integration);
 process.exit(status);
