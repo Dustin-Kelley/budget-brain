@@ -175,7 +175,6 @@ export function LedgerImportForm({
               ))}
             </SelectContent>
           </Select>
-          <input type='hidden' name='account_id' value={accountId} />
         </div>
 
         <div className='flex flex-col gap-1.5'>
@@ -197,7 +196,6 @@ export function LedgerImportForm({
               ))}
             </SelectContent>
           </Select>
-          <input type='hidden' name='spend_category_id' value={categoryId} />
         </div>
       </div>
 

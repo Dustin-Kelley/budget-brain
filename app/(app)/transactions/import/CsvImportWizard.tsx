@@ -151,7 +151,10 @@ export function CsvImportWizard({
 
     startTransition(async () => {
       try {
-        const ctxResult = await fetchLedgerImportContext(accountId);
+        const ctxResult = await fetchLedgerImportContext(
+          accountId,
+          parsedRows.map((row) => row.date),
+        );
         if (!ctxResult.ok) {
           setError(ctxResult.error);
           return;
@@ -168,11 +171,7 @@ export function CsvImportWizard({
         );
         prepared = filterAlreadyStoredByExternalId(
           prepared,
-          new Set(
-            ctx.existing
-              .map((r) => r.external_id)
-              .filter((id): id is string => Boolean(id)),
-          ),
+          new Set(ctx.storedExternalIds),
         );
         if (prepared.length > MAX_WIZARD_IMPORT_ROWS) {
           setError('That file has too many rows. Export a shorter date range.');

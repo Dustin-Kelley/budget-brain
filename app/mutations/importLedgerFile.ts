@@ -28,6 +28,10 @@ import {
   sanitizeSpendCategoryId,
   spendCategoryIdSet,
 } from '@/lib/ledger/sanitizeImportCategories';
+import {
+  fetchExistingLedgerRowsForImport,
+  fetchStoredExternalIdsOnAccount,
+} from '@/lib/ledger/existingLedgerForImport';
 import type { SpendCategoryRef } from '@/lib/ledger/spendCategoryMatch';
 import { ensureLedgerDefaults } from '@/app/mutations/ensureLedgerDefaults';
 
@@ -41,6 +45,8 @@ export type ImportResult = {
 
 export type LedgerImportContextPayload = {
   existing: ExistingLedgerRow[];
+  /** All stored external ids on the account (paginated server-side). */
+  storedExternalIds: string[];
   spendCategories: SpendCategoryRef[];
   incomeCategoryId: string | null;
 };
@@ -51,42 +57,102 @@ export type CommitChunkResult = {
   skippedInChunk: number;
 };
 
-async function loadLedgerImportContext(householdId: string, accountId: string) {
+async function loadImportCategoryGuard(householdId: string, accountId: string) {
   const supabase = await createClient();
-  await ensureLedgerDefaults(householdId);
-
-  const [accountRes, existingRes, categoriesRes] = await Promise.all([
+  const [accountRes, categoriesRes] = await Promise.all([
     supabase
       .from('accounts')
       .select('id')
       .eq('id', accountId)
       .eq('household_id', householdId)
       .maybeSingle(),
-    supabase
-      .from('ledger_transactions')
-      .select('id, posted_at, amount, description, external_id')
-      .eq('household_id', householdId)
-      .eq('account_id', accountId),
     supabase.from('spend_categories').select('id, name').eq('household_id', householdId),
   ]);
 
   if (accountRes.error) throw new Error(accountRes.error.message);
   if (!accountRes.data) throw new Error('That account was not found in your household.');
-  if (existingRes.error) throw new Error(existingRes.error.message);
   if (categoriesRes.error) throw new Error(categoriesRes.error.message);
 
   const incomeCategory =
     categoriesRes.data?.find((c) => c.name === 'Income') ?? null;
 
   return {
-    existing: existingRes.data ?? [],
     spendCategories: categoriesRes.data ?? [],
     incomeCategoryId: incomeCategory?.id ?? null,
   };
 }
 
+async function loadLedgerImportContext(
+  householdId: string,
+  accountId: string,
+  importDates: string[],
+) {
+  const supabase = await createClient();
+  await ensureLedgerDefaults(householdId);
+
+  const categories = await loadImportCategoryGuard(householdId, accountId);
+  const [existing, storedExternalIds] = await Promise.all([
+    fetchExistingLedgerRowsForImport(supabase, householdId, accountId, importDates),
+    fetchStoredExternalIdsOnAccount(supabase, householdId, accountId),
+  ]);
+
+  return {
+    existing,
+    storedExternalIds: [...storedExternalIds],
+    spendCategories: categories.spendCategories,
+    incomeCategoryId: categories.incomeCategoryId,
+  };
+}
+
+async function assertAccountInHousehold(householdId: string, accountId: string) {
+  const supabase = await createClient();
+  const accountRes = await supabase
+    .from('accounts')
+    .select('id')
+    .eq('id', accountId)
+    .eq('household_id', householdId)
+    .maybeSingle();
+  if (accountRes.error) throw new Error(accountRes.error.message);
+  if (!accountRes.data) throw new Error('That account was not found in your household.');
+}
+
+async function verifyImportedLedgerTransactions(
+  householdId: string,
+  accountId: string,
+  claimed: ImportBatchSnapshot['transactions'],
+): Promise<ImportBatchSnapshot['transactions']> {
+  if (claimed.length === 0) return [];
+
+  const supabase = await createClient();
+  const ids = claimed.map((row) => row.id);
+  const verified: ImportBatchSnapshot['transactions'] = [];
+  const pageSize = 500;
+
+  for (let i = 0; i < ids.length; i += pageSize) {
+    const chunk = ids.slice(i, i + pageSize);
+    const { data, error } = await supabase
+      .from('ledger_transactions')
+      .select('id, updated_at')
+      .eq('household_id', householdId)
+      .eq('account_id', accountId)
+      .eq('source', 'import')
+      .in('id', chunk);
+
+    if (error) throw new Error(error.message);
+    if (!data || data.length !== chunk.length) {
+      throw new Error('Import batch could not be verified. Try importing again.');
+    }
+    for (const row of data) {
+      verified.push({ id: row.id, updated_at: row.updated_at });
+    }
+  }
+
+  return verified;
+}
+
 export async function fetchLedgerImportContext(
   accountId: string,
+  importDates: string[],
 ): Promise<
   | { ok: true; ctx: LedgerImportContextPayload }
   | { ok: false; error: string }
@@ -95,14 +161,25 @@ export async function fetchLedgerImportContext(
   if (!currentUser?.household_id) {
     return { ok: false, error: 'Sign in again.' };
   }
+  if (importDates.length === 0) {
+    return { ok: false, error: 'No rows to preview.' };
+  }
   try {
-    const ctx = await loadLedgerImportContext(currentUser.household_id, accountId);
+    const ctx = await loadLedgerImportContext(
+      currentUser.household_id,
+      accountId,
+      importDates,
+    );
     return { ok: true, ctx };
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Could not load that account.';
     return { ok: false, error: message };
   }
+}
+
+function externalIdSetFromContext(ctx: LedgerImportContextPayload) {
+  return new Set(ctx.storedExternalIds);
 }
 
 function parsedToNormalized(rows: ParsedImportRow[]): NormalizedImportRow[] {
@@ -137,6 +214,7 @@ export async function previewLedgerImport(input: {
     const ctx = await loadLedgerImportContext(
       currentUser.household_id,
       input.accountId,
+      input.rows.map((row) => row.date),
     );
     const allowed = allowedCategorySet(ctx);
     const safeDefault = sanitizeSpendCategoryId(
@@ -152,11 +230,7 @@ export async function previewLedgerImport(input: {
     );
     prepared = filterAlreadyStoredByExternalId(
       prepared,
-      new Set(
-        ctx.existing
-          .map((r) => r.external_id)
-          .filter((id): id is string => Boolean(id)),
-      ),
+      externalIdSetFromContext(ctx),
     );
     return {
       ok: true as const,
@@ -246,11 +320,11 @@ export async function commitLedgerImportChunk(input: {
   }
 
   try {
-    const ctx = await loadLedgerImportContext(
+    const guard = await loadImportCategoryGuard(
       currentUser.household_id,
       input.accountId,
     );
-    const allowed = allowedCategorySet(ctx);
+    const allowed = spendCategoryIdSet(guard.spendCategories);
     return insertLedgerImportChunk(
       currentUser.household_id,
       currentUser.id,
@@ -279,15 +353,21 @@ export async function finalizeLedgerImportBatch(input: {
     return { error: 'Sign in again.' };
   }
 
+  let verifiedTransactions: ImportBatchSnapshot['transactions'];
   try {
-    await loadLedgerImportContext(currentUser.household_id, input.accountId);
+    await assertAccountInHousehold(currentUser.household_id, input.accountId);
+    verifiedTransactions = await verifyImportedLedgerTransactions(
+      currentUser.household_id,
+      input.accountId,
+      input.transactions,
+    );
   } catch (error) {
     return {
       error: error instanceof Error ? error.message : 'Could not load account.',
     };
   }
 
-  const imported = input.transactions.length;
+  const imported = verifiedTransactions.length;
   if (imported === 0) {
     return { error: 'No transactions were saved from that import.' };
   }
@@ -298,7 +378,7 @@ export async function finalizeLedgerImportBatch(input: {
     imported,
     skipped_duplicates: input.skippedDuplicates,
     ledger: true,
-    transactions: input.transactions,
+    transactions: verifiedTransactions,
     partial: Boolean(input.partial),
   };
 
@@ -346,7 +426,11 @@ export async function commitLedgerImport(input: {
 
   let ctx: LedgerImportContextPayload;
   try {
-    ctx = await loadLedgerImportContext(currentUser.household_id, input.accountId);
+    ctx = await loadLedgerImportContext(
+      currentUser.household_id,
+      input.accountId,
+      input.rows.map((row) => row.date),
+    );
   } catch (error) {
     return {
       error: error instanceof Error ? error.message : 'Could not load account.',
@@ -451,7 +535,11 @@ export async function importLedgerFile(formData: FormData): Promise<ImportResult
 
   let ctx: LedgerImportContextPayload;
   try {
-    ctx = await loadLedgerImportContext(currentUser.household_id, accountId);
+    ctx = await loadLedgerImportContext(
+      currentUser.household_id,
+      accountId,
+      normalized.map((row) => row.date),
+    );
   } catch (error) {
     return {
       error: error instanceof Error ? error.message : 'Could not load account.',
@@ -473,11 +561,7 @@ export async function importLedgerFile(formData: FormData): Promise<ImportResult
   );
   prepared = filterAlreadyStoredByExternalId(
     prepared,
-    new Set(
-      ctx.existing
-        .map((r) => r.external_id)
-        .filter((id): id is string => Boolean(id)),
-    ),
+    externalIdSetFromContext(ctx),
   );
 
   return commitLedgerImport({

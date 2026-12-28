@@ -6,4 +6,4 @@ export const MAX_WIZARD_FILE_BYTES = 8_000_000;
 export const QUICK_IMPORT_MAX_BYTES = 900_000;
 
 /** Rows per commitLedgerImportChunk server action (stay under ~1 MB body). */
-export const COMMIT_CHUNK_ROWS = 40;
+export const COMMIT_CHUNK_ROWS = 120;
