@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
+import { PublicFooterLinks } from '@/components/marketing/PublicPageChrome';
 
 import { Wordmark } from '@/components/ui/wordmark';
 import { AgentChatMock } from './mockups/AgentChatMock';
@@ -233,21 +234,5 @@ export function LandingPage() {
 }
 
 function FooterLinks() {
-  return (
-    <div className='flex flex-wrap justify-center gap-4 sm:justify-end'>
-      <Link href='/docs' className='landing-link text-xs'>
-        Connect your agent
-      </Link>
-      <Link href='/docs/api' className='landing-link text-xs'>
-        API reference
-      </Link>
-      <Link href='/privacy' className='landing-link text-xs'>
-        <span className='hidden sm:inline'>Privacy Policy</span>
-        <span className='sm:hidden'>Privacy</span>
-      </Link>
-      <Link href='/support' className='landing-link text-xs'>
-        Support
-      </Link>
-    </div>
-  );
+  return <PublicFooterLinks linkClassName='landing-link text-xs' />;
 }
