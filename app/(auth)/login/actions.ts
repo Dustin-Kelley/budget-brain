@@ -13,6 +13,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { clearColorThemeCookie } from '@/app/queries/colorThemeCookie'
 import { registerCurrentUserWithHousehold } from '@/lib/household/registerUser'
+import { OAUTH_NEXT_COOKIE, safeOAuthReturnPath } from '@/lib/oauth/redirect'
 
 export async function sendOtp(email: string) {
   const supabase = await createClient()
@@ -31,7 +32,7 @@ export async function sendOtp(email: string) {
   return { error: null }
 }
 
-export async function verifyOtp(email: string, token: string) {
+export async function verifyOtp(email: string, token: string, next?: string | null) {
   const supabase = await createClient()
 
   const { error, data } = await supabase.auth.verifyOtp({
@@ -67,7 +68,12 @@ export async function verifyOtp(email: string, token: string) {
   }
 
   revalidatePath('/', 'layout')
-  redirect('/')
+  const cookieStore = await cookies()
+  const nextPath =
+    safeOAuthReturnPath(next) ??
+    safeOAuthReturnPath(cookieStore.get(OAUTH_NEXT_COOKIE)?.value)
+  cookieStore.set(OAUTH_NEXT_COOKIE, '', { path: '/', maxAge: 0 })
+  redirect(nextPath ?? '/')
 }
 
 export async function signOut() {

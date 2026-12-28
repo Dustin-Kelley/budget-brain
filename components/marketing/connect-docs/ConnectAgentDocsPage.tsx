@@ -52,7 +52,8 @@ export function ConnectAgentDocsPage() {
         <div className='bb-connect-docs-grid gap-10'>
           <nav className='bb-connect-sidebar hidden lg:block' aria-label='On this page'>
             <a href='#what-works'>What works today</a>
-            <a href='#create-key'>Create a key</a>
+            <a href='#mcp'>MCP (recommended)</a>
+            <a href='#create-key'>API key (fallback)</a>
             <a href='#claude'>Claude</a>
             <a href='#chatgpt'>ChatGPT</a>
             <a href='#grok'>Grok</a>
@@ -64,12 +65,13 @@ export function ConnectAgentDocsPage() {
             <section id='what-works' className='bb-connect-section landing-reveal'>
               <h2>What works today</h2>
               <p>
-                There is no one-click connector in the app yet. An MCP server with OAuth is on the
-                roadmap. For now, sign in and use the in-app{' '}
+                Budget Brain hosts a remote MCP server with OAuth so Claude and ChatGPT can connect
+                without pasting a long-lived key. You can still use a personal API key when your
+                client does not support OAuth. Start from the in-app{' '}
                 <Link href='/onboarding?mode=connect' className='landing-link'>
                   Connect your agent
                 </Link>{' '}
-                flow (or Settings → API keys) to create a scoped key and copy a starter prompt.
+                flow or read the steps below.
               </p>
               <ul>
                 <li>
@@ -89,8 +91,33 @@ export function ConnectAgentDocsPage() {
               </ul>
             </section>
 
+            <section id='mcp' className='bb-connect-section landing-reveal'>
+              <h2>MCP (recommended)</h2>
+              <p>
+                Use Streamable HTTP MCP at{' '}
+                <code>{siteUrl}/api/mcp</code> (same origin as <code>/mcp</code>). Sign in when
+                prompted, pick scopes on the consent screen, and revoke access under Settings →
+                Connected agents.
+              </p>
+              <h3 className='mt-8 mb-2 text-[15px] font-semibold'>Claude</h3>
+              <ol className='list-decimal pl-5 space-y-2'>
+                <li>Open Claude Settings → Connectors → Add custom connector.</li>
+                <li>
+                  MCP server URL:{' '}
+                  <code className='text-[13px]'>{siteUrl}/api/mcp</code>
+                </li>
+                <li>Complete OAuth in the browser when Claude asks.</li>
+              </ol>
+              <h3 className='text-[15px] font-semibold mt-6 mb-2'>ChatGPT</h3>
+              <ol className='list-decimal pl-5 space-y-2'>
+                <li>Open ChatGPT Settings. Turn on developer mode if your workspace asks for it.</li>
+                <li>Add a connector / MCP server with URL <code>{siteUrl}/api/mcp</code>.</li>
+                <li>Sign in to Budget Brain and approve the scopes on the consent screen.</li>
+              </ol>
+            </section>
+
             <section id='create-key' className='bb-connect-section landing-reveal'>
-              <h2>Create a scoped key</h2>
+              <h2>API key (fallback)</h2>
               <ol className='list-decimal pl-5 space-y-2'>
                 <li>
                   <Link href='/login'>Sign in</Link> to Budget Brain.
@@ -113,13 +140,11 @@ export function ConnectAgentDocsPage() {
             </section>
 
             <section id='claude' className='bb-connect-section landing-reveal'>
-              <h2>Claude</h2>
+              <h2>Claude (API key)</h2>
               <p>
-                In Claude (web or desktop), start a chat and paste your API key instructions in the
-                system or first message. Tell Claude to read{' '}
-                <code>{siteUrl}/llms.txt</code> and to send{' '}
-                <code>Authorization: Bearer …</code> on each request. Custom connectors and MCP
-                will replace manual setup later.
+                If you are not using the MCP connector, paste your scoped key and point Claude at{' '}
+                <code>{siteUrl}/llms.txt</code> with <code>Authorization: Bearer …</code> on each
+                request.
               </p>
             </section>
 

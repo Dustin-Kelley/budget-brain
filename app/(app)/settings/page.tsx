@@ -15,6 +15,11 @@ import { ResetBudgetButton } from '@/app/components/ResetBudgetButton';
 import { createClient } from '@/utils/supabase/server';
 import { AppearanceSettings } from './components/AppearanceSettings';
 import { ApiKeys, type ApiKeyListItem } from './components/ApiKeys';
+import {
+  ConnectedAgents,
+  type ConnectedAgentItem,
+} from './components/ConnectedAgents';
+import { type ApiScope } from '@/lib/api/scopes';
 import { HouseHold } from './components/HouseHold';
 import { Profile } from './components/Profile';
 
@@ -70,6 +75,21 @@ export default async function SettingsPage({
         <p className='mt-2 text-[12px] text-[var(--bb-dim)]'>
           These are fixed for now. Making them editable is a follow-up.
         </p>
+      </section>
+
+      <section>
+        <div className='bb-kicker mb-3'>Connected agents</div>
+        <p className='mb-3 text-[13.5px] text-[var(--bb-sub)]'>
+          Agents you connected with OAuth (Claude, ChatGPT, and similar). Revoking removes MCP access
+          and invalidates tokens.
+        </p>
+        <Suspense
+          fallback={
+            <div aria-hidden className='bb-card h-20' />
+          }
+        >
+          <ConnectedAgentsSection />
+        </Suspense>
       </section>
 
       <section>
@@ -151,10 +171,26 @@ export default async function SettingsPage({
 
 async function ApiKeysSection() {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const filtered = await supabase
     .from('api_keys')
-    .select('id, label, key_prefix, scopes, created_at, last_used_at, revoked_at')
+    .select('id, label, key_prefix, scopes, created_at, last_used_at, revoked_at, oauth_connection_id')
+    .is('oauth_connection_id', null)
     .order('created_at', { ascending: false });
+
+  let data = filtered.data;
+  let error = filtered.error;
+  if (error && error.message.toLowerCase().includes('oauth_connection_id')) {
+    const fallback = await supabase
+      .from('api_keys')
+      .select('id, label, key_prefix, scopes, created_at, last_used_at, revoked_at')
+      .order('created_at', { ascending: false });
+    data =
+      fallback.data?.map((row) => ({
+        ...row,
+        oauth_connection_id: null,
+      })) ?? null;
+    error = fallback.error;
+  }
 
   if (error) {
     const message = error.message.toLowerCase();
@@ -188,6 +224,35 @@ async function ApiKeysSection() {
       unavailable={false}
     />
   );
+}
+
+async function ConnectedAgentsSection() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('oauth_agent_connections')
+    .select('id, client_name, scopes, created_at, last_used_at, revoked_at')
+    .is('revoked_at', null)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    const message = error.message.toLowerCase();
+    const unavailable =
+      message.includes('oauth_agent_connections') &&
+      (error.code === 'PGRST205' ||
+        message.includes('schema cache') ||
+        message.includes('does not exist'));
+    return <ConnectedAgents connections={[]} unavailable={unavailable} />;
+  }
+
+  const connections: ConnectedAgentItem[] = (data ?? []).map((row) => ({
+    id: row.id,
+    clientName: row.client_name,
+    scopes: row.scopes as ApiScope[],
+    createdAt: row.created_at,
+    lastUsedAt: row.last_used_at,
+  }));
+
+  return <ConnectedAgents connections={connections} unavailable={false} />;
 }
 
 async function Connections() {
