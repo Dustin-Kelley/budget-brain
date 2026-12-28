@@ -15,9 +15,11 @@ References: [aiforui.dev/polish](https://aiforui.dev/polish), [break-ui skill](h
 ## Cursor Cloud specific instructions
 
 Budget Brain is a Next.js 15 (App Router, Turbopack) + Supabase app. Auth is
-email OTP; data lives in a local Supabase (Postgres) stack. There is no test
-framework configured (see `WARP.md`). Standard commands live in `package.json`
-(`dev`, `build`, `lint`, `start`) and `WARP.md`.
+email OTP; data lives in a local Supabase (Postgres) stack. Tests use `node:test`
+via `tsx`, Postgres integration suites against local Supabase, and Playwright e2e
+against `next start`. See `docs/testing.md` and `.github/workflows/ci.yml`.
+Standard commands live in `package.json` (`dev`, `build`, `lint`, `start`,
+`test`, `test:unit`, `test:e2e`, `typecheck`) and `WARP.md`.
 
 Product direction: multi-account finance overview (cash flow + allocation),
 dogfooding toward a future SaaS bank-link product. See `docs/OVERHAUL_PLAN.md`.
@@ -98,13 +100,24 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
   keyboard input. For scripted/agent logins, complete auth via the Mailpit
   "Sign in" link (which hits `/auth/confirm`) instead of typing the code. That
   link is one-time use.
-- After login the app redirects to the `/welcome` marketing page; the actual
-  overview is at `/`, accounts/import at `/accounts`, ledger at `/transactions`,
-  the envelope planner at `/plan`, and debts at `/debts`.
+- Email OTP confirm redirects signed-in users to `/` (not `/welcome`). New users
+  with null `onboarding_completed_at` are redirected to `/onboarding` until they
+  finish or choose **Skip for now**. E2e saves auth storage only after onboarding
+  is skipped or completed.
+- Marketing intro is `/welcome`; the signed-in overview is `/`, accounts/import
+  at `/accounts`, ledger at `/transactions`, the envelope planner at `/plan`, and
+  debts at `/debts`.
 
 ### Lint / build / test
 
 - Lint: `npm run lint`
 - Build: `npm run build`
 - Run (dev): `npm run dev`
-- Tests: `npm test` runs the debt payoff math. There is no broader app test framework.
+- Typecheck: `npm run typecheck` (or `npx tsc --noEmit`)
+- Unit tests only: `npm run test:unit` (no Postgres)
+- Unit + integration: `npm test` (needs local Supabase on port 54322; set env via
+  `eval "$(bash scripts/ci/write-github-env.sh)"` after `supabase start`)
+- E2e: `npm run build` then `npm run test:e2e` (Playwright; Mailpit magic-link
+  auth — same env as above). Details in `docs/testing.md`.
+- CI on pull requests runs jobs **CI** (lint, typecheck, `npm test`) and **E2E**
+  (build + Playwright) with a local `supabase start` — never hosted Supabase.
