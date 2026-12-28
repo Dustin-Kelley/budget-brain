@@ -452,7 +452,8 @@ Budget Brain is a zero-based envelope budget...
     scope: 'budget:write',
     auth: true,
     idempotent: false,
-    summary: 'Delete a line item from its group.',
+    summary:
+      'Delete a line item from its group. Transactions keep their amounts but lose this assignment (line_item_id set to null).',
     exampleRequest: authCurl('/line-items/ITEM_UUID', 'DELETE'),
     exampleResponse: '{ "household_id", "id", "deleted": true }',
   },
@@ -612,7 +613,8 @@ Budget Brain is a zero-based envelope budget...
     auth: true,
     idempotent: false,
     summary: 'Update any fields on an existing debt.',
-    body: 'Send any of the same fields as create.',
+    body:
+      'Send any of the same fields as create. Aliases accepted: `interest_rate` (maps to `apr`), `minimum_payment` (maps to `required_payment`) — never send both names for the same value. Optional: `link_line_item_id` (sets `line_items.debt_id` on that envelope), `unlink_line_item_id` (clears the link when it points at this debt). Unknown fields return 422.',
     exampleRequest: authCurl('/debts/DEBT_UUID', 'PATCH', '{"balance":"11500.00"}'),
     exampleResponse: '{ "household_id", "debt": { … } }',
   },

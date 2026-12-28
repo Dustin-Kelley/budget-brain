@@ -186,6 +186,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
           'Settings → Connected agents lists OAuth connections — use Revoke to remove MCP access. For manual keys, use Revoke on each key in the API keys section.',
         ],
       },
+      {
+        heading: 'MCP tools (high level)',
+        bullets: [
+          'Reads: get_budget_overview, get_home_summary, find_transactions, list_debts, whoami, and related summaries.',
+          'Writes: log_expense / log_income, set or update income, rename or delete groups and line items, update or delete transactions, update_debt (debts:write), undo_activity.',
+          'update_debt accepts apr (or interest_rate) and can link a budget line item to a debt — unknown fields are rejected.',
+        ],
+        paragraphs: ['Machine-readable lists: GET /api/v1/llms.txt and /docs/api.'],
+      },
     ],
   },
   {

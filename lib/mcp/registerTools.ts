@@ -8,10 +8,17 @@ import {
   createIncome,
   createLineItem,
   createTransaction,
+  deleteCategory,
+  deleteIncome,
+  deleteLineItem,
+  deleteTransaction,
   ensureDefaults,
   homeContext,
   listTransactions,
+  updateCategory,
+  updateIncome,
   updateLineItem,
+  updateTransaction,
 } from '@/lib/api/budgetData';
 import { listActivity, undoActivity } from '@/lib/api/activityData';
 import { getMe } from '@/lib/api/identityData';
@@ -435,13 +442,30 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
     'update_debt',
     {
       title: 'Update a debt',
-      description: 'Change debt fields. Ask before editing terms the user did not request.',
+      description:
+        'Patch debt terms for the household. Use apr (0–100) or the alias interest_rate; use required_payment or the alias minimum_payment — never both names for the same field. Optional link_line_item_id sets that envelope’s debt_id to this debt; unlink_line_item_id clears the link when it points at this debt (same mechanism as the mortgage budget line). Confirm before changing terms the user did not ask for.',
       inputSchema: {
         debt_id: z.string().uuid(),
-        minimum_payment: z.string().optional(),
-        balance: z.string().optional(),
-        interest_rate: z.string().optional(),
         name: z.string().max(120).optional(),
+        balance: z.string().optional(),
+        apr: z.string().optional().describe('Annual rate 0–100. Alias: interest_rate'),
+        interest_rate: z.string().optional().describe('Alias for apr'),
+        required_payment: z.string().optional().describe('Minimum payment. Alias: minimum_payment'),
+        minimum_payment: z.string().optional().describe('Alias for required_payment'),
+        planned_payment: z.string().optional(),
+        term_months: z.union([z.number().int(), z.string()]).optional(),
+        due_day: z.union([z.number().int(), z.string(), z.null()]).optional(),
+        start_date: z.string().optional(),
+        link_line_item_id: z
+          .string()
+          .uuid()
+          .optional()
+          .describe('Link this debt to a budget line item (sets line_items.debt_id).'),
+        unlink_line_item_id: z
+          .string()
+          .uuid()
+          .optional()
+          .describe('Remove the debt link from this line item when it points at this debt.'),
       },
       annotations: { destructiveHint: true },
     },
@@ -457,10 +481,196 @@ export function registerBudgetBrainTools(server: McpServer, getCaller: () => Api
 
   registerBudgetTool(
     server,
+    'update_transaction',
+    {
+      title: 'Update a transaction',
+      description:
+        'Change amount, calendar date, description, kind (expense|income), filed month, or line item assignment. Unknown fields are rejected. Logs activity for undo when written via an agent key.',
+      inputSchema: {
+        transaction_id: z.string().uuid(),
+        amount: z.string().optional(),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        description: z.string().max(500).optional(),
+        line_item_id: z.string().uuid().nullable().optional(),
+        month: monthField.optional(),
+        kind: z.enum(['expense', 'income']).optional(),
+      },
+    },
+    async (input) => {
+      const caller = getCaller();
+      if (!caller) return toolError('Not authenticated');
+      const { transaction_id, ...body } = input;
+      const result = await withApiCaller(caller, 'budget:write', (db) =>
+        updateTransaction(db, transaction_id, body),
+      );
+      if ('error' in result) return toolError(result.error);
+      return mapApiResult(result);
+    },
+  );
+
+  registerBudgetTool(
+    server,
+    'delete_transaction',
+    {
+      title: 'Delete a transaction',
+      description:
+        'Permanently remove one budget transaction in your household. Confirm with the user first. Logs activity for undo.',
+      inputSchema: { transaction_id: z.string().uuid() },
+      annotations: { destructiveHint: true },
+    },
+    async ({ transaction_id }) => {
+      const caller = getCaller();
+      if (!caller) return toolError('Not authenticated');
+      const result = await withApiCaller(caller, 'budget:write', (db) =>
+        deleteTransaction(db, transaction_id),
+      );
+      if ('error' in result) return toolError(result.error);
+      return mapApiResult(result);
+    },
+  );
+
+  registerBudgetTool(
+    server,
+    'rename_line_item',
+    {
+      title: 'Rename a line item',
+      description: 'Change the display name of one envelope (line item) in the plan.',
+      inputSchema: {
+        line_item_id: z.string().uuid(),
+        name: z.string().max(80),
+      },
+    },
+    async (input) => {
+      const caller = getCaller();
+      if (!caller) return toolError('Not authenticated');
+      const result = await withApiCaller(caller, 'budget:write', (db) =>
+        updateLineItem(db, input.line_item_id, { name: input.name }),
+      );
+      if ('error' in result) return toolError(result.error);
+      return mapApiResult(result);
+    },
+  );
+
+  registerBudgetTool(
+    server,
+    'delete_line_item',
+    {
+      title: 'Delete a line item',
+      description:
+        'Remove an envelope from its group. Transactions that pointed at it keep their amounts but lose the assignment (line_item_id becomes null). Confirm first.',
+      inputSchema: { line_item_id: z.string().uuid() },
+      annotations: { destructiveHint: true },
+    },
+    async ({ line_item_id }) => {
+      const caller = getCaller();
+      if (!caller) return toolError('Not authenticated');
+      const result = await withApiCaller(caller, 'budget:write', (db) =>
+        deleteLineItem(db, line_item_id),
+      );
+      if ('error' in result) return toolError(result.error);
+      return mapApiResult(result);
+    },
+  );
+
+  registerBudgetTool(
+    server,
+    'rename_group',
+    {
+      title: 'Rename or recolor a group',
+      description:
+        'Rename a category group for a month, or change its palette color_key. Send name and/or color_key.',
+      inputSchema: {
+        group_id: z.string().uuid(),
+        name: z.string().max(80).optional(),
+        color_key: z.string().optional(),
+      },
+    },
+    async (input) => {
+      const caller = getCaller();
+      if (!caller) return toolError('Not authenticated');
+      const { group_id, ...body } = input;
+      if (body.name === undefined && body.color_key === undefined) {
+        return toolError('Send a name or color_key to change.');
+      }
+      const result = await withApiCaller(caller, 'budget:write', (db) =>
+        updateCategory(db, group_id, body),
+      );
+      if ('error' in result) return toolError(result.error);
+      return mapApiResult(result);
+    },
+  );
+
+  registerBudgetTool(
+    server,
+    'delete_group',
+    {
+      title: 'Delete a group',
+      description:
+        'Delete a category group and every line item inside it (cascade). Transactions on those items are unassigned, not deleted. Confirm first.',
+      inputSchema: { group_id: z.string().uuid() },
+      annotations: { destructiveHint: true },
+    },
+    async ({ group_id }) => {
+      const caller = getCaller();
+      if (!caller) return toolError('Not authenticated');
+      const result = await withApiCaller(caller, 'budget:write', (db) =>
+        deleteCategory(db, group_id),
+      );
+      if ('error' in result) return toolError(result.error);
+      return mapApiResult(result);
+    },
+  );
+
+  registerBudgetTool(
+    server,
+    'update_income',
+    {
+      title: 'Update income',
+      description: 'Change the name and/or amount on an existing income row for its month.',
+      inputSchema: {
+        income_id: z.string().uuid(),
+        name: z.string().max(80).optional(),
+        amount: z.string().optional(),
+      },
+    },
+    async (input) => {
+      const caller = getCaller();
+      if (!caller) return toolError('Not authenticated');
+      const { income_id, ...body } = input;
+      const result = await withApiCaller(caller, 'budget:write', (db) =>
+        updateIncome(db, income_id, body),
+      );
+      if ('error' in result) return toolError(result.error);
+      return mapApiResult(result);
+    },
+  );
+
+  registerBudgetTool(
+    server,
+    'delete_income',
+    {
+      title: 'Delete income',
+      description: 'Remove one income line from its budget month. Confirm first.',
+      inputSchema: { income_id: z.string().uuid() },
+      annotations: { destructiveHint: true },
+    },
+    async ({ income_id }) => {
+      const caller = getCaller();
+      if (!caller) return toolError('Not authenticated');
+      const result = await withApiCaller(caller, 'budget:write', (db) =>
+        deleteIncome(db, income_id),
+      );
+      if ('error' in result) return toolError(result.error);
+      return mapApiResult(result);
+    },
+  );
+
+  registerBudgetTool(
+    server,
     'set_income',
     {
-      title: 'Add or update income',
-      description: 'Create a new income line for a month (use PATCH in REST for edits).',
+      title: 'Add income',
+      description: 'Create a new income line for a month. Use update_income to edit an existing row.',
       inputSchema: {
         month: monthField,
         name: z.string().max(80),

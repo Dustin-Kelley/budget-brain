@@ -96,6 +96,8 @@ test('MCP initialize and tools/list', async (t) => {
   const payload = (await tools.json()) as { result?: { tools?: { name: string }[] } };
   const names = payload.result?.tools?.map((tool) => tool.name) ?? [];
   assert.ok(names.includes('get_budget_overview'));
+  assert.ok(names.includes('update_transaction'));
+  assert.ok(names.includes('update_debt'));
 });
 
 test('MCP rejects missing auth', async () => {
