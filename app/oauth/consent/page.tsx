@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { createClient } from '@/utils/supabase/server';
 import { SCOPE_DETAILS, normalizeScopes } from '@/lib/api/scopes';
 import { getOAuthClientByClientId, redirectUriAllowed } from '@/lib/oauth/store';
+import { isKnownAgentRedirect, redirectHost } from '@/lib/oauth/clientTrust';
 import { OAuthConsentForm } from './OAuthConsentForm';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,8 @@ export default async function OAuthConsentPage({
   const householdName = household?.name?.trim() || 'Your household';
 
   const scopeRows = SCOPE_DETAILS.filter((row) => scopes.includes(row.id));
+  const host = redirectHost(redirectUri) ?? 'an unknown site';
+  const verified = isKnownAgentRedirect(redirectUri);
 
   return (
     <main className='mx-auto flex min-h-dvh max-w-[480px] flex-col justify-center bg-[var(--bb-bg)] px-5 py-12'>
@@ -59,10 +62,18 @@ export default async function OAuthConsentPage({
         </h1>
         <p className='mt-3 text-[14px] leading-relaxed text-[var(--bb-sub)]'>
           This agent will work on{' '}
-          <strong className='font-medium text-[var(--bb-text)]'>{householdName}</strong>. Uncheck
-          anything you do not want to share. You can revoke access later in Settings → Connected
-          agents.
+          <strong className='font-medium text-[var(--bb-text)]'>{householdName}</strong>.
         </p>
+        <p className='mt-4 text-[12px] font-medium uppercase tracking-[0.08em] text-[var(--bb-dim)]'>
+          Redirects to
+        </p>
+        <p className='mt-1 text-[20px] font-medium leading-snug text-[var(--bb-text)]'>{host}</p>
+        {verified ? null : (
+          <p className='mt-3 rounded-[12px] border border-[var(--bb-bad)] bg-[var(--bb-bad-tint)] px-3.5 py-3 text-[13.5px] leading-relaxed text-[var(--bb-text)]'>
+            Unverified client. Anyone can pick a name like “{client.client_name}”. Only continue if
+            you trust {host}.
+          </p>
+        )}
 
         <OAuthConsentForm
           clientId={clientId}

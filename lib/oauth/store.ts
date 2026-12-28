@@ -323,31 +323,16 @@ export async function touchOAuthConnection(connectionId: string) {
   await getPool().query(`select bb_private.touch_oauth_connection($1::uuid)`, [connectionId]);
 }
 
-export async function revokeOAuthConnection(connectionId: string, userId: string) {
-  await getPool().query(
-    `update public.oauth_agent_connections
-     set revoked_at = now()
-     where id = $1 and user_id = $2 and revoked_at is null`,
-    [connectionId, userId],
+export async function revokeOAuthConnection(
+  connectionId: string,
+  userId: string,
+  householdId: string,
+) {
+  const result = await getPool().query<{ revoked: boolean }>(
+    `select bb_private.revoke_oauth_connection($1::uuid, $2::uuid, $3::uuid) as revoked`,
+    [connectionId, userId, householdId],
   );
-  await getPool().query(
-    `update public.api_keys
-     set revoked_at = now()
-     where oauth_connection_id = $1 and revoked_at is null`,
-    [connectionId],
-  );
-  await getPool().query(
-    `update bb_private.oauth_access_tokens
-     set revoked_at = now()
-     where connection_id = $1 and revoked_at is null`,
-    [connectionId],
-  );
-  await getPool().query(
-    `update bb_private.oauth_refresh_tokens
-     set revoked_at = now()
-     where connection_id = $1 and revoked_at is null`,
-    [connectionId],
-  );
+  return result.rows[0]?.revoked === true;
 }
 
 export async function listOAuthConnectionsForUser(userId: string) {
