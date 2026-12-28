@@ -163,21 +163,27 @@ async function undoImportBatch(db: UserDb, row: ActivityRow): Promise<ApiResult>
   }
 
   const ledger = Boolean(snapshot?.ledger);
+  const entityKind = ledger ? 'ledger_transaction' : 'transaction';
+  const table = entityTable(entityKind);
+  const ids = list.map((entry) => entry.id);
+
+  const currentRows = await db.sql.query<{ id: string; updated_at: string | null }>(
+    `select id, updated_at from public.${table} where id = any($1::uuid[])`,
+    [ids],
+  );
+  const byId = new Map(currentRows.rows.map((row) => [row.id, row.updated_at]));
+
+  if (byId.size !== ids.length) {
+    return problem(
+      409,
+      'conflict',
+      'Record changed',
+      'Some imported transactions were deleted or changed, so the batch cannot be undone.',
+    );
+  }
 
   for (const entry of list) {
-    const current = await currentEntityUpdatedAt(
-      db,
-      ledger ? 'ledger_transaction' : 'transaction',
-      entry.id,
-    );
-    if (!current) {
-      return problem(
-        409,
-        'conflict',
-        'Record changed',
-        'Some imported transactions were deleted or changed, so the batch cannot be undone.',
-      );
-    }
+    const current = byId.get(entry.id) ?? null;
     if (entry.updated_at && current) {
       const stamp = new Date(entry.updated_at).getTime();
       const now = new Date(current).getTime();
@@ -194,13 +200,7 @@ async function undoImportBatch(db: UserDb, row: ActivityRow): Promise<ApiResult>
 
   await db.sql.query('savepoint bb_activity_undo');
   try {
-    for (const entry of list) {
-      await deleteEntity(
-        db,
-        ledger ? 'ledger_transaction' : 'transaction',
-        entry.id,
-      );
-    }
+    await db.sql.query(`delete from public.${table} where id = any($1::uuid[])`, [ids]);
     await db.sql.query('release savepoint bb_activity_undo');
     await markReverted(db, row.id);
     return {

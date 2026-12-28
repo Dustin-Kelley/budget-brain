@@ -9,7 +9,17 @@ import {
   importLedgerFile,
   type ImportResult,
 } from '@/app/mutations/importLedgerFile';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { claimSubmit, releaseSubmit } from '@/lib/budget/draft';
+import { QUICK_IMPORT_MAX_BYTES } from '@/lib/ledger/importLimits';
 import { Icon } from '@/components/shell/Icon';
 
 type AccountOption = {
@@ -22,8 +32,6 @@ type CategoryOption = {
   id: string;
   name: string;
 };
-
-const QUICK_IMPORT_MAX_BYTES = 900_000;
 
 export function LedgerImportForm({
   accounts,
@@ -134,77 +142,70 @@ export function LedgerImportForm({
         .
       </p>
 
-      <label className='flex flex-col gap-1.5'>
+      <div className='flex flex-col gap-1.5'>
         <span className='bb-kicker'>File</span>
-        <input
+        <Input
           ref={fileRef}
           name='file'
           type='file'
           accept='.csv,.ofx,.qfx,text/csv,application/vnd.intu.qfx,application/x-ofx'
           required
           disabled={pending}
-          className='bb-field bg-[var(--bb-surface-2)] text-[14px] file:mr-3 file:rounded-md file:border-0 file:bg-[var(--bb-surface-3)] file:px-3 file:py-1.5 file:text-[13px] file:font-medium'
+          className='bg-[var(--bb-surface-2)] text-[14px]'
         />
-      </label>
+      </div>
 
       <div className='grid gap-4 sm:grid-cols-2'>
-        <label className='flex flex-col gap-1.5'>
+        <div className='flex flex-col gap-1.5'>
           <span className='bb-kicker'>Into account</span>
-          <select
-            name='account_id'
+          <Select
             value={accountId}
-            onChange={(event) => setAccountId(event.target.value)}
+            onValueChange={setAccountId}
             disabled={pending}
-            required
-            className='bb-field cursor-pointer bg-[var(--bb-surface-2)]'
           >
-            {accounts.map((account) => (
-              <option
-                key={account.id}
-                value={account.id}
-              >
-                {account.name}
-                {account.institution ? ` · ${account.institution}` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger className='w-full bg-[var(--bb-surface-2)]'>
+              <SelectValue placeholder='Choose account' />
+            </SelectTrigger>
+            <SelectContent>
+              {accounts.map((account) => (
+                <SelectItem key={account.id} value={account.id}>
+                  {account.name}
+                  {account.institution ? ` · ${account.institution}` : ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <input type='hidden' name='account_id' value={accountId} />
+        </div>
 
-        <label className='flex flex-col gap-1.5'>
+        <div className='flex flex-col gap-1.5'>
           <span className='bb-kicker'>Default category (spending)</span>
-          <select
-            name='spend_category_id'
+          <Select
             value={categoryId}
-            onChange={(event) => setCategoryId(event.target.value)}
+            onValueChange={setCategoryId}
             disabled={pending}
-            className='bb-field cursor-pointer bg-[var(--bb-surface-2)]'
           >
-            <option value='none'>Uncategorized</option>
-            {spendCategories.map((category) => (
-              <option
-                key={category.id}
-                value={category.id}
-              >
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger className='w-full bg-[var(--bb-surface-2)]'>
+              <SelectValue placeholder='Uncategorized' />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='none'>Uncategorized</SelectItem>
+              {spendCategories.map((category) => (
+                <SelectItem key={category.id} value={category.id}>
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <input type='hidden' name='spend_category_id' value={categoryId} />
+        </div>
       </div>
 
       <div className='flex flex-wrap items-center gap-3'>
-        <button
-          type='submit'
-          disabled={pending}
-          className='bb-solid inline-flex items-center gap-2 disabled:opacity-60'
-          aria-busy={pending}
-        >
-          <Icon
-            name='arrows-left-right'
-            size={16}
-          />
+        <Button type='submit' disabled={pending} className='gap-2' aria-busy={pending}>
+          <Icon name='arrows-left-right' size={16} />
           {pending ? 'Importing…' : 'Import transactions'}
-        </button>
+        </Button>
       </div>
     </form>
   );

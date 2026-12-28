@@ -5,10 +5,19 @@ import { useCallback, useMemo, useState, useTransition } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 import {
-  commitLedgerImport,
-  previewLedgerImport,
+  commitLedgerImportChunk,
+  fetchLedgerImportContext,
+  finalizeLedgerImportBatch,
 } from '@/app/mutations/importLedgerFile';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { COLUMN_ROLE_LABELS } from '@/lib/import/detectFormat';
 import { analyzeCsvText, parseCsvWithMapping } from '@/lib/import/parseCsv';
 import type {
@@ -17,7 +26,17 @@ import type {
   DetectedCsvFormat,
   NormalizedImportRow,
 } from '@/lib/import/types';
-import type { LedgerImportRow } from '@/lib/ledger/prepareLedgerImport';
+import {
+  filterAlreadyStoredByExternalId,
+  prepareLedgerImportRows,
+  type LedgerImportRow,
+} from '@/lib/ledger/prepareLedgerImport';
+import {
+  COMMIT_CHUNK_ROWS,
+  MAX_WIZARD_FILE_BYTES,
+  MAX_WIZARD_IMPORT_ROWS,
+} from '@/lib/ledger/importLimits';
+import { sanitizeSpendCategoryId } from '@/lib/ledger/sanitizeImportCategories';
 import { formatCurrency } from '@/lib/ledger/constants';
 import { parseImportFile } from '@/lib/ledger/importParsers';
 
@@ -25,8 +44,6 @@ type Step = 'upload' | 'map' | 'account' | 'preview' | 'done';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const ROLES = Object.keys(COLUMN_ROLE_LABELS) as CsvColumnRole[];
-const MAX_FILE_BYTES = 8_000_000;
-
 type AccountOption = { id: string; name: string; institution: string | null };
 type CategoryOption = { id: string; name: string };
 
@@ -73,12 +90,16 @@ export function CsvImportWizard({
       setError('Upload a .csv, .ofx, or .qfx file.');
       return;
     }
-    if (file.size > MAX_FILE_BYTES) {
+    if (file.size > MAX_WIZARD_FILE_BYTES) {
       setError('That file is too large. Try exporting a shorter date range.');
       return;
     }
 
     const text = await file.text();
+    if (!ofx && text.split('\n').length > MAX_WIZARD_IMPORT_ROWS) {
+      setError('That file has too many rows. Export a shorter date range.');
+      return;
+    }
     setFilename(file.name);
     setCsvText(text);
     setIsOfx(ofx);
@@ -130,19 +151,41 @@ export function CsvImportWizard({
 
     startTransition(async () => {
       try {
-        const result = await previewLedgerImport({
-          accountId,
-          rows: parsedRows,
-          defaultSpendCategoryId: defaultSpend,
-        });
-        if (!result.ok) {
-          setError(result.error);
+        const ctxResult = await fetchLedgerImportContext(accountId);
+        if (!ctxResult.ok) {
+          setError(ctxResult.error);
           return;
         }
-        setRows(result.rows);
+        const { ctx } = ctxResult;
+        const allowed = new Set(ctx.spendCategories.map((c) => c.id));
+        const safeDefault = sanitizeSpendCategoryId(defaultSpend, allowed);
+        let prepared = prepareLedgerImportRows(
+          parsedRows,
+          ctx.existing,
+          ctx.spendCategories,
+          ctx.incomeCategoryId,
+          safeDefault,
+        );
+        prepared = filterAlreadyStoredByExternalId(
+          prepared,
+          new Set(
+            ctx.existing
+              .map((r) => r.external_id)
+              .filter((id): id is string => Boolean(id)),
+          ),
+        );
+        if (prepared.length > MAX_WIZARD_IMPORT_ROWS) {
+          setError('That file has too many rows. Export a shorter date range.');
+          return;
+        }
+        setRows(prepared);
         setStep('preview');
-      } catch {
-        setError('Could not reach the server. Check your connection and try again.');
+      } catch (cause) {
+        const message =
+          cause instanceof Error && cause.message.includes('Body exceeded')
+            ? 'That preview is too large for one request. Try fewer rows or a shorter export.'
+            : 'Could not load import preview. Check your connection and try again.';
+        setError(message);
       }
     });
   }
@@ -159,25 +202,76 @@ export function CsvImportWizard({
   function commit() {
     setError(null);
     const toSend = rows.filter((r) => r.include && !r.duplicateOf);
-    const defaultSpend =
-      defaultCategoryId !== 'none' ? defaultCategoryId : null;
+    const duplicateSkipCount = rows.filter((r) => r.duplicateOf).length;
 
     startTransition(async () => {
+      const accumulated: { id: string; updated_at: string | null }[] = [];
+      let skipped = duplicateSkipCount;
+      let failMessage: string | null = null;
+
       try {
-        const result = await commitLedgerImport({
-          accountId,
-          filename,
-          rows: toSend,
-          defaultSpendCategoryId: defaultSpend,
-        });
-        if (result.error) {
-          setError(result.error);
+        for (let i = 0; i < toSend.length; i += COMMIT_CHUNK_ROWS) {
+          const chunk = toSend.slice(i, i + COMMIT_CHUNK_ROWS);
+          const chunkResult = await commitLedgerImportChunk({
+            accountId,
+            rows: chunk,
+          });
+          if (chunkResult.error) {
+            failMessage = chunkResult.error;
+            break;
+          }
+          skipped += chunkResult.skippedInChunk;
+          accumulated.push(...chunkResult.inserted);
+        }
+
+        if (accumulated.length === 0) {
+          setError(failMessage ?? 'Nothing new was imported.');
           return;
         }
-        setImportedCount(result.imported ?? 0);
+
+        const finalized = await finalizeLedgerImportBatch({
+          accountId,
+          filename,
+          transactions: accumulated,
+          skippedDuplicates: skipped,
+          partial: Boolean(failMessage),
+        });
+
+        if (finalized.error && !failMessage) {
+          setError(finalized.error);
+          return;
+        }
+
+        setImportedCount(finalized.imported ?? accumulated.length);
+        if (failMessage) {
+          setError(
+            `Import stopped partway (${accumulated.length} saved). Undo the batch from Activity. ${failMessage}`,
+          );
+        }
         setStep('done');
-      } catch {
-        setError('Import failed. Check your connection and try again.');
+      } catch (cause) {
+        const message =
+          cause instanceof Error && cause.message.includes('Body exceeded')
+            ? 'That import is too large for one step. We save in batches — try again or use a smaller file.'
+            : 'Import failed before finishing. If some rows saved, undo from Activity.';
+        if (accumulated.length > 0) {
+          try {
+            await finalizeLedgerImportBatch({
+              accountId,
+              filename,
+              transactions: accumulated,
+              skippedDuplicates: skipped,
+              partial: true,
+            });
+            setError(`${message} ${accumulated.length} transaction(s) were saved — undo from Activity.`);
+            setImportedCount(accumulated.length);
+            setStep('done');
+            return;
+          } catch {
+            // fall through
+          }
+        }
+        setError(message);
       }
     });
   }
@@ -305,7 +399,7 @@ function UploadStep({
       <span className='max-w-md text-[13px] text-[var(--bb-sub)]'>
         CSV, OFX, or QFX. We recognize YNAB, Monarch, Mint, Chase, and generic bank columns.
       </span>
-      <input
+      <Input
         type='file'
         accept='.csv,.ofx,.qfx,text/csv'
         className='sr-only'
@@ -355,20 +449,26 @@ function MapStep({
                   {header || `Column ${index + 1}`}
                 </td>
                 <td className='py-2.5'>
-                  <select
-                    className='bb-field w-full max-w-[240px]'
+                  <Select
                     value={mapping[index] ?? 'skip'}
-                    onChange={(event) => {
-                      const role = event.target.value as CsvColumnRole;
-                      onMappingChange({ ...mapping, [index]: role });
+                    onValueChange={(role) => {
+                      onMappingChange({
+                        ...mapping,
+                        [index]: role as CsvColumnRole,
+                      });
                     }}
                   >
-                    {ROLES.map((role) => (
-                      <option key={role} value={role}>
-                        {COLUMN_ROLE_LABELS[role]}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className='w-full max-w-[240px]'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ROLES.map((role) => (
+                        <SelectItem key={role} value={role}>
+                          {COLUMN_ROLE_LABELS[role]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </td>
               </tr>
             ))}
@@ -417,36 +517,38 @@ function AccountStep({
         spend categories when we can.
       </p>
       <div className='grid gap-4 sm:grid-cols-2'>
-        <label className='flex flex-col gap-1.5'>
+        <div className='flex flex-col gap-1.5'>
           <span className='bb-kicker'>Account</span>
-          <select
-            className='bb-field cursor-pointer bg-[var(--bb-surface-2)]'
-            value={accountId}
-            onChange={(e) => onAccountChange(e.target.value)}
-          >
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-                {account.institution ? ` · ${account.institution}` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className='flex flex-col gap-1.5'>
+          <Select value={accountId} onValueChange={onAccountChange}>
+            <SelectTrigger className='w-full bg-[var(--bb-surface-2)]'>
+              <SelectValue placeholder='Choose account' />
+            </SelectTrigger>
+            <SelectContent>
+              {accounts.map((account) => (
+                <SelectItem key={account.id} value={account.id}>
+                  {account.name}
+                  {account.institution ? ` · ${account.institution}` : ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className='flex flex-col gap-1.5'>
           <span className='bb-kicker'>Default spend category</span>
-          <select
-            className='bb-field cursor-pointer bg-[var(--bb-surface-2)]'
-            value={defaultCategoryId}
-            onChange={(e) => onCategoryChange(e.target.value)}
-          >
-            <option value='none'>Uncategorized</option>
-            {spendCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <Select value={defaultCategoryId} onValueChange={onCategoryChange}>
+            <SelectTrigger className='w-full bg-[var(--bb-surface-2)]'>
+              <SelectValue placeholder='Uncategorized' />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='none'>Uncategorized</SelectItem>
+              {spendCategories.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       <div className='flex flex-wrap justify-end gap-2'>
         <Button type='button' variant='outline' onClick={onBack}>

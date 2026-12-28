@@ -72,4 +72,6 @@ export type ImportBatchSnapshot = {
     id: string;
     updated_at: string | null;
   }>;
+  /** Import stopped before all selected rows were written. */
+  partial?: boolean;
 };

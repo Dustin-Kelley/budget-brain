@@ -16,3 +16,11 @@ alter table public.household_activity
 
 comment on constraint household_activity_entity_type on public.household_activity is
   'import_batch: one activity row per CSV commit; after_snapshot lists created transaction ids.';
+
+-- Import undo compares updated_at stamps; default avoids null on new rows.
+alter table public.ledger_transactions
+  alter column updated_at set default now();
+
+update public.ledger_transactions
+set updated_at = created_at
+where updated_at is null;

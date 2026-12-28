@@ -12,11 +12,23 @@ import { analyzeCsvText, parseCsvWithMapping } from '@/lib/import/parseCsv';
 import type { ColumnMapping, ImportBatchSnapshot } from '@/lib/import/types';
 import type { NormalizedImportRow } from '@/lib/import/types';
 import {
+  COMMIT_CHUNK_ROWS,
+  MAX_WIZARD_IMPORT_ROWS,
+  QUICK_IMPORT_MAX_BYTES,
+} from '@/lib/ledger/importLimits';
+import {
   filterAlreadyStoredByExternalId,
   ledgerImportSummary,
   prepareLedgerImportRows,
+  type ExistingLedgerRow,
   type LedgerImportRow,
 } from '@/lib/ledger/prepareLedgerImport';
+import {
+  sanitizeLedgerImportRows,
+  sanitizeSpendCategoryId,
+  spendCategoryIdSet,
+} from '@/lib/ledger/sanitizeImportCategories';
+import type { SpendCategoryRef } from '@/lib/ledger/spendCategoryMatch';
 import { ensureLedgerDefaults } from '@/app/mutations/ensureLedgerDefaults';
 
 export type ImportResult = {
@@ -24,9 +36,20 @@ export type ImportResult = {
   imported?: number;
   skipped?: number;
   activityId?: string;
+  partial?: boolean;
 };
 
-const MAX_IMPORT_ROWS = 10_000;
+export type LedgerImportContextPayload = {
+  existing: ExistingLedgerRow[];
+  spendCategories: SpendCategoryRef[];
+  incomeCategoryId: string | null;
+};
+
+export type CommitChunkResult = {
+  error: string | null;
+  inserted: ImportBatchSnapshot['transactions'];
+  skippedInChunk: number;
+};
 
 async function loadLedgerImportContext(householdId: string, accountId: string) {
   const supabase = await createClient();
@@ -62,6 +85,26 @@ async function loadLedgerImportContext(householdId: string, accountId: string) {
   };
 }
 
+export async function fetchLedgerImportContext(
+  accountId: string,
+): Promise<
+  | { ok: true; ctx: LedgerImportContextPayload }
+  | { ok: false; error: string }
+> {
+  const { currentUser } = await getCurrentUser();
+  if (!currentUser?.household_id) {
+    return { ok: false, error: 'Sign in again.' };
+  }
+  try {
+    const ctx = await loadLedgerImportContext(currentUser.household_id, accountId);
+    return { ok: true, ctx };
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Could not load that account.';
+    return { ok: false, error: message };
+  }
+}
+
 function parsedToNormalized(rows: ParsedImportRow[]): NormalizedImportRow[] {
   return rows.map((row, rowIndex) => ({
     rowIndex,
@@ -73,6 +116,10 @@ function parsedToNormalized(rows: ParsedImportRow[]): NormalizedImportRow[] {
   }));
 }
 
+function allowedCategorySet(ctx: LedgerImportContextPayload) {
+  return spendCategoryIdSet(ctx.spendCategories);
+}
+
 export async function previewLedgerImport(input: {
   accountId: string;
   rows: NormalizedImportRow[];
@@ -82,7 +129,7 @@ export async function previewLedgerImport(input: {
   if (!currentUser?.household_id) {
     return { ok: false as const, error: 'Sign in again.' };
   }
-  if (input.rows.length > MAX_IMPORT_ROWS) {
+  if (input.rows.length > MAX_WIZARD_IMPORT_ROWS) {
     return { ok: false as const, error: 'That file has too many rows. Try a smaller export.' };
   }
 
@@ -91,12 +138,17 @@ export async function previewLedgerImport(input: {
       currentUser.household_id,
       input.accountId,
     );
+    const allowed = allowedCategorySet(ctx);
+    const safeDefault = sanitizeSpendCategoryId(
+      input.defaultSpendCategoryId ?? null,
+      allowed,
+    );
     let prepared = prepareLedgerImportRows(
       input.rows,
       ctx.existing,
       ctx.spendCategories,
       ctx.incomeCategoryId,
-      input.defaultSpendCategoryId ?? null,
+      safeDefault,
     );
     prepared = filterAlreadyStoredByExternalId(
       prepared,
@@ -106,7 +158,7 @@ export async function previewLedgerImport(input: {
           .filter((id): id is string => Boolean(id)),
       ),
     );
-  return {
+    return {
       ok: true as const,
       rows: prepared,
       summary: ledgerImportSummary(prepared),
@@ -118,23 +170,113 @@ export async function previewLedgerImport(input: {
   }
 }
 
-export async function commitLedgerImport(input: {
-  accountId: string;
-  filename: string;
-  rows: LedgerImportRow[];
-  defaultSpendCategoryId?: string | null;
-}): Promise<ImportResult> {
-  const { currentUser } = await getCurrentUser();
-  if (!currentUser?.household_id || !currentUser.id) {
-    return { error: 'Sign in again.' };
-  }
-  if (input.rows.length > MAX_IMPORT_ROWS) {
-    return { error: 'That file has too many rows. Try a smaller export.' };
+async function insertLedgerImportChunk(
+  householdId: string,
+  userId: string,
+  accountId: string,
+  rows: LedgerImportRow[],
+  allowed: Set<string>,
+): Promise<CommitChunkResult> {
+  const toInsert = sanitizeLedgerImportRows(
+    rows.filter((r) => r.include && !r.duplicateOf),
+    allowed,
+  );
+  if (toInsert.length === 0) {
+    return { error: null, inserted: [], skippedInChunk: rows.length };
   }
 
-  const toInsert = input.rows.filter((r) => r.include && !r.duplicateOf);
-  if (toInsert.length === 0) {
-    return { error: 'No new transactions selected to import.' };
+  const supabase = await createClient();
+  const stamp = new Date().toISOString();
+  const payload = toInsert.map((row) => ({
+    household_id: householdId,
+    account_id: accountId,
+    amount: row.amountSigned,
+    posted_at: row.date,
+    description: row.description,
+    merchant: null,
+    source: 'import' as const,
+    external_id: row.externalId,
+    created_by: userId,
+    spend_category_id: row.spendCategoryId,
+    updated_at: stamp,
+  }));
+
+  const { data, error } = await supabase
+    .from('ledger_transactions')
+    .upsert(payload, {
+      onConflict: 'account_id,external_id',
+      ignoreDuplicates: true,
+    })
+    .select('id, updated_at');
+
+  if (error) {
+    console.error('insertLedgerImportChunk:', error);
+    return {
+      error: error.message,
+      inserted: [],
+      skippedInChunk: 0,
+    };
+  }
+
+  const inserted: ImportBatchSnapshot['transactions'] = [];
+  for (const row of data ?? []) {
+    inserted.push({
+      id: row.id,
+      updated_at: row.updated_at ?? stamp,
+    });
+  }
+  const skippedInChunk = toInsert.length - inserted.length;
+  return { error: null, inserted, skippedInChunk };
+}
+
+export async function commitLedgerImportChunk(input: {
+  accountId: string;
+  rows: LedgerImportRow[];
+}): Promise<CommitChunkResult> {
+  const { currentUser } = await getCurrentUser();
+  if (!currentUser?.household_id || !currentUser.id) {
+    return { error: 'Sign in again.', inserted: [], skippedInChunk: 0 };
+  }
+  if (input.rows.length > COMMIT_CHUNK_ROWS) {
+    return {
+      error: `Each import batch step allows at most ${COMMIT_CHUNK_ROWS} rows.`,
+      inserted: [],
+      skippedInChunk: 0,
+    };
+  }
+
+  try {
+    const ctx = await loadLedgerImportContext(
+      currentUser.household_id,
+      input.accountId,
+    );
+    const allowed = allowedCategorySet(ctx);
+    return insertLedgerImportChunk(
+      currentUser.household_id,
+      currentUser.id,
+      input.accountId,
+      input.rows,
+      allowed,
+    );
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : 'Could not load account.',
+      inserted: [],
+      skippedInChunk: 0,
+    };
+  }
+}
+
+export async function finalizeLedgerImportBatch(input: {
+  accountId: string;
+  filename: string;
+  transactions: ImportBatchSnapshot['transactions'];
+  skippedDuplicates: number;
+  partial?: boolean;
+}): Promise<ImportResult> {
+  const { currentUser } = await getCurrentUser();
+  if (!currentUser?.household_id) {
+    return { error: 'Sign in again.' };
   }
 
   try {
@@ -145,68 +287,34 @@ export async function commitLedgerImport(input: {
     };
   }
 
-  const supabase = await createClient();
-  const batchId = randomUUID();
-  const inserted: ImportBatchSnapshot['transactions'] = [];
-  let skipped = input.rows.filter((r) => r.duplicateOf).length;
-
-  const chunkSize = 100;
-  for (let i = 0; i < toInsert.length; i += chunkSize) {
-    const chunk = toInsert.slice(i, i + chunkSize);
-    const payload = chunk.map((row) => ({
-      household_id: currentUser.household_id,
-      account_id: input.accountId,
-      amount: row.amountSigned,
-      posted_at: row.date,
-      description: row.description,
-      merchant: null,
-      source: 'import' as const,
-      external_id: row.externalId,
-      created_by: currentUser.id,
-      spend_category_id: row.spendCategoryId,
-    }));
-
-    const { data, error } = await supabase
-      .from('ledger_transactions')
-      .upsert(payload, {
-        onConflict: 'account_id,external_id',
-        ignoreDuplicates: true,
-      })
-      .select('id, updated_at');
-
-    if (error) {
-      console.error('commitLedgerImport:', error);
-      return {
-        error: `Import failed: ${error.message}`,
-        imported: inserted.length,
-        skipped,
-      };
-    }
-
-    const added = data?.length ?? 0;
-    skipped += chunk.length - added;
-    for (const row of data ?? []) {
-      inserted.push({ id: row.id, updated_at: row.updated_at });
-    }
+  const imported = input.transactions.length;
+  if (imported === 0) {
+    return { error: 'No transactions were saved from that import.' };
   }
 
+  const batchId = randomUUID();
   const snapshot: ImportBatchSnapshot = {
     filename: input.filename.slice(0, 200),
-    imported: inserted.length,
-    skipped_duplicates: skipped,
+    imported,
+    skipped_duplicates: input.skippedDuplicates,
     ledger: true,
-    transactions: inserted,
+    transactions: input.transactions,
+    partial: Boolean(input.partial),
   };
+
+  const summaryBase = input.partial
+    ? `Partial import: ${imported} transaction${imported === 1 ? '' : 's'} from ${snapshot.filename}`
+    : `Imported ${imported} transaction${imported === 1 ? '' : 's'} from ${snapshot.filename}`;
 
   await logUserActivity({
     action: 'create',
     entityType: 'import_batch',
     entityId: batchId,
     monthParam: null,
-    summary: `Imported ${inserted.length} transaction${inserted.length === 1 ? '' : 's'} from ${snapshot.filename}`,
+    summary: summaryBase,
     afterSnapshot: snapshot,
     entityUpdatedAt: new Date().toISOString(),
-    reversible: inserted.length > 0,
+    reversible: true,
   });
 
   revalidateBudgetViews();
@@ -216,13 +324,93 @@ export async function commitLedgerImport(input: {
 
   return {
     error: null,
-    imported: inserted.length,
-    skipped,
+    imported,
+    skipped: input.skippedDuplicates,
     activityId: batchId,
+    partial: input.partial,
   };
 }
 
-/** Simple Accounts form: still accepts a file upload (keep under ~900 KB). */
+export async function commitLedgerImport(input: {
+  accountId: string;
+  filename: string;
+  rows: LedgerImportRow[];
+}): Promise<ImportResult> {
+  const { currentUser } = await getCurrentUser();
+  if (!currentUser?.household_id || !currentUser.id) {
+    return { error: 'Sign in again.' };
+  }
+  if (input.rows.length > MAX_WIZARD_IMPORT_ROWS) {
+    return { error: 'That file has too many rows. Try a smaller export.' };
+  }
+
+  let ctx: LedgerImportContextPayload;
+  try {
+    ctx = await loadLedgerImportContext(currentUser.household_id, input.accountId);
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : 'Could not load account.',
+    };
+  }
+
+  const allowed = allowedCategorySet(ctx);
+  const prepared = sanitizeLedgerImportRows(input.rows, allowed);
+
+  const toInsert = prepared.filter((r) => r.include && !r.duplicateOf);
+  if (toInsert.length === 0) {
+    return { error: 'No new transactions selected to import.' };
+  }
+
+  const inserted: ImportBatchSnapshot['transactions'] = [];
+  let skipped = prepared.filter((r) => r.duplicateOf).length;
+  let partial = false;
+  let failMessage: string | null = null;
+
+  for (let i = 0; i < toInsert.length; i += COMMIT_CHUNK_ROWS) {
+    const chunk = toInsert.slice(i, i + COMMIT_CHUNK_ROWS);
+    const result = await insertLedgerImportChunk(
+      currentUser.household_id,
+      currentUser.id,
+      input.accountId,
+      chunk,
+      allowed,
+    );
+    if (result.error) {
+      failMessage = result.error;
+      partial = inserted.length > 0;
+      break;
+    }
+    skipped += result.skippedInChunk;
+    inserted.push(...result.inserted);
+  }
+
+  if (inserted.length === 0) {
+    return {
+      error: failMessage ?? 'Nothing new was imported.',
+      skipped,
+    };
+  }
+
+  const finalized = await finalizeLedgerImportBatch({
+    accountId: input.accountId,
+    filename: input.filename,
+    transactions: inserted,
+    skippedDuplicates: skipped,
+    partial,
+  });
+
+  if (failMessage) {
+    return {
+      ...finalized,
+      error: `Import stopped after ${inserted.length} row${inserted.length === 1 ? '' : 's'}: ${failMessage}. Undo the saved batch from Activity.`,
+      partial: true,
+    };
+  }
+
+  return finalized;
+}
+
+/** Simple Accounts form: still accepts a file upload (keep under quick import size). */
 export async function importLedgerFile(formData: FormData): Promise<ImportResult> {
   const { currentUser } = await getCurrentUser();
   if (!currentUser?.household_id || !currentUser.id) {
@@ -239,7 +427,7 @@ export async function importLedgerFile(formData: FormData): Promise<ImportResult
   if (!(file instanceof File)) {
     return { error: 'Choose a CSV, OFX, or QFX file to import.' };
   }
-  if (file.size > 900_000) {
+  if (file.size > QUICK_IMPORT_MAX_BYTES) {
     return {
       error:
         'That file is too large for a quick import. Use Import CSV on Transactions for the full wizard.',
@@ -261,21 +449,41 @@ export async function importLedgerFile(formData: FormData): Promise<ImportResult
     return { error: message };
   }
 
-  const defaultSpendCategoryId =
-    categoryIdRaw && categoryIdRaw !== 'none' ? categoryIdRaw : null;
+  let ctx: LedgerImportContextPayload;
+  try {
+    ctx = await loadLedgerImportContext(currentUser.household_id, accountId);
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : 'Could not load account.',
+    };
+  }
 
-  const preview = await previewLedgerImport({
-    accountId,
-    rows: normalized,
+  const allowed = allowedCategorySet(ctx);
+  const defaultSpendCategoryId = sanitizeSpendCategoryId(
+    categoryIdRaw && categoryIdRaw !== 'none' ? categoryIdRaw : null,
+    allowed,
+  );
+
+  let prepared = prepareLedgerImportRows(
+    normalized,
+    ctx.existing,
+    ctx.spendCategories,
+    ctx.incomeCategoryId,
     defaultSpendCategoryId,
-  });
-  if (!preview.ok) return { error: preview.error };
+  );
+  prepared = filterAlreadyStoredByExternalId(
+    prepared,
+    new Set(
+      ctx.existing
+        .map((r) => r.external_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
 
   return commitLedgerImport({
     accountId,
     filename: file.name || 'import.csv',
-    rows: preview.rows,
-    defaultSpendCategoryId,
+    rows: prepared,
   });
 }
 
@@ -309,14 +517,27 @@ export async function updateLedgerCategory(formData: FormData) {
 
   const txnId = String(formData.get('transaction_id') ?? '');
   const categoryIdRaw = String(formData.get('spend_category_id') ?? '');
-  const categoryId =
-    !categoryIdRaw || categoryIdRaw === 'none' ? null : categoryIdRaw;
 
   if (!txnId) {
     return { error: 'Transaction id is required.' };
   }
 
   const supabase = await createClient();
+  const categoriesRes = await supabase
+    .from('spend_categories')
+    .select('id')
+    .eq('household_id', currentUser.household_id);
+  if (categoriesRes.error) {
+    return { error: categoriesRes.error.message };
+  }
+  const allowed = spendCategoryIdSet(
+    (categoriesRes.data ?? []).map((c) => ({ id: c.id, name: '' })),
+  );
+  const categoryId = sanitizeSpendCategoryId(
+    !categoryIdRaw || categoryIdRaw === 'none' ? null : categoryIdRaw,
+    allowed,
+  );
+
   const { error } = await supabase
     .from('ledger_transactions')
     .update({

@@ -1,5 +1,9 @@
 import { markDuplicates } from '@/lib/import/dedupe';
 import type { NormalizedImportRow, PreparedImportRow } from '@/lib/import/types';
+import {
+  sanitizeSpendCategoryId,
+  spendCategoryIdSet,
+} from './sanitizeImportCategories';
 import { matchSpendCategoryId, type SpendCategoryRef } from './spendCategoryMatch';
 
 export type LedgerImportRow = PreparedImportRow & {
@@ -52,6 +56,11 @@ export function prepareLedgerImportRows(
   incomeCategoryId: string | null,
   defaultSpendCategoryId: string | null,
 ): LedgerImportRow[] {
+  const allowed = spendCategoryIdSet(spendCategories);
+  const safeDefault = sanitizeSpendCategoryId(defaultSpendCategoryId, allowed);
+  const safeIncome =
+    incomeCategoryId && allowed.has(incomeCategoryId) ? incomeCategoryId : null;
+
   const prepared = markDuplicates(
     parsed.map(toPrepared),
     existingForDedupe(existing),
@@ -59,12 +68,11 @@ export function prepareLedgerImportRows(
 
   return prepared.map((row) => {
     let spendCategoryId: string | null = null;
-    if (row.kind === 'income' && incomeCategoryId) {
-      spendCategoryId = incomeCategoryId;
+    if (row.kind === 'income' && safeIncome) {
+      spendCategoryId = safeIncome;
     } else if (row.amountSigned < 0) {
-      spendCategoryId =
-        matchSpendCategoryId(row.categoryLabel, spendCategories) ??
-        defaultSpendCategoryId;
+      const matched = matchSpendCategoryId(row.categoryLabel, spendCategories);
+      spendCategoryId = sanitizeSpendCategoryId(matched ?? safeDefault, allowed);
     }
     return { ...row, spendCategoryId };
   });
