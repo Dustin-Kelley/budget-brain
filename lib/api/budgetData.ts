@@ -22,6 +22,13 @@ import {
 import { cleanDescription, cleanName } from '@/lib/budget/names';
 import { budgetProjection, monthPhase, projectionHeadline } from '@/lib/budget/projection';
 import type { BudgetGroup, BudgetIncome, BudgetKind, BudgetTransaction } from '@/lib/budget/types';
+import {
+  categorySnapshot,
+  incomeSnapshot,
+  lineItemSnapshot,
+  txnSnapshot,
+} from '@/lib/activity/snapshots';
+import { actorTypeFromDb, insertHouseholdActivity } from './activityLog';
 import type { UserDb } from './db';
 import {
   isRealDate,
@@ -75,6 +82,11 @@ type TxnRow = {
   group_id: string | null;
   group_name: string | null;
 };
+
+/** Transactions allow null created_by for agent writes; income and line items require auth.uid(). */
+function apiTransactionCreatedBy(db: UserDb) {
+  return db.apiKeyId ? 'null' : 'auth.uid()';
+}
 
 const TXN_SELECT = `
   select
@@ -437,15 +449,30 @@ export async function createIncome(
   });
   if (!amount.ok) return validation(amount.message, 'amount');
 
-  const inserted = await db.sql.query<IncomeRow>(
+  const inserted = await db.sql.query<IncomeRow & { updated_at: string }>(
     `insert into public.income
-       (name, amount, created_by, household_id, month, year)
-     values ($1, $2, auth.uid(), public.current_household_id(), $3, $4)
-     returning id, name, amount`,
-    [name, amount.amount, month.monthNumber, month.year],
+       (name, amount, created_by, api_key_id, household_id, month, year)
+     values ($1, $2, auth.uid(), $3, public.current_household_id(), $4, $5)
+     returning id, name, amount, updated_at`,
+    [name, amount.amount, db.apiKeyId ?? null, month.monthNumber, month.year],
   );
   const row = inserted.rows[0];
   if (!row) return validation('Could not add that income line.');
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'create',
+    entityType: 'income',
+    entityId: row.id,
+    monthParam: month.param,
+    summary: `Added income ${name}`,
+    afterSnapshot: incomeSnapshot({
+      ...row,
+      month: month.monthNumber,
+      year: month.year,
+      household_id: db.householdId,
+    }),
+    entityUpdatedAt: row.updated_at,
+  });
   return { status: 201, body: incomeJson(row, db.householdId, month.param) };
 }
 
@@ -460,6 +487,16 @@ export async function updateIncome(
   if (body.name === undefined && body.amount === undefined) {
     return validation('Send a name or an amount to change.');
   }
+
+  const beforeLoad = await db.sql.query<
+    IncomeRow & { month: number; year: number; updated_at: string | null }
+  >(
+    `select id, name, amount, trunc(month)::int as month, trunc(year)::int as year, updated_at
+     from public.income where id = $1`,
+    [id],
+  );
+  const beforeRow = beforeLoad.rows[0];
+  if (!beforeRow) return notFound('That income line was not found.');
 
   const patch: { name?: string; amount?: number } = {};
   if (body.name !== undefined) {
@@ -489,28 +526,59 @@ export async function updateIncome(
     sets.push(`amount = $${params.length}`);
   }
   params.push(id);
-  const updated = await db.sql.query<IncomeRow & { month: number; year: number }>(
+  const updated = await db.sql.query<IncomeRow & { month: number; year: number; updated_at: string }>(
     `update public.income
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, amount, trunc(month)::int as month, trunc(year)::int as year`,
+     returning id, name, amount, updated_at, trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
   const row = updated.rows[0];
   if (!row) return notFound('That income line was not found.');
+  const monthLabel = toMonthParam(row.month, row.year);
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'update',
+    entityType: 'income',
+    entityId: id,
+    monthParam: monthLabel,
+    summary: `Updated income ${row.name?.trim() || ''}`.trim(),
+    beforeSnapshot: incomeSnapshot({ ...beforeRow, household_id: db.householdId }),
+    afterSnapshot: incomeSnapshot({ ...row, household_id: db.householdId }),
+    entityUpdatedAt: row.updated_at,
+  });
   return {
     status: 200,
-    body: incomeJson(row, db.householdId, toMonthParam(row.month, row.year)),
+    body: incomeJson(row, db.householdId, monthLabel),
   };
 }
 
 export async function deleteIncome(db: UserDb, id: string): Promise<ApiResult> {
   if (!isUuid(id)) return notFound();
+  const existing = await db.sql.query<
+    IncomeRow & { month: number; year: number; updated_at: string | null }
+  >(
+    `select id, name, amount, trunc(month)::int as month, trunc(year)::int as year, updated_at
+     from public.income where id = $1`,
+    [id],
+  );
+  const row = existing.rows[0];
+  if (!row) return notFound('That income line was not found.');
   const deleted = await db.sql.query(
     `delete from public.income where id = $1 returning id`,
     [id],
   );
   if (!deleted.rows[0]) return notFound('That income line was not found.');
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'delete',
+    entityType: 'income',
+    entityId: id,
+    monthParam: toMonthParam(row.month, row.year),
+    summary: `Deleted income ${row.name?.trim() || ''}`.trim(),
+    beforeSnapshot: incomeSnapshot({ ...row, household_id: db.householdId }),
+    entityUpdatedAt: row.updated_at,
+  });
   return {
     status: 200,
     body: { household_id: db.householdId, id, deleted: true },
@@ -558,14 +626,28 @@ export async function createCategory(
     [month.monthNumber, month.year],
   );
   const color = nextCategoryColorKey(existing.rows);
-  const inserted = await db.sql.query<CategoryRow>(
-    `insert into public.categories (name, household_id, month, year, color)
-     values ($1, public.current_household_id(), $2, $3, $4)
-     returning id, name, color, sort_order, created_at`,
-    [name, month.monthNumber, month.year, color],
+  const inserted = await db.sql.query<CategoryRow & { updated_at: string | null }>(
+    `insert into public.categories (name, household_id, month, year, color, api_key_id)
+     values ($1, public.current_household_id(), $2, $3, $4, $5)
+     returning id, name, color, sort_order, created_at, updated_at`,
+    [name, month.monthNumber, month.year, color, db.apiKeyId ?? null],
   );
   const row = inserted.rows[0];
   if (!row) return validation('Could not add that group.');
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'create',
+    entityType: 'category',
+    entityId: row.id,
+    monthParam: month.param,
+    summary: `Added group ${name}`,
+    afterSnapshot: categorySnapshot({
+      ...row,
+      month: month.monthNumber,
+      year: month.year,
+    }),
+    entityUpdatedAt: row.updated_at,
+  });
   return {
     status: 201,
     body: {
@@ -592,6 +674,17 @@ export async function updateCategory(
     return validation('Send a name or a color to change.');
   }
 
+  const beforeLoad = await db.sql.query<
+    CategoryRow & { month: number; year: number; updated_at: string | null }
+  >(
+    `select id, name, color, sort_order, created_at, updated_at,
+            trunc(month)::int as month, trunc(year)::int as year
+     from public.categories where id = $1`,
+    [id],
+  );
+  const beforeRow = beforeLoad.rows[0];
+  if (!beforeRow) return notFound('That group was not found.');
+
   const sets: string[] = [];
   const params: unknown[] = [];
   if (body.name !== undefined) {
@@ -609,16 +702,30 @@ export async function updateCategory(
     sets.push(`color = $${params.length}`);
   }
   params.push(id);
-  const updated = await db.sql.query<CategoryRow & { month: number; year: number }>(
+  const updated = await db.sql.query<
+    CategoryRow & { month: number; year: number; updated_at: string }
+  >(
     `update public.categories
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, color, sort_order, created_at,
+     returning id, name, color, sort_order, created_at, updated_at,
                trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
   const row = updated.rows[0];
   if (!row) return notFound('That group was not found.');
+  const monthLabel = toMonthParam(row.month, row.year);
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'update',
+    entityType: 'category',
+    entityId: id,
+    monthParam: monthLabel,
+    summary: `Updated group ${row.name?.trim() || ''}`.trim(),
+    beforeSnapshot: categorySnapshot(beforeRow),
+    afterSnapshot: categorySnapshot(row),
+    entityUpdatedAt: row.updated_at,
+  });
   return {
     status: 200,
     body: {
@@ -627,18 +734,38 @@ export async function updateCategory(
       name: row.name,
       color_key: row.color,
       sort_order: row.sort_order,
-      month: toMonthParam(row.month, row.year),
+      month: monthLabel,
     },
   };
 }
 
 export async function deleteCategory(db: UserDb, id: string): Promise<ApiResult> {
   if (!isUuid(id)) return notFound();
+  const existing = await db.sql.query<
+    CategoryRow & { month: number; year: number; updated_at: string | null }
+  >(
+    `select id, name, color, sort_order, created_at, updated_at,
+            trunc(month)::int as month, trunc(year)::int as year
+     from public.categories where id = $1`,
+    [id],
+  );
+  const row = existing.rows[0];
+  if (!row) return notFound('That group was not found.');
   const deleted = await db.sql.query(
     `delete from public.categories where id = $1 returning id`,
     [id],
   );
   if (!deleted.rows[0]) return notFound('That group was not found.');
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'delete',
+    entityType: 'category',
+    entityId: id,
+    monthParam: toMonthParam(row.month, row.year),
+    summary: `Deleted group ${row.name?.trim() || ''}`.trim(),
+    beforeSnapshot: categorySnapshot(row),
+    entityUpdatedAt: row.updated_at,
+  });
   return {
     status: 200,
     body: { household_id: db.householdId, id, deleted: true },
@@ -711,22 +838,37 @@ export async function createLineItem(
   const category = await categoryMonth(db, categoryId);
   if (!category) return validation('That group is not in this household.');
 
-  const inserted = await db.sql.query<ItemRow>(
+  const inserted = await db.sql.query<ItemRow & { updated_at: string | null }>(
     `insert into public.line_items
-       (name, category_id, created_by, planned_amount, month, year, due_day)
-     values ($1, $2, auth.uid(), 0, $3, $4, $5)
-     returning id, name, planned_amount, due_day, debt_id, category_id, created_at`,
-    [name, categoryId, category.month, category.year, dueDay],
+       (name, category_id, created_by, api_key_id, planned_amount, month, year, due_day)
+     values ($1, $2, auth.uid(), $3, 0, $4, $5, $6)
+     returning id, name, planned_amount, due_day, debt_id, category_id, created_at, updated_at`,
+    [name, categoryId, db.apiKeyId ?? null, category.month, category.year, dueDay],
   );
   const row = inserted.rows[0];
   if (!row) return validation('Could not add that item.');
+  const monthLabel = toMonthParam(category.month, category.year);
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'create',
+    entityType: 'line_item',
+    entityId: row.id,
+    monthParam: monthLabel,
+    summary: `Added budget item ${name}`,
+    afterSnapshot: lineItemSnapshot({
+      ...row,
+      month: category.month,
+      year: category.year,
+    }),
+    entityUpdatedAt: row.updated_at,
+  });
   return {
     status: 201,
     body: {
       ...itemJson(row, 0),
       household_id: db.householdId,
       category_id: categoryId,
-      month: toMonthParam(category.month, category.year),
+      month: monthLabel,
     },
   };
 }
@@ -747,6 +889,17 @@ export async function updateLineItem(
   ) {
     return validation('Send a field to change.');
   }
+
+  const beforeLoad = await db.sql.query<
+    ItemRow & { month: number; year: number; updated_at: string | null }
+  >(
+    `select id, name, planned_amount, due_day, debt_id, category_id, created_at, updated_at,
+            trunc(month)::int as month, trunc(year)::int as year
+     from public.line_items where id = $1`,
+    [id],
+  );
+  const beforeRow = beforeLoad.rows[0];
+  if (!beforeRow) return notFound('That item was not found.');
 
   const sets: string[] = [];
   const params: unknown[] = [];
@@ -797,34 +950,68 @@ export async function updateLineItem(
   }
 
   params.push(id);
-  const updated = await db.sql.query<ItemRow & { month: number; year: number }>(
+  const updated = await db.sql.query<
+    ItemRow & { month: number; year: number; updated_at: string }
+  >(
     `update public.line_items
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, planned_amount, due_day, debt_id, category_id, created_at,
+     returning id, name, planned_amount, due_day, debt_id, category_id, created_at, updated_at,
                trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
   const row = updated.rows[0];
   if (!row) return notFound('That item was not found.');
+  const monthLabel = toMonthParam(row.month, row.year);
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'update',
+    entityType: 'line_item',
+    entityId: id,
+    monthParam: monthLabel,
+    summary: `Updated budget item ${row.name?.trim() || ''}`.trim(),
+    beforeSnapshot: lineItemSnapshot(beforeRow),
+    afterSnapshot: lineItemSnapshot(row),
+    entityUpdatedAt: row.updated_at,
+  });
   return {
     status: 200,
     body: {
       ...itemJson(row, 0),
       household_id: db.householdId,
       category_id: row.category_id,
-      month: toMonthParam(row.month, row.year),
+      month: monthLabel,
     },
   };
 }
 
 export async function deleteLineItem(db: UserDb, id: string): Promise<ApiResult> {
   if (!isUuid(id)) return notFound();
+  const existing = await db.sql.query<
+    ItemRow & { month: number; year: number; updated_at: string | null }
+  >(
+    `select id, name, planned_amount, due_day, debt_id, category_id, created_at, updated_at,
+            trunc(month)::int as month, trunc(year)::int as year
+     from public.line_items where id = $1`,
+    [id],
+  );
+  const row = existing.rows[0];
+  if (!row) return notFound('That item was not found.');
   const deleted = await db.sql.query(
     `delete from public.line_items where id = $1 returning id`,
     [id],
   );
   if (!deleted.rows[0]) return notFound('That item was not found.');
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'delete',
+    entityType: 'line_item',
+    entityId: id,
+    monthParam: toMonthParam(row.month, row.year),
+    summary: `Deleted budget item ${row.name?.trim() || ''}`.trim(),
+    beforeSnapshot: lineItemSnapshot(row),
+    entityUpdatedAt: row.updated_at,
+  });
   return {
     status: 200,
     body: { household_id: db.householdId, id, deleted: true },
@@ -1094,10 +1281,10 @@ export async function createTransaction(
     const inserted = await db.sql.query<{ id: string }>(
       `insert into public.transactions (
          amount, description, date, line_item_id, type, year, month,
-         household_id, created_by, external_id, updated_at
+         household_id, created_by, api_key_id, external_id, updated_at
        ) values (
          $1, $2, $3, $4, $5, $6, $7,
-         public.current_household_id(), null, $8, now()
+         public.current_household_id(), ${apiTransactionCreatedBy(db)}, $8, $9, now()
        )
        returning id`,
       [
@@ -1108,6 +1295,7 @@ export async function createTransaction(
         kind,
         month.year,
         month.monthNumber,
+        db.apiKeyId ?? null,
         externalId,
       ],
     );
@@ -1116,6 +1304,17 @@ export async function createTransaction(
     const loaded = await db.sql.query<TxnRow>(`${TXN_SELECT} where t.id = $1`, [id]);
     const row = loaded.rows[0];
     if (!row) return validation('Could not add that transaction.');
+  const label = description?.trim() || kind;
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'create',
+    entityType: 'transaction',
+    entityId: id,
+    monthParam: month.param,
+    summary: `Added transaction ${label}`,
+    afterSnapshot: txnSnapshot({ ...row, household_id: db.householdId }),
+    entityUpdatedAt: row.updated_at,
+  });
     return { status: 201, body: transactionJson(row, db.householdId) };
   } catch (error) {
     if (pgConstraint(error) === 'transactions_household_external_id_uidx' && externalId) {
@@ -1146,6 +1345,7 @@ export async function updateTransaction(
   const current = await db.sql.query<TxnRow>(`${TXN_SELECT} where t.id = $1`, [id]);
   const row = current.rows[0];
   if (!row) return notFound('That transaction was not found.');
+  const beforeSnap = txnSnapshot({ ...row, household_id: db.householdId });
 
   let monthNumber = row.month;
   let year = row.year;
@@ -1249,16 +1449,41 @@ export async function updateTransaction(
   const loaded = await db.sql.query<TxnRow>(`${TXN_SELECT} where t.id = $1`, [id]);
   const next = loaded.rows[0];
   if (!next) return notFound('That transaction was not found.');
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'update',
+    entityType: 'transaction',
+    entityId: id,
+    monthParam: toMonthParam(next.month, next.year),
+    summary: `Updated transaction ${next.description?.trim() || next.type || ''}`.trim(),
+    beforeSnapshot: beforeSnap,
+    afterSnapshot: txnSnapshot({ ...next, household_id: db.householdId }),
+    entityUpdatedAt: next.updated_at,
+  });
   return { status: 200, body: transactionJson(next, db.householdId) };
 }
 
 export async function deleteTransaction(db: UserDb, id: string): Promise<ApiResult> {
   if (!isUuid(id)) return notFound();
+  const existing = await db.sql.query<TxnRow>(`${TXN_SELECT} where t.id = $1`, [id]);
+  const row = existing.rows[0];
+  if (!row) return notFound('That transaction was not found.');
+  const beforeSnap = txnSnapshot({ ...row, household_id: db.householdId });
   const deleted = await db.sql.query(
     `delete from public.transactions where id = $1 returning id`,
     [id],
   );
   if (!deleted.rows[0]) return notFound('That transaction was not found.');
+  await insertHouseholdActivity(db.sql, db, {
+    actorType: actorTypeFromDb(db),
+    action: 'delete',
+    entityType: 'transaction',
+    entityId: id,
+    monthParam: toMonthParam(row.month, row.year),
+    summary: `Deleted transaction ${row.description?.trim() || ''}`.trim(),
+    beforeSnapshot: beforeSnap,
+    entityUpdatedAt: row.updated_at,
+  });
   return {
     status: 200,
     body: { household_id: db.householdId, id, deleted: true },

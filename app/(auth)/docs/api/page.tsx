@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: 'API reference — Budget Brain',
   description:
-    'HTTP API for envelope budgeting: personal API keys, scopes, and endpoints for advisors and AI agents.',
+    'API for envelope budgeting: personal API keys, scopes, and endpoints for advisors and AI agents.',
   alternates: {
     canonical: '/docs/api',
   },

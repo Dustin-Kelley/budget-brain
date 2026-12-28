@@ -1,8 +1,13 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
 
 import { revalidateAuthenticatedApp } from '@/app/mutations/revalidateAppPaths'
+import {
+  ONBOARDING_DONE_COOKIE,
+  clearOnboardingDoneCookieOptions,
+} from '@/lib/onboarding/onboardingCookie'
 import { redirect } from 'next/navigation'
 
 import { createClient } from '@/utils/supabase/server'
@@ -69,6 +74,8 @@ export async function signOut() {
   const supabase = await createClient()
   await supabase.auth.signOut()
   await clearColorThemeCookie()
+  const cookieStore = await cookies()
+  cookieStore.set(ONBOARDING_DONE_COOKIE, '', clearOnboardingDoneCookieOptions())
   revalidateAuthenticatedApp()
   redirect('/welcome')
 }

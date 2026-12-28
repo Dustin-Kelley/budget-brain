@@ -1,11 +1,11 @@
 /**
  * Plain-text agent index served at /llms.txt and GET /api/v1/llms.txt.
- * Keep accurate to the HTTP API v1 in lib/api/.
+ * Keep accurate to the API v1 in lib/api/.
  */
 
 export const LLMS_TXT = `# Budget Brain — agent guide
 
-Budget Brain is a household envelope budget. Your human signs in on the web; you read and update the same numbers through the HTTP API with their personal API key.
+Budget Brain is a household envelope budget. Your human signs in on the web; you read and update the same numbers through the API with their personal API key.
 
 Production base URL: https://www.budgetbrain.io/api/v1
 This file: https://www.budgetbrain.io/llms.txt
@@ -14,7 +14,7 @@ OpenAPI: GET /api/v1/openapi.json
 
 ## What an agent is here
 
-An agent is an AI assistant (ChatGPT, Claude, Grok, or similar) that can call HTTP APIs on the user's behalf. Budget Brain does not run models on household data; the user brings their own subscription and key.
+An agent is an AI assistant (ChatGPT, Claude, Grok, or similar) that can call web APIs on the user's behalf. Budget Brain does not run models on household data; the user brings their own subscription and key.
 
 ## House rules (always)
 
@@ -55,7 +55,9 @@ Scopes:
 - copy-previous: copies groups, line items, and income from the latest earlier month into an empty target month (409 if target already has groups).
 - ensure-defaults: seeds starter groups at $0 planned when the household has never had a plan.
 - Debts: balances and schedules; line items may link via debt_id.
-- Not in API v1: bank accounts, ledger, reset month, rollover overwrite, invites, audit undo, OAuth.
+- Not in API v1: bank accounts, ledger, reset month, rollover overwrite, invites, OAuth.
+- Activity feed: GET /api/v1/activity lists recent changes. Agent writes set api_key_id and appear as actor type agent.
+- Undo: POST /api/v1/activity/{id}/undo (budget:write) reverts an agent change when the record has not changed since. Tell your human what you changed after every write.
 
 ## Formats
 
@@ -70,7 +72,7 @@ Scopes:
 - Same key + same body → replay saved response. Same key + different body → 409 idempotency-conflict.
 - Keys are scoped to the API user, not per API key row.
 - Transactions optional external_id (max 200 chars): duplicate in household returns existing row (200).
-- API-created transactions have created_by null. No undo API; use explicit PATCH/DELETE and keep your own log of ids.
+- API-created transactions have created_by null and api_key_id set on the row when written via a key.
 
 ## Recommended read order
 
@@ -121,6 +123,8 @@ PATCH /budget-transactions/{id} — update
 POST /budget-months/{month}/copy-previous — copy plan
 POST /budget-months/{month}/ensure-defaults — seed groups
 GET /debts, GET /debts/{id} — debts
+GET /activity?limit=50 — recent household changes (budget:read)
+POST /activity/{id}/undo — revert an agent change (budget:write)
 
 GET /health — no auth
 `;

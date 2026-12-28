@@ -42,6 +42,7 @@ import {
   listApiKeys,
   revokeApiKeyRecord,
 } from './identityData';
+import { listActivity, undoActivity } from './activityData';
 import { hashApiKey } from './keys';
 import { problem, validation, type ApiResult } from './problems';
 import { type ApiScope } from './scopes';
@@ -209,6 +210,12 @@ function matchRoute(method: string, parts: string[], url: URL): RouteMatch | 'mi
   if (a === 'api-keys' && b && !c && method === 'DELETE') {
     return { scope: 'profile:write', run: (db) => revokeApiKeyRecord(db, b) };
   }
+  if (a === 'activity' && !b && method === 'GET') {
+    return { scope: 'budget:read', run: (db, _body, requestUrl) => listActivity(db, requestUrl) };
+  }
+  if (a === 'activity' && b && c === 'undo' && !d && method === 'POST') {
+    return { scope: 'budget:write', run: (db) => undoActivity(db, b) };
+  }
 
   return 'missing';
 }
@@ -372,7 +379,7 @@ export async function handleAgentRequest(request: Request, path: string[]) {
         body,
         () => matched.run(db, body, url, key.scopes),
       );
-    });
+    }, { id: key.id, label: key.label });
     return toResponse(result, requestId);
   } catch (error) {
     if (isMissingMigration(error)) return toResponse(migrationProblem(), requestId);

@@ -251,6 +251,77 @@ export type Database = {
           },
         ]
       }
+      household_activity: {
+        Row: {
+          action: string
+          actor_api_key_id: string | null
+          actor_api_key_label: string | null
+          actor_type: string
+          actor_user_id: string | null
+          after_snapshot: Json | null
+          before_snapshot: Json | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          entity_updated_at: string | null
+          household_id: string
+          id: string
+          month_param: string | null
+          revert_error: string | null
+          reverted_at: string | null
+          reversible: boolean
+          summary: string
+        }
+        Insert: {
+          action: string
+          actor_api_key_id?: string | null
+          actor_api_key_label?: string | null
+          actor_type: string
+          actor_user_id?: string | null
+          after_snapshot?: Json | null
+          before_snapshot?: Json | null
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          entity_updated_at?: string | null
+          household_id: string
+          id?: string
+          month_param?: string | null
+          revert_error?: string | null
+          reverted_at?: string | null
+          reversible?: boolean
+          summary: string
+        }
+        Update: {
+          action?: string
+          actor_api_key_id?: string | null
+          actor_api_key_label?: string | null
+          actor_type?: string
+          actor_user_id?: string | null
+          after_snapshot?: Json | null
+          before_snapshot?: Json | null
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          entity_updated_at?: string | null
+          household_id?: string
+          id?: string
+          month_param?: string | null
+          revert_error?: string | null
+          reverted_at?: string | null
+          reversible?: boolean
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_activity_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_sync: {
         Row: {
           household_id: string
@@ -472,6 +543,8 @@ export type Database = {
           household_id: string | null
           id: string
           last_name: string | null
+          onboarding_completed_at: string | null
+          onboarding_skipped_connect: boolean
         }
         Insert: {
           avatar_url?: string | null
@@ -482,6 +555,8 @@ export type Database = {
           household_id?: string | null
           id?: string
           last_name?: string | null
+          onboarding_completed_at?: string | null
+          onboarding_skipped_connect?: boolean
         }
         Update: {
           avatar_url?: string | null
@@ -492,6 +567,8 @@ export type Database = {
           household_id?: string | null
           id?: string
           last_name?: string | null
+          onboarding_completed_at?: string | null
+          onboarding_skipped_connect?: boolean
         }
         Relationships: [
           {
@@ -545,6 +622,35 @@ export type Database = {
       }
       update_current_household_name: {
         Args: { household_name: string }
+        Returns: undefined
+      }
+      insert_household_activity: {
+        Args: {
+          p_actor_type: string
+          p_action: string
+          p_entity_type: string
+          p_entity_id: string
+          p_month_param: string | null
+          p_summary: string
+          p_before_snapshot: Json | null
+          p_after_snapshot: Json | null
+          p_entity_updated_at: string | null
+          p_reversible: boolean
+          p_actor_api_key_id: string | null
+          p_actor_api_key_label: string | null
+        }
+        Returns: string
+      }
+      lock_household_activity_for_undo: {
+        Args: { p_activity_id: string }
+        Returns: Database['public']['Tables']['household_activity']['Row'][]
+      }
+      mark_household_activity_reverted: {
+        Args: { p_activity_id: string }
+        Returns: undefined
+      }
+      mark_household_activity_revert_failed: {
+        Args: { p_activity_id: string; p_message: string }
         Returns: undefined
       }
     }

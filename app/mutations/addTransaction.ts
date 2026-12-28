@@ -5,6 +5,9 @@ import { createClient } from '@/utils/supabase/server';
 import { getCurrentUser } from '../queries/getCurrentUser';
 import { redirect } from 'next/navigation';
 import { getMonthAndYearNumberFromDate } from '@/lib/utils';
+import { logUserActivity } from '@/lib/activity/logUserActivity';
+import { txnSnapshot } from '@/lib/activity/snapshots';
+import { toMonthParam } from '@/lib/budget/month';
 
 export const addTransaction = async ({
   amount,
@@ -29,7 +32,7 @@ export const addTransaction = async ({
 
   const { monthNumber, yearNumber } = getMonthAndYearNumberFromDate(dateOfInput);
 
-  const { error } = await supabase
+  const { data: inserted, error } = await supabase
     .from('transactions')
     .insert({
       amount,
@@ -41,10 +44,29 @@ export const addTransaction = async ({
       household_id: currentUser.household_id,
       created_by: currentUser.id,
     })
+    .select('id, amount, date, description, line_item_id, type, month, year, updated_at')
+    .single();
 
   if (error) {
     console.error(error);
     return { error };
+  }
+
+  if (inserted) {
+    await logUserActivity({
+      action: 'create',
+      entityType: 'transaction',
+      entityId: inserted.id,
+      monthParam: toMonthParam(monthNumber, yearNumber),
+      summary: `Added transaction ${description?.trim() || 'expense'}`,
+      afterSnapshot: txnSnapshot({
+        ...inserted,
+        month: monthNumber,
+        year: yearNumber,
+        type: inserted.type ?? 'expense',
+      }),
+      entityUpdatedAt: inserted.updated_at,
+    });
   }
 
   revalidateBudgetViews();

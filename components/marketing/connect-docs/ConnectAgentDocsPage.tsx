@@ -44,7 +44,7 @@ export function ConnectAgentDocsPage() {
           <p className='landing-sub mt-4 text-left max-w-2xl'>
             An <strong className='font-medium text-[var(--landing-text)]'>agent</strong> is an AI
             assistant like ChatGPT, Claude, or Grok that can take actions for you — including
-            calling Budget Brain&apos;s HTTP API. We never run models on your household data; your
+            calling Budget Brain&apos;s API. We never run models on your household data; your
             agent runs on the subscription you already pay for.
           </p>
         </div>
@@ -65,9 +65,11 @@ export function ConnectAgentDocsPage() {
               <h2>What works today</h2>
               <p>
                 There is no one-click connector in the app yet. An MCP server with OAuth is on the
-                roadmap. For now, your agent talks to Budget Brain over HTTPS with a{' '}
-                <strong className='font-medium text-[var(--landing-text)]'>personal API key</strong>{' '}
-                you create in Settings.
+                roadmap. For now, sign in and use the in-app{' '}
+                <Link href='/onboarding?mode=connect' className='landing-link'>
+                  Connect your agent
+                </Link>{' '}
+                flow (or Settings → API keys) to create a scoped key and copy a starter prompt.
               </p>
               <ul>
                 <li>
@@ -125,7 +127,7 @@ export function ConnectAgentDocsPage() {
               <h2>ChatGPT</h2>
               <p>
                 In a Custom GPT or a regular chat with browsing/tools enabled, describe the Budget
-                Brain API and share <code>/llms.txt</code>. If your setup can call HTTPS endpoints,
+                Brain API and share <code>/llms.txt</code>. If your setup can call the API over HTTPS,
                 give it the base URL and bearer token. There is no official OpenAI connector yet —
                 keep the key scoped and rotate it if you share prompts publicly.
               </p>

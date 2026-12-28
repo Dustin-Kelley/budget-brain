@@ -90,6 +90,12 @@ export function openApiDocument(origin: string) {
       '/api-keys/{id}': {
         delete: { summary: 'Revoke an API key', 'x-scope': 'profile:write' },
       },
+      '/activity': {
+        get: { summary: 'List recent household activity', 'x-scope': 'budget:read' },
+      },
+      '/activity/{id}/undo': {
+        post: { summary: 'Revert an agent change', 'x-scope': 'budget:write' },
+      },
     },
   };
 }
