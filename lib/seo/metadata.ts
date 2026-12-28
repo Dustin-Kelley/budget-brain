@@ -85,9 +85,6 @@ export const rootMetadata: Metadata = {
   },
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
-  alternates: {
-    canonical: '/welcome',
-  },
   openGraph: {
     title: 'Zero-based budgeting app that works with ChatGPT — Budget Brain',
     description: DEFAULT_DESCRIPTION,

@@ -1,6 +1,4 @@
 import { LandingPage } from '@/components/marketing/LandingPage';
-import { JsonLd } from '@/components/seo/JsonLd';
-import { faqPageJsonLd } from '@/lib/seo/jsonld';
 import { pageMetadata } from '@/lib/seo/metadata';
 import { DEFAULT_DESCRIPTION } from '@/lib/seo/site';
 
@@ -12,10 +10,5 @@ export const metadata = pageMetadata({
 });
 
 export default function WelcomePage() {
-  return (
-    <>
-      <JsonLd data={faqPageJsonLd()} />
-      <LandingPage />
-    </>
-  );
+  return <LandingPage />;
 }

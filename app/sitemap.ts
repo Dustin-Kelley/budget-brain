@@ -2,8 +2,6 @@ import type { MetadataRoute } from 'next';
 
 import { SITE_URL } from '@/lib/seo/site';
 
-const lastModified = new Date('2026-12-28');
-
 const pages: {
   path: string;
   changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'];
@@ -28,7 +26,6 @@ const pages: {
 export default function sitemap(): MetadataRoute.Sitemap {
   return pages.map((page) => ({
     url: `${SITE_URL}${page.path}`,
-    lastModified,
     changeFrequency: page.changeFrequency,
     priority: page.priority,
   }));

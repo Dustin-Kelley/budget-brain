@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CopyBlock } from '@/components/marketing/api-docs/CopyBlock';
 import { MarketingChrome } from '@/components/marketing/MarketingChrome';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { breadcrumbJsonLd, siteGraphJsonLd } from '@/lib/seo/jsonld';
+import { breadcrumbJsonLd } from '@/lib/seo/jsonld';
 
 import './api-docs/docs.css';
 import './connect-docs/connect-docs.css';
@@ -40,9 +40,7 @@ export function AgentGuide({
 }) {
   return (
     <MarketingChrome active={active}>
-      <JsonLd
-        data={[...siteGraphJsonLd(), breadcrumbJsonLd(crumbs)]}
-      />
+      <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <article className='bb-api-docs bb-connect-docs landing-shell py-12 md:py-16'>
         <p className='landing-pill inline-flex'>
           <span className='landing-pill-dot' aria-hidden />

@@ -1,7 +1,7 @@
 import { FaqList } from '@/components/marketing/FaqList';
 import { MarketingChrome } from '@/components/marketing/MarketingChrome';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { faqPageJsonLd, siteGraphJsonLd } from '@/lib/seo/jsonld';
+import { faqPageJsonLd } from '@/lib/seo/jsonld';
 import { pageMetadata } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-static';
@@ -16,7 +16,7 @@ export const metadata = pageMetadata({
 export default function FaqPage() {
   return (
     <MarketingChrome active='/faq'>
-      <JsonLd data={[...siteGraphJsonLd(), faqPageJsonLd()]} />
+      <JsonLd data={faqPageJsonLd()} />
       <div className='landing-shell pt-12 pb-4 md:pt-16'>
         <p className='landing-pill inline-flex'>
           <span className='landing-pill-dot' aria-hidden />

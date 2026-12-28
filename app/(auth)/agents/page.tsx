@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { MarketingChrome } from '@/components/marketing/MarketingChrome';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { breadcrumbJsonLd, siteGraphJsonLd } from '@/lib/seo/jsonld';
+import { breadcrumbJsonLd } from '@/lib/seo/jsonld';
 import { pageMetadata } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-static';
@@ -36,13 +36,10 @@ export default function AgentsPage() {
   return (
     <MarketingChrome active='/agents'>
       <JsonLd
-        data={[
-          ...siteGraphJsonLd(),
-          breadcrumbJsonLd([
-            { name: 'Home', path: '/welcome' },
-            { name: 'Agents', path: '/agents' },
-          ]),
-        ]}
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/welcome' },
+          { name: 'Agents', path: '/agents' },
+        ])}
       />
       <article className='landing-shell py-12 md:py-16'>
         <p className='landing-pill inline-flex'>
