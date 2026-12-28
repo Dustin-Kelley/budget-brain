@@ -1,3 +1,6 @@
+import { assignFallbackExternalIds } from '@/lib/import/externalId';
+import { analyzeCsvText } from '@/lib/import/parseCsv';
+
 export type ParsedImportRow = {
   postedAt: string;
   amount: number;
@@ -6,146 +9,19 @@ export type ParsedImportRow = {
   externalId?: string;
 };
 
-function normalizeHeader(value: string) {
-  return value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
-function parseAmount(raw: string): number | null {
-  const cleaned = raw.replace(/[$,]/g, '').trim();
-  if (!cleaned) return null;
-  const value = Number(cleaned);
-  return Number.isFinite(value) ? value : null;
-}
-
-function parseDate(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-
-  // Already ISO-ish
-  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
-    return trimmed.slice(0, 10);
-  }
-
-  // MM/DD/YYYY
-  const us = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (us) {
-    const [, m, d, y] = us;
-    return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-  }
-
-  const parsed = new Date(trimmed);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return parsed.toISOString().slice(0, 10);
-}
-
-function splitCsvLine(line: string): string[] {
-  const cells: string[] = [];
-  let current = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-      continue;
-    }
-    if (ch === ',' && !inQuotes) {
-      cells.push(current);
-      current = '';
-      continue;
-    }
-    current += ch;
-  }
-  cells.push(current);
-  return cells;
-}
-
 /**
  * Parse a simple bank CSV. Looks for date/amount/description columns by header name.
  * Amounts are kept signed: positive = inflow, negative = outflow when the file uses that convention.
  * If a separate Debit/Credit pair exists, debit becomes negative and credit positive.
  */
 export function parseBankCsv(text: string): ParsedImportRow[] {
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-
-  if (lines.length < 2) {
-    throw new Error('CSV must include a header row and at least one data row.');
-  }
-
-  const headers = splitCsvLine(lines[0]).map(normalizeHeader);
-  const indexOf = (...candidates: string[]) =>
-    headers.findIndex((h) => candidates.includes(h));
-
-  const dateIdx = indexOf('date', 'postedat', 'posteddate', 'transactiondate');
-  const amountIdx = indexOf('amount', 'value');
-  const debitIdx = indexOf('debit', 'withdrawal', 'outflow');
-  const creditIdx = indexOf('credit', 'deposit', 'inflow');
-  const descIdx = indexOf(
-    'description',
-    'memo',
-    'name',
-    'payee',
-    'merchant',
-    'details',
-  );
-  const merchantIdx = indexOf('merchant', 'payee');
-  const idIdx = indexOf('id', 'transactionid', 'fitid', 'externalid');
-
-  if (dateIdx === -1) {
-    throw new Error('CSV is missing a Date column.');
-  }
-  if (amountIdx === -1 && debitIdx === -1 && creditIdx === -1) {
-    throw new Error('CSV is missing an Amount (or Debit/Credit) column.');
-  }
-
-  const rows: ParsedImportRow[] = [];
-
-  for (let i = 1; i < lines.length; i++) {
-    const cells = splitCsvLine(lines[i]);
-    const postedAt = parseDate(cells[dateIdx] ?? '');
-    if (!postedAt) continue;
-
-    let amount: number | null = null;
-    if (amountIdx !== -1) {
-      amount = parseAmount(cells[amountIdx] ?? '');
-    } else {
-      const debit = parseAmount(cells[debitIdx] ?? '');
-      const credit = parseAmount(cells[creditIdx] ?? '');
-      if (debit != null && debit !== 0) amount = -Math.abs(debit);
-      else if (credit != null) amount = Math.abs(credit);
-    }
-
-    if (amount == null || amount === 0) continue;
-
-    const description =
-      (descIdx !== -1 ? cells[descIdx] : '')?.trim() || 'Imported transaction';
-    const merchant =
-      merchantIdx !== -1 ? cells[merchantIdx]?.trim() || undefined : undefined;
-    const externalId =
-      idIdx !== -1 ? cells[idIdx]?.trim() || undefined : undefined;
-
-    rows.push({
-      postedAt,
-      amount,
-      description,
-      merchant,
-      externalId: externalId || `csv-${postedAt}-${amount}-${description}`.slice(0, 180),
-    });
-  }
-
-  if (rows.length === 0) {
-    throw new Error('No valid transactions found in CSV.');
-  }
-
-  return rows;
+  const { previewRows } = analyzeCsvText(text);
+  return previewRows.map((row) => ({
+    postedAt: row.date,
+    amount: row.amountSigned,
+    description: row.description,
+    externalId: row.externalId ?? undefined,
+  }));
 }
 
 /**
@@ -160,12 +36,14 @@ export function parseOfxOrQfx(text: string): ParsedImportRow[] {
     if (loose.length === 0) {
       throw new Error('No STMTTRN transactions found in OFX/QFX file.');
     }
-    return loose.map(parseOfxTxnFragment).filter(Boolean) as ParsedImportRow[];
+    const rows = loose.map(parseOfxTxnFragment).filter(Boolean) as ParsedImportRow[];
+    return finalizeOfxExternalIds(rows);
   }
 
-  return blocks
+  const rows = blocks
     .map(parseOfxTxnFragment)
     .filter(Boolean) as ParsedImportRow[];
+  return finalizeOfxExternalIds(rows);
 }
 
 function parseOfxTag(fragment: string, tag: string): string | null {
@@ -199,8 +77,22 @@ function parseOfxTxnFragment(fragment: string): ParsedImportRow | null {
     amount,
     description,
     merchant: name || undefined,
-    externalId: fitid || `ofx-${postedAt}-${amount}-${description}`.slice(0, 180),
+    externalId: fitid ?? undefined,
   };
+}
+
+function finalizeOfxExternalIds(rows: ParsedImportRow[]): ParsedImportRow[] {
+  const normalized = rows.map((row) => ({
+    ...row,
+    date: row.postedAt,
+    amountSigned: row.amount,
+    externalId: row.externalId ?? null,
+  }));
+  const withIds = assignFallbackExternalIds(normalized, 'ofx');
+  return withIds.map((row, i) => ({
+    ...rows[i],
+    externalId: row.externalId ?? undefined,
+  }));
 }
 
 export function parseImportFile(filename: string, text: string): ParsedImportRow[] {

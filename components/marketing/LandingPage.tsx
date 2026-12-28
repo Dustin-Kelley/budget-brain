@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
-
-import { LegalFooterLinks } from '@/components/marketing/legal/LegalFooterLinks';
+import { PublicFooterLinks } from '@/components/marketing/PublicPageChrome';
 import { Wordmark } from '@/components/ui/wordmark';
 import { AgentChatMock } from './mockups/AgentChatMock';
 import { HeroBudgetMockup } from './mockups/HeroBudgetMockup';
@@ -237,5 +236,5 @@ export function LandingPage() {
 }
 
 function FooterLinks() {
-  return <LegalFooterLinks />;
+  return <PublicFooterLinks linkClassName='landing-link text-xs' />;
 }

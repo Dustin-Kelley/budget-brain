@@ -147,6 +147,8 @@ export async function updateSession(request: NextRequest) {
     !request.nextUrl.pathname.startsWith('/privacy') &&
     !request.nextUrl.pathname.startsWith('/security') &&
     !request.nextUrl.pathname.startsWith('/support') &&
+    !request.nextUrl.pathname.startsWith('/security') &&
+    !request.nextUrl.pathname.startsWith('/help') &&
     !request.nextUrl.pathname.startsWith('/docs') &&
     !request.nextUrl.pathname.startsWith('/api/v1') &&
     !request.nextUrl.pathname.startsWith('/llms.txt') &&

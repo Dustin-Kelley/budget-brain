@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PublicFooterLinks } from '@/components/marketing/PublicPageChrome';
 import { Wordmark } from '@/components/ui/wordmark';
 
 export default function PrivacyPolicyPage() {
@@ -174,26 +175,7 @@ export default function PrivacyPolicyPage() {
           <p className='text-xs text-muted-foreground'>
             &copy; {new Date().getFullYear()} Budget Brain. All rights reserved.
           </p>
-          <div className='flex flex-wrap gap-4'>
-            <Link
-              href='/security'
-              className='text-xs text-muted-foreground hover:text-foreground transition-colors'
-            >
-              Security
-            </Link>
-            <Link
-              href='/privacy'
-              className='text-xs text-muted-foreground hover:text-foreground transition-colors'
-            >
-              Privacy Policy
-            </Link>
-            <Link
-              href='/support'
-              className='text-xs text-muted-foreground hover:text-foreground transition-colors'
-            >
-              Support
-            </Link>
-          </div>
+          <PublicFooterLinks className='text-xs' />
         </div>
       </footer>
     </div>

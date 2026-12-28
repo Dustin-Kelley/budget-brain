@@ -9,14 +9,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: 'Security & trust — Budget Brain',
   description:
-    'How Budget Brain protects household budget data: encryption, row-level security, scoped API keys, and your choices.',
+    'How Budget Brain protects sign-in, household data, scoped API keys, and MCP agent access.',
   alternates: {
     canonical: '/security',
   },
   openGraph: {
     title: 'Security & trust — Budget Brain',
     description:
-      'Trust center for envelope budgeting with bring-your-own-agent: RLS, scoped keys, and responsible disclosure.',
+      'Passwordless sign-in, Supabase row-level security, scoped API keys, and responsible disclosure.',
     type: 'website',
   },
 };
