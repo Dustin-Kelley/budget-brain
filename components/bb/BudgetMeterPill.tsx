@@ -63,6 +63,7 @@ export function BudgetMeterPill({
 
   return (
     <section
+      data-testid='budget-meter'
       className={cn(
         'bb-card flex flex-col gap-3 px-3 py-3 sm:px-4 sm:py-3.5',
         className,
