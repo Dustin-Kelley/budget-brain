@@ -236,12 +236,19 @@ export function CsvImportWizard({
           partial: Boolean(failMessage),
         });
 
-        if (finalized.error && !failMessage) {
-          setError(finalized.error);
+        setImportedCount(finalized.imported ?? accumulated.length);
+
+        if (finalized.error) {
+          const chunkPart = failMessage
+            ? `Import stopped partway (${accumulated.length} saved). ${failMessage} `
+            : `${accumulated.length} transaction(s) were saved. `;
+          setError(
+            `${chunkPart}Could not create an undo batch: ${finalized.error} Those rows are in your ledger without batch undo in Activity.`,
+          );
+          setStep('done');
           return;
         }
 
-        setImportedCount(finalized.imported ?? accumulated.length);
         if (failMessage) {
           setError(
             `Import stopped partway (${accumulated.length} saved). Undo the batch from Activity. ${failMessage}`,
@@ -255,15 +262,23 @@ export function CsvImportWizard({
             : 'Import failed before finishing. If some rows saved, undo from Activity.';
         if (accumulated.length > 0) {
           try {
-            await finalizeLedgerImportBatch({
+            const rescued = await finalizeLedgerImportBatch({
               accountId,
               filename,
               transactions: accumulated,
               skippedDuplicates: skipped,
               partial: true,
             });
-            setError(`${message} ${accumulated.length} transaction(s) were saved — undo from Activity.`);
-            setImportedCount(accumulated.length);
+            setImportedCount(rescued.imported ?? accumulated.length);
+            if (rescued.error) {
+              setError(
+                `${message} ${accumulated.length} saved. Could not create an undo batch: ${rescued.error}`,
+              );
+            } else {
+              setError(
+                `${message} ${accumulated.length} transaction(s) were saved — undo from Activity.`,
+              );
+            }
             setStep('done');
             return;
           } catch {

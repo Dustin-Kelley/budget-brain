@@ -33,6 +33,8 @@ import {
   fetchStoredExternalIdsOnAccount,
 } from '@/lib/ledger/existingLedgerForImport';
 import type { SpendCategoryRef } from '@/lib/ledger/spendCategoryMatch';
+import { withUser } from '@/lib/api/db';
+import { verifyImportedLedgerBatchRows } from '@/lib/ledger/verifyImportedLedgerBatch';
 import { ensureLedgerDefaults } from '@/app/mutations/ensureLedgerDefaults';
 
 export type ImportResult = {
@@ -57,8 +59,13 @@ export type CommitChunkResult = {
   skippedInChunk: number;
 };
 
-async function loadImportCategoryGuard(householdId: string, accountId: string) {
-  const supabase = await createClient();
+type SupabaseServer = Awaited<ReturnType<typeof createClient>>;
+
+async function loadImportCategoryGuard(
+  householdId: string,
+  accountId: string,
+  supabase: SupabaseServer,
+) {
   const [accountRes, categoriesRes] = await Promise.all([
     supabase
       .from('accounts')
@@ -90,7 +97,7 @@ async function loadLedgerImportContext(
   const supabase = await createClient();
   await ensureLedgerDefaults(householdId);
 
-  const categories = await loadImportCategoryGuard(householdId, accountId);
+  const categories = await loadImportCategoryGuard(householdId, accountId, supabase);
   const [existing, storedExternalIds] = await Promise.all([
     fetchExistingLedgerRowsForImport(supabase, householdId, accountId, importDates),
     fetchStoredExternalIdsOnAccount(supabase, householdId, accountId),
@@ -114,40 +121,6 @@ async function assertAccountInHousehold(householdId: string, accountId: string) 
     .maybeSingle();
   if (accountRes.error) throw new Error(accountRes.error.message);
   if (!accountRes.data) throw new Error('That account was not found in your household.');
-}
-
-async function verifyImportedLedgerTransactions(
-  householdId: string,
-  accountId: string,
-  claimed: ImportBatchSnapshot['transactions'],
-): Promise<ImportBatchSnapshot['transactions']> {
-  if (claimed.length === 0) return [];
-
-  const supabase = await createClient();
-  const ids = claimed.map((row) => row.id);
-  const verified: ImportBatchSnapshot['transactions'] = [];
-  const pageSize = 500;
-
-  for (let i = 0; i < ids.length; i += pageSize) {
-    const chunk = ids.slice(i, i + pageSize);
-    const { data, error } = await supabase
-      .from('ledger_transactions')
-      .select('id, updated_at')
-      .eq('household_id', householdId)
-      .eq('account_id', accountId)
-      .eq('source', 'import')
-      .in('id', chunk);
-
-    if (error) throw new Error(error.message);
-    if (!data || data.length !== chunk.length) {
-      throw new Error('Import batch could not be verified. Try importing again.');
-    }
-    for (const row of data) {
-      verified.push({ id: row.id, updated_at: row.updated_at });
-    }
-  }
-
-  return verified;
 }
 
 export async function fetchLedgerImportContext(
@@ -320,9 +293,11 @@ export async function commitLedgerImportChunk(input: {
   }
 
   try {
+    const supabase = await createClient();
     const guard = await loadImportCategoryGuard(
       currentUser.household_id,
       input.accountId,
+      supabase,
     );
     const allowed = spendCategoryIdSet(guard.spendCategories);
     return insertLedgerImportChunk(
@@ -356,10 +331,13 @@ export async function finalizeLedgerImportBatch(input: {
   let verifiedTransactions: ImportBatchSnapshot['transactions'];
   try {
     await assertAccountInHousehold(currentUser.household_id, input.accountId);
-    verifiedTransactions = await verifyImportedLedgerTransactions(
-      currentUser.household_id,
-      input.accountId,
-      input.transactions,
+    verifiedTransactions = await withUser(currentUser.id, (db) =>
+      verifyImportedLedgerBatchRows(
+        db.sql,
+        db.householdId,
+        input.accountId,
+        input.transactions,
+      ),
     );
   } catch (error) {
     return {
