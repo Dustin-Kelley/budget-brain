@@ -76,7 +76,13 @@ export default async function SettingsPage({
         <div className='bb-kicker mb-3'>API keys</div>
         <p className='mb-3 text-[13.5px] text-[var(--bb-sub)]'>
           A personal key lets an advisor read and update this household. Copy
-          the key when you create it. It is not shown again.
+          the key when you create it. It is not shown again.{' '}
+          <a
+            href='/docs/api'
+            className='text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2 hover:decoration-[var(--bb-text)]'
+          >
+            API reference
+          </a>
         </p>
         <Suspense
           fallback={
