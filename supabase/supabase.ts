@@ -855,6 +855,10 @@ export type Database = {
         }
         Returns: string
       }
+      lock_household_activity_for_undo: {
+        Args: { p_activity_id: string }
+        Returns: Database['public']['Tables']['household_activity']['Row'][]
+      }
       mark_household_activity_reverted: {
         Args: { p_activity_id: string }
         Returns: undefined

@@ -30,11 +30,8 @@ async function currentEntityUpdatedAt(
 
 export async function undoHouseholdActivity(db: UserDb, activityId: string): Promise<ApiResult> {
   const locked = await db.sql.query<ActivityRow>(
-    `select *
-     from public.household_activity
-     where id = $1 and household_id = $2
-     for update`,
-    [activityId, db.householdId],
+    `select * from public.lock_household_activity_for_undo($1::uuid)`,
+    [activityId],
   );
   const row = locked.rows[0];
   if (!row) {

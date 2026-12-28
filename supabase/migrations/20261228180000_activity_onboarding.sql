@@ -118,12 +118,35 @@ declare
   uid uuid := auth.uid();
   hid uuid := public.current_household_id();
   new_id uuid;
+  actor text := p_actor_type;
+  key_id uuid := p_actor_api_key_id;
+  key_label text := p_actor_api_key_label;
 begin
   if uid is null then
     raise exception 'not authenticated';
   end if;
   if hid is null then
     raise exception 'no household';
+  end if;
+  if actor = 'agent' then
+    if key_id is null then
+      raise exception 'agent activity requires api key';
+    end if;
+    if not exists (
+      select 1
+      from public.api_keys k
+      where k.id = key_id
+        and k.user_id = uid
+        and k.household_id = hid
+        and k.revoked_at is null
+    ) then
+      raise exception 'invalid api key for activity';
+    end if;
+    select k.label into key_label from public.api_keys k where k.id = key_id;
+  else
+    actor := 'user';
+    key_id := null;
+    key_label := null;
   end if;
   insert into public.household_activity (
     household_id,
@@ -142,10 +165,10 @@ begin
     reversible
   ) values (
     hid,
-    p_actor_type,
+    actor,
     uid,
-    p_actor_api_key_id,
-    p_actor_api_key_label,
+    key_id,
+    key_label,
     p_action,
     p_entity_type,
     p_entity_id,
@@ -184,9 +207,38 @@ begin
   set reverted_at = now(),
       revert_error = null
   where id = p_activity_id
-    and household_id = hid;
+    and household_id = hid
+    and reverted_at is null;
 end;
 $$;
+
+create or replace function public.lock_household_activity_for_undo(p_activity_id uuid)
+returns setof public.household_activity
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hid uuid := public.current_household_id();
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+  if hid is null then
+    raise exception 'no household';
+  end if;
+  return query
+  select *
+  from public.household_activity
+  where id = p_activity_id
+    and household_id = hid
+  for update;
+end;
+$$;
+
+revoke all on function public.lock_household_activity_for_undo(uuid) from public;
+revoke all on function public.lock_household_activity_for_undo(uuid) from anon;
+grant execute on function public.lock_household_activity_for_undo(uuid) to authenticated;
 
 revoke all on function public.mark_household_activity_reverted(uuid) from public;
 revoke all on function public.mark_household_activity_reverted(uuid) from anon;

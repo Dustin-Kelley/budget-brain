@@ -124,7 +124,7 @@ export type ApiKeyRow = {
 
 export async function lookupApiKey(hash: string): Promise<ApiKeyRow | null> {
   const result = await getPool().query<ApiKeyRow>(
-    `select id, user_id, household_id, scopes, revoked_at
+    `select id, user_id, household_id, scopes, revoked_at, label
      from bb_private.lookup_api_key($1)`,
     [hash],
   );

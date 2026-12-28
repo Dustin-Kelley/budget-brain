@@ -16,6 +16,7 @@ import { DEFAULT_API_SCOPES } from '@/lib/api/scopes';
 import {
   ONBOARDING_DONE_COOKIE,
   onboardingDoneCookieOptions,
+  onboardingDoneCookieValue,
 } from '@/lib/onboarding/onboardingCookie';
 
 export type StarterEnvelope = {
@@ -168,7 +169,11 @@ export async function completeOnboarding(input: { skippedConnect?: boolean }) {
   }
 
   const cookieStore = await cookies();
-  cookieStore.set(ONBOARDING_DONE_COOKIE, '1', onboardingDoneCookieOptions());
+  cookieStore.set(
+    ONBOARDING_DONE_COOKIE,
+    onboardingDoneCookieValue(user.id),
+    onboardingDoneCookieOptions(),
+  );
 
   revalidatePath('/', 'layout');
   redirect('/');

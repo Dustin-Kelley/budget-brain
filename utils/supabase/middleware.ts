@@ -3,7 +3,9 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 import {
   ONBOARDING_DONE_COOKIE,
+  isOnboardingDoneForUser,
   onboardingDoneCookieOptions,
+  onboardingDoneCookieValue,
 } from '@/lib/onboarding/onboardingCookie'
 
 const PWA_PATHS = new Set(['/manifest.webmanifest', '/sw.js', '/offline'])
@@ -72,7 +74,11 @@ export async function updateSession(request: NextRequest) {
   const userId = typeof claims?.sub === 'string' ? claims.sub : null
 
   const onboardingCookieDone =
-    request.cookies.get(ONBOARDING_DONE_COOKIE)?.value === '1'
+    userId &&
+    isOnboardingDoneForUser(
+      request.cookies.get(ONBOARDING_DONE_COOKIE)?.value,
+      userId,
+    )
 
   if (
     userId &&
@@ -94,7 +100,7 @@ export async function updateSession(request: NextRequest) {
     if (profile?.onboarding_completed_at) {
       supabaseResponse.cookies.set(
         ONBOARDING_DONE_COOKIE,
-        '1',
+        onboardingDoneCookieValue(userId),
         onboardingDoneCookieOptions(),
       )
     } else if (profile && !profile.onboarding_completed_at) {
