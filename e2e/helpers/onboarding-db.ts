@@ -2,6 +2,10 @@ import pg from 'pg';
 
 const { Client } = pg;
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function markOnboardingComplete(email: string) {
   const connectionString =
     process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
@@ -22,4 +26,19 @@ export async function markOnboardingComplete(email: string) {
   } finally {
     await client.end();
   }
+}
+
+export async function markOnboardingCompleteWhenReady(email: string, timeoutMs = 20_000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastError: unknown;
+  while (Date.now() < deadline) {
+    try {
+      await markOnboardingComplete(email);
+      return;
+    } catch (error) {
+      lastError = error;
+      await sleep(500);
+    }
+  }
+  throw lastError ?? new Error(`Timed out waiting for user row for ${email}`);
 }

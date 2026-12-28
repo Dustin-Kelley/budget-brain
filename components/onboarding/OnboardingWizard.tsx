@@ -91,13 +91,20 @@ export function OnboardingWizard({
     setStep(next);
   }
 
+  async function finishOnboarding(skippedConnect: boolean) {
+    const result = await completeOnboarding({ skippedConnect });
+    if (result && !result.ok) {
+      setError(result.error);
+    }
+  }
+
   function skipAll() {
     startTransition(async () => {
       if (connectOnly) {
         window.location.href = '/';
         return;
       }
-      await completeOnboarding({ skippedConnect: true });
+      await finishOnboarding(true);
     });
   }
 
@@ -412,7 +419,7 @@ export function OnboardingWizard({
                           window.location.href = '/';
                           return;
                         }
-                        await completeOnboarding({ skippedConnect: true });
+                        await finishOnboarding(true);
                       });
                     }}
                   >
@@ -448,7 +455,7 @@ export function OnboardingWizard({
                     className='mt-6'
                     onClick={() => {
                       startTransition(async () => {
-                        await completeOnboarding({ skippedConnect: false });
+                        await finishOnboarding(false);
                       });
                     }}
                   >
@@ -479,7 +486,7 @@ export function OnboardingWizard({
                       variant='outline'
                       onClick={() => {
                         startTransition(async () => {
-                          await completeOnboarding({ skippedConnect: false });
+                          await finishOnboarding(false);
                         });
                       }}
                     >
