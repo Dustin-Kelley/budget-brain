@@ -77,8 +77,9 @@ openai_api_key = "env(OPENAI_API_KEY)"
 # are monitored, and you can view the emails that would have been sent from the web interface.
 [local_smtp]
 enabled = true
-# Port to use for the email testing server web interface.
-port = 54324
+# Port to use for the email testing server web interface (API + UI).
+# Avoid 54324 on shared CI runners where the default mailpit port can conflict.
+port = 54330
 # Uncomment to expose additional ports for testing user applications that send emails.
 # smtp_port = 54325
 # pop3_port = 54326

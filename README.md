@@ -64,7 +64,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). Use `localhost`, not `127.0.0.1`, so the auth cookie stays on one host.
 
-Local sign-in does not send real email. The code and the sign-in link show up in Mailpit at [http://localhost:54324](http://localhost:54324).
+Local sign-in does not send real email. The code and sign-in link show up in Mailpit at the URL from `supabase status -o env` (`MAILPIT_URL`, port 54330 by default).
 
 | Command | What it does |
 | --- | --- |

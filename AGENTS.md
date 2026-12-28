@@ -33,7 +33,8 @@ Two services must run for the app to work end to end:
    - `sudo dockerd > /tmp/dockerd.log 2>&1 &` (only if `docker info` fails)
    - `sudo supabase start` (run from `/workspace`; applies migrations + config)
    - Stop/reset with `sudo supabase stop --no-backup` then `sudo supabase start`.
-   - Studio: http://localhost:54323 ; Mailpit (emails): http://localhost:54324
+   - Studio: http://localhost:54323 ; Mailpit (emails): check `MAILPIT_URL` from
+     `supabase status -o env` (port 54330 in `supabase/config.toml`)
 2. Next.js dev server: `npm run dev` (serves http://localhost:3000).
 
 The dev server needs `.env.local` (git-ignored). If it is missing, recreate it
@@ -92,7 +93,7 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
 - Email OTP login: local Supabase does not send real email. A custom local
   template (`supabase/templates/magic_link.html`, wired in `supabase/config.toml`)
   surfaces both the 6-digit code and a "Sign in" link to the app's
-  `/auth/confirm` route. Read them at Mailpit (http://localhost:54324).
+  `/auth/confirm` route. Read them at the Mailpit URL from `supabase status -o env`.
 - Use `localhost` (not `127.0.0.1`) consistently for the app in the browser;
   mixing the two hosts splits auth cookies and breaks the session. `site_url`
   in `supabase/config.toml` is set to `http://localhost:3000` for this reason.

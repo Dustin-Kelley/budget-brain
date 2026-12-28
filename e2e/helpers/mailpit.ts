@@ -1,4 +1,4 @@
-const DEFAULT_MAILPIT = 'http://127.0.0.1:54324';
+const DEFAULT_MAILPIT = 'http://127.0.0.1:54330';
 
 function mailpitBase() {
   return (process.env.MAILPIT_URL ?? DEFAULT_MAILPIT).replace(/\/$/, '');

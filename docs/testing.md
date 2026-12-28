@@ -27,7 +27,7 @@ eval "$(bash scripts/ci/write-github-env.sh)"
 
 Optional: write them into `.env.local` for `npm run dev` (see README). Integration and e2e tests read `DATABASE_URL` and the `NEXT_PUBLIC_SUPABASE_*` values from the environment.
 
-Mailpit (local email) is at [http://localhost:54324](http://localhost:54324). Playwright sign-in tests read the magic link from Mailpit’s HTTP API (`MAILPIT_URL`, default `http://127.0.0.1:54324`). No real email is sent.
+Mailpit (local email) is at the URL from `MAILPIT_URL` in `supabase status -o env` (config default web/API port **54330** in `supabase/config.toml`). Playwright polls Mailpit’s HTTP API; no real email is sent.
 
 ## Unit tests (no database)
 
