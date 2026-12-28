@@ -1,6 +1,6 @@
 # Budget Brain agent skill
 
-Use the HTTP API at `{APP_ORIGIN}/api/v1`. Send `Authorization: Bearer bb_live_...`.
+Use the API at `{APP_ORIGIN}/api/v1`. Send `Authorization: Bearer bb_live_...`.
 
 ## Before you write
 

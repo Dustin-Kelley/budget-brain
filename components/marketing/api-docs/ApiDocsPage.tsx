@@ -90,7 +90,7 @@ export function ApiDocsPage() {
         <div className='api-docs-prose max-w-none mb-10'>
           <p className='landing-pill inline-flex'>
             <span className='landing-pill-dot' aria-hidden />
-            Agent HTTP API
+            Agent API
           </p>
           <h1 className='landing-h1 mt-4 text-left'>Budget Brain API</h1>
           <p className='landing-sub mt-4 text-left max-w-2xl'>

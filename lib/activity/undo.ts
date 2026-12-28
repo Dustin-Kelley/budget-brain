@@ -61,7 +61,16 @@ export async function undoHouseholdActivity(db: UserDb, activityId: string): Pro
     );
   }
 
-  if (row.action === 'update' && row.entity_updated_at && exists) {
+  if (row.action === 'create' && !exists) {
+    return problem(
+      409,
+      'conflict',
+      'Record missing',
+      'That record is already gone, so there is nothing to undo.',
+    );
+  }
+
+  if (row.entity_updated_at && exists) {
     const stamp = new Date(row.entity_updated_at).getTime();
     const current = new Date(exists).getTime();
     if (!Number.isNaN(stamp) && !Number.isNaN(current) && stamp !== current) {
@@ -74,6 +83,12 @@ export async function undoHouseholdActivity(db: UserDb, activityId: string): Pro
     }
   }
 
+  if (row.action === 'create') {
+    const blocked = await createUndoBlocked(db, row.entity_type, row.entity_id);
+    if (blocked) return blocked;
+  }
+
+  await db.sql.query('savepoint bb_activity_undo');
   try {
     if (row.action === 'create') {
       await deleteEntity(db, row.entity_type, row.entity_id);
@@ -83,12 +98,8 @@ export async function undoHouseholdActivity(db: UserDb, activityId: string): Pro
       await applySnapshot(db, row.entity_type, row.before_snapshot);
     }
 
-    await db.sql.query(
-      `update public.household_activity
-       set reverted_at = now(), revert_error = null
-       where id = $1`,
-      [row.id],
-    );
+    await db.sql.query('release savepoint bb_activity_undo');
+    await markReverted(db, row.id);
 
     return {
       status: 200,
@@ -100,17 +111,58 @@ export async function undoHouseholdActivity(db: UserDb, activityId: string): Pro
       },
     };
   } catch (error) {
+    await db.sql.query('rollback to savepoint bb_activity_undo');
     const message = error instanceof Error ? error.message : 'Undo failed';
     await markRevertFailed(db, row.id, message);
     return problem(500, 'internal-error', 'Undo failed', message);
   }
 }
 
+async function createUndoBlocked(
+  db: UserDb,
+  entityType: ActivityRow['entity_type'],
+  entityId: string,
+): Promise<ApiResult | null> {
+  if (entityType === 'category') {
+    const dependants = await db.sql.query<{ count: string }>(
+      `select count(*)::text as count from public.line_items where category_id = $1`,
+      [entityId],
+    );
+    if (Number(dependants.rows[0]?.count ?? 0) > 0) {
+      return problem(
+        409,
+        'conflict',
+        'Cannot undo',
+        'This group has budget items now, so undo would remove more than the agent created.',
+      );
+    }
+  }
+  if (entityType === 'line_item') {
+    const dependants = await db.sql.query<{ count: string }>(
+      `select count(*)::text as count from public.transactions where line_item_id = $1`,
+      [entityId],
+    );
+    if (Number(dependants.rows[0]?.count ?? 0) > 0) {
+      return problem(
+        409,
+        'conflict',
+        'Cannot undo',
+        'This item has transactions linked now, so undo is not safe.',
+      );
+    }
+  }
+  return null;
+}
+
+async function markReverted(db: UserDb, id: string) {
+  await db.sql.query(`select public.mark_household_activity_reverted($1)`, [id]);
+}
+
 async function markRevertFailed(db: UserDb, id: string, message: string) {
-  await db.sql.query(
-    `update public.household_activity set revert_error = $2 where id = $1`,
-    [id, message.slice(0, 500)],
-  );
+  await db.sql.query(`select public.mark_household_activity_revert_failed($1, $2)`, [
+    id,
+    message.slice(0, 500),
+  ]);
 }
 
 async function deleteEntity(db: UserDb, entityType: ActivityRow['entity_type'], id: string) {

@@ -838,6 +838,31 @@ export type Database = {
         Args: { household_name: string }
         Returns: undefined
       }
+      insert_household_activity: {
+        Args: {
+          p_actor_type: string
+          p_action: string
+          p_entity_type: string
+          p_entity_id: string
+          p_month_param: string | null
+          p_summary: string
+          p_before_snapshot: Json | null
+          p_after_snapshot: Json | null
+          p_entity_updated_at: string | null
+          p_reversible: boolean
+          p_actor_api_key_id: string | null
+          p_actor_api_key_label: string | null
+        }
+        Returns: string
+      }
+      mark_household_activity_reverted: {
+        Args: { p_activity_id: string }
+        Returns: undefined
+      }
+      mark_household_activity_revert_failed: {
+        Args: { p_activity_id: string; p_message: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

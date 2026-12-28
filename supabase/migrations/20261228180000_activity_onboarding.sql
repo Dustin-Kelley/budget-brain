@@ -90,29 +90,136 @@ create policy household_activity_select
   to authenticated
   using (household_id = public.current_household_id());
 
-create policy household_activity_insert
-  on public.household_activity
-  for insert
-  to authenticated
-  with check (
-    household_id = public.current_household_id()
-    and actor_user_id = (select auth.uid())
-  );
-
-create policy household_activity_update
-  on public.household_activity
-  for update
-  to authenticated
-  using (household_id = public.current_household_id())
-  with check (household_id = public.current_household_id());
-
 revoke all on table public.household_activity from public;
 revoke all on table public.household_activity from anon;
-grant select, insert, update on table public.household_activity to authenticated;
+grant select on table public.household_activity to authenticated;
+
+-- Append-only audit log: inserts and revert marks go through security definer RPCs.
+create or replace function public.insert_household_activity(
+  p_actor_type text,
+  p_action text,
+  p_entity_type text,
+  p_entity_id uuid,
+  p_month_param text,
+  p_summary text,
+  p_before_snapshot jsonb,
+  p_after_snapshot jsonb,
+  p_entity_updated_at timestamptz,
+  p_reversible boolean,
+  p_actor_api_key_id uuid,
+  p_actor_api_key_label text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  hid uuid := public.current_household_id();
+  new_id uuid;
+begin
+  if uid is null then
+    raise exception 'not authenticated';
+  end if;
+  if hid is null then
+    raise exception 'no household';
+  end if;
+  insert into public.household_activity (
+    household_id,
+    actor_type,
+    actor_user_id,
+    actor_api_key_id,
+    actor_api_key_label,
+    action,
+    entity_type,
+    entity_id,
+    month_param,
+    summary,
+    before_snapshot,
+    after_snapshot,
+    entity_updated_at,
+    reversible
+  ) values (
+    hid,
+    p_actor_type,
+    uid,
+    p_actor_api_key_id,
+    p_actor_api_key_label,
+    p_action,
+    p_entity_type,
+    p_entity_id,
+    p_month_param,
+    p_summary,
+    p_before_snapshot,
+    p_after_snapshot,
+    p_entity_updated_at,
+    coalesce(p_reversible, true)
+  )
+  returning id into new_id;
+  return new_id;
+end;
+$$;
+
+revoke all on function public.insert_household_activity(
+  text, text, text, uuid, text, text, jsonb, jsonb, timestamptz, boolean, uuid, text
+) from public;
+revoke all on function public.insert_household_activity(
+  text, text, text, uuid, text, text, jsonb, jsonb, timestamptz, boolean, uuid, text
+) from anon;
+grant execute on function public.insert_household_activity(
+  text, text, text, uuid, text, text, jsonb, jsonb, timestamptz, boolean, uuid, text
+) to authenticated;
+
+create or replace function public.mark_household_activity_reverted(p_activity_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hid uuid := public.current_household_id();
+begin
+  update public.household_activity
+  set reverted_at = now(),
+      revert_error = null
+  where id = p_activity_id
+    and household_id = hid;
+end;
+$$;
+
+revoke all on function public.mark_household_activity_reverted(uuid) from public;
+revoke all on function public.mark_household_activity_reverted(uuid) from anon;
+grant execute on function public.mark_household_activity_reverted(uuid) to authenticated;
+
+create or replace function public.mark_household_activity_revert_failed(
+  p_activity_id uuid,
+  p_message text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hid uuid := public.current_household_id();
+begin
+  update public.household_activity
+  set revert_error = left(coalesce(p_message, 'Undo failed'), 500)
+  where id = p_activity_id
+    and household_id = hid;
+end;
+$$;
+
+revoke all on function public.mark_household_activity_revert_failed(uuid, text) from public;
+revoke all on function public.mark_household_activity_revert_failed(uuid, text) from anon;
+grant execute on function public.mark_household_activity_revert_failed(uuid, text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- API key lookup returns label (for activity attribution)
 -- ---------------------------------------------------------------------------
+
+drop function if exists bb_private.lookup_api_key(text);
 
 create or replace function bb_private.lookup_api_key(p_hash text)
 returns table (
@@ -133,3 +240,9 @@ as $$
   where k.key_hash = p_hash
   limit 1;
 $$;
+
+revoke all on function bb_private.lookup_api_key(text) from public;
+revoke all on function bb_private.lookup_api_key(text) from anon;
+revoke all on function bb_private.lookup_api_key(text) from authenticated;
+revoke all on function bb_private.lookup_api_key(text) from service_role;
+grant execute on function bb_private.lookup_api_key(text) to postgres;

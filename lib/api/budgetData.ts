@@ -83,7 +83,8 @@ type TxnRow = {
   group_name: string | null;
 };
 
-function apiWriteActor(db: UserDb) {
+/** Transactions allow null created_by for agent writes; income and line items require auth.uid(). */
+function apiTransactionCreatedBy(db: UserDb) {
   return db.apiKeyId ? 'null' : 'auth.uid()';
 }
 
@@ -451,7 +452,7 @@ export async function createIncome(
   const inserted = await db.sql.query<IncomeRow & { updated_at: string }>(
     `insert into public.income
        (name, amount, created_by, api_key_id, household_id, month, year)
-     values ($1, $2, ${apiWriteActor(db)}, $3, public.current_household_id(), $4, $5)
+     values ($1, $2, auth.uid(), $3, public.current_household_id(), $4, $5)
      returning id, name, amount, updated_at`,
     [name, amount.amount, db.apiKeyId ?? null, month.monthNumber, month.year],
   );
@@ -525,11 +526,11 @@ export async function updateIncome(
     sets.push(`amount = $${params.length}`);
   }
   params.push(id);
-  const updated = await db.sql.query<IncomeRow & { month: number; year: number }>(
+  const updated = await db.sql.query<IncomeRow & { month: number; year: number; updated_at: string }>(
     `update public.income
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, amount, trunc(month)::int as month, trunc(year)::int as year`,
+     returning id, name, amount, updated_at, trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
   const row = updated.rows[0];
@@ -544,7 +545,7 @@ export async function updateIncome(
     summary: `Updated income ${row.name?.trim() || ''}`.trim(),
     beforeSnapshot: incomeSnapshot({ ...beforeRow, household_id: db.householdId }),
     afterSnapshot: incomeSnapshot({ ...row, household_id: db.householdId }),
-    entityUpdatedAt: beforeRow.updated_at,
+    entityUpdatedAt: row.updated_at,
   });
   return {
     status: 200,
@@ -701,11 +702,13 @@ export async function updateCategory(
     sets.push(`color = $${params.length}`);
   }
   params.push(id);
-  const updated = await db.sql.query<CategoryRow & { month: number; year: number }>(
+  const updated = await db.sql.query<
+    CategoryRow & { month: number; year: number; updated_at: string }
+  >(
     `update public.categories
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, color, sort_order, created_at,
+     returning id, name, color, sort_order, created_at, updated_at,
                trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
@@ -721,7 +724,7 @@ export async function updateCategory(
     summary: `Updated group ${row.name?.trim() || ''}`.trim(),
     beforeSnapshot: categorySnapshot(beforeRow),
     afterSnapshot: categorySnapshot(row),
-    entityUpdatedAt: beforeRow.updated_at,
+    entityUpdatedAt: row.updated_at,
   });
   return {
     status: 200,
@@ -838,7 +841,7 @@ export async function createLineItem(
   const inserted = await db.sql.query<ItemRow & { updated_at: string | null }>(
     `insert into public.line_items
        (name, category_id, created_by, api_key_id, planned_amount, month, year, due_day)
-     values ($1, $2, ${apiWriteActor(db)}, $3, 0, $4, $5, $6)
+     values ($1, $2, auth.uid(), $3, 0, $4, $5, $6)
      returning id, name, planned_amount, due_day, debt_id, category_id, created_at, updated_at`,
     [name, categoryId, db.apiKeyId ?? null, category.month, category.year, dueDay],
   );
@@ -947,11 +950,13 @@ export async function updateLineItem(
   }
 
   params.push(id);
-  const updated = await db.sql.query<ItemRow & { month: number; year: number }>(
+  const updated = await db.sql.query<
+    ItemRow & { month: number; year: number; updated_at: string }
+  >(
     `update public.line_items
      set ${sets.join(', ')}, updated_at = now()
      where id = $${params.length}
-     returning id, name, planned_amount, due_day, debt_id, category_id, created_at,
+     returning id, name, planned_amount, due_day, debt_id, category_id, created_at, updated_at,
                trunc(month)::int as month, trunc(year)::int as year`,
     params,
   );
@@ -967,7 +972,7 @@ export async function updateLineItem(
     summary: `Updated budget item ${row.name?.trim() || ''}`.trim(),
     beforeSnapshot: lineItemSnapshot(beforeRow),
     afterSnapshot: lineItemSnapshot(row),
-    entityUpdatedAt: beforeRow.updated_at,
+    entityUpdatedAt: row.updated_at,
   });
   return {
     status: 200,
@@ -1279,7 +1284,7 @@ export async function createTransaction(
          household_id, created_by, api_key_id, external_id, updated_at
        ) values (
          $1, $2, $3, $4, $5, $6, $7,
-         public.current_household_id(), ${apiWriteActor(db)}, $8, $9, now()
+         public.current_household_id(), ${apiTransactionCreatedBy(db)}, $8, $9, now()
        )
        returning id`,
       [
@@ -1453,7 +1458,7 @@ export async function updateTransaction(
     summary: `Updated transaction ${next.description?.trim() || next.type || ''}`.trim(),
     beforeSnapshot: beforeSnap,
     afterSnapshot: txnSnapshot({ ...next, household_id: db.householdId }),
-    entityUpdatedAt: row.updated_at,
+    entityUpdatedAt: next.updated_at,
   });
   return { status: 200, body: transactionJson(next, db.householdId) };
 }

@@ -234,7 +234,7 @@ export function OnboardingWizard({
                       {row.name}
                     </motion.span>
                     <Input
-                      className='w-[112px] text-right font-[family-name:var(--font-mono)] text-[13px]'
+                      className='w-[112px] text-right tabular-nums text-[13px]'
                       inputMode='decimal'
                       value={row.planned}
                       onChange={(event) => {
@@ -287,9 +287,7 @@ export function OnboardingWizard({
               <h1 className='bb-title text-[22px]'>How months work</h1>
               <p className='mt-3 text-[15px] leading-relaxed text-[var(--bb-text)]'>
                 Transactions are <strong>filed under a budget month</strong> like{' '}
-                <span className='font-[family-name:var(--font-mono)] text-[14px]'>
-                  January-2026
-                </span>
+                <span className='tabular-nums text-[14px]'>January-2026</span>
                 , even when the calendar date is different — that is the envelope you are spending
                 from.
               </p>
@@ -335,7 +333,7 @@ export function OnboardingWizard({
                 <div className='mt-5 space-y-4'>
                   <div className='rounded-[12px] border border-[var(--bb-line)] bg-[var(--bb-bg)] p-3'>
                     <p className='text-[12px] text-[var(--bb-dim)]'>Shown once — copy now</p>
-                    <p className='mt-1 break-all font-[family-name:var(--font-mono)] text-[13px]'>
+                    <p className='mt-1 break-all font-mono text-[13px]'>
                       {apiKey.token}
                     </p>
                     <Button

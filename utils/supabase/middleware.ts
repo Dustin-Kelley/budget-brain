@@ -1,6 +1,11 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+import {
+  ONBOARDING_DONE_COOKIE,
+  onboardingDoneCookieOptions,
+} from '@/lib/onboarding/onboardingCookie'
+
 const PWA_PATHS = new Set(['/manifest.webmanifest', '/sw.js', '/offline'])
 
 function isPwaPath(pathname: string) {
@@ -66,8 +71,12 @@ export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname
   const userId = typeof claims?.sub === 'string' ? claims.sub : null
 
+  const onboardingCookieDone =
+    request.cookies.get(ONBOARDING_DONE_COOKIE)?.value === '1'
+
   if (
     userId &&
+    !onboardingCookieDone &&
     !pathname.startsWith('/onboarding') &&
     !pathname.startsWith('/activity') &&
     !pathname.startsWith('/login') &&
@@ -82,7 +91,13 @@ export async function updateSession(request: NextRequest) {
       .eq('id', userId)
       .maybeSingle()
 
-    if (profile && !profile.onboarding_completed_at) {
+    if (profile?.onboarding_completed_at) {
+      supabaseResponse.cookies.set(
+        ONBOARDING_DONE_COOKIE,
+        '1',
+        onboardingDoneCookieOptions(),
+      )
+    } else if (profile && !profile.onboarding_completed_at) {
       const url = request.nextUrl.clone()
       url.pathname = '/onboarding'
       const redirectResponse = NextResponse.redirect(url)

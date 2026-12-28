@@ -20,32 +20,12 @@ export async function insertHouseholdActivity(
   input: ActivityWriteInput,
 ): Promise<string | null> {
   const result = await sql.query<{ id: string }>(
-    `insert into public.household_activity (
-       household_id,
-       actor_type,
-       actor_user_id,
-       actor_api_key_id,
-       actor_api_key_label,
-       action,
-       entity_type,
-       entity_id,
-       month_param,
-       summary,
-       before_snapshot,
-       after_snapshot,
-       entity_updated_at,
-       reversible
-     ) values (
-       $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-       $11::jsonb, $12::jsonb, $13, $14
-     )
-     returning id`,
+    `select public.insert_household_activity(
+       $1, $2, $3, $4, $5, $6,
+       $7::jsonb, $8::jsonb, $9, $10, $11, $12
+     ) as id`,
     [
-      db.householdId,
       input.actorType,
-      db.userId,
-      db.apiKeyId ?? null,
-      db.apiKeyLabel ?? null,
       input.action,
       input.entityType,
       input.entityId,
@@ -55,6 +35,8 @@ export async function insertHouseholdActivity(
       input.afterSnapshot ? JSON.stringify(input.afterSnapshot) : null,
       input.entityUpdatedAt ?? null,
       input.reversible ?? true,
+      db.apiKeyId ?? null,
+      db.apiKeyLabel ?? null,
     ],
   );
   return result.rows[0]?.id ?? null;

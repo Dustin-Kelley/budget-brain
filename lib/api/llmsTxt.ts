@@ -1,11 +1,11 @@
 /**
  * Plain-text agent index served at /llms.txt and GET /api/v1/llms.txt.
- * Keep accurate to the HTTP API v1 in lib/api/.
+ * Keep accurate to the API v1 in lib/api/.
  */
 
 export const LLMS_TXT = `# Budget Brain — agent guide
 
-Budget Brain is a household envelope budget. Your human signs in on the web; you read and update the same numbers through the HTTP API with their personal API key.
+Budget Brain is a household envelope budget. Your human signs in on the web; you read and update the same numbers through the API with their personal API key.
 
 Production base URL: https://www.budgetbrain.io/api/v1
 This file: https://www.budgetbrain.io/llms.txt
@@ -14,7 +14,7 @@ OpenAPI: GET /api/v1/openapi.json
 
 ## What an agent is here
 
-An agent is an AI assistant (ChatGPT, Claude, Grok, or similar) that can call HTTP APIs on the user's behalf. Budget Brain does not run models on household data; the user brings their own subscription and key.
+An agent is an AI assistant (ChatGPT, Claude, Grok, or similar) that can call web APIs on the user's behalf. Budget Brain does not run models on household data; the user brings their own subscription and key.
 
 ## House rules (always)
 

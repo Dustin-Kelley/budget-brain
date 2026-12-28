@@ -3,9 +3,7 @@
 import { createClient } from '@/utils/supabase/server';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import type { ActivityAction, ActivityEntityType } from '@/lib/activity/types';
-import type { Database } from '@/supabase/supabase';
-
-type ActivityInsert = Database['public']['Tables']['household_activity']['Insert'];
+import type { Json } from '@/types/supabase';
 
 export async function logUserActivity(input: {
   action: ActivityAction;
@@ -22,21 +20,20 @@ export async function logUserActivity(input: {
   if (!currentUser?.household_id) return;
 
   const supabase = await createClient();
-  const row: ActivityInsert = {
-    household_id: currentUser.household_id,
-    actor_type: 'user',
-    actor_user_id: currentUser.id,
-    action: input.action,
-    entity_type: input.entityType,
-    entity_id: input.entityId,
-    month_param: input.monthParam ?? null,
-    summary: input.summary,
-    before_snapshot: (input.beforeSnapshot ?? null) as ActivityInsert['before_snapshot'],
-    after_snapshot: (input.afterSnapshot ?? null) as ActivityInsert['after_snapshot'],
-    entity_updated_at: input.entityUpdatedAt ?? null,
-    reversible: input.reversible ?? true,
-  };
-  const { error } = await supabase.from('household_activity').insert(row);
+  const { error } = await supabase.rpc('insert_household_activity', {
+    p_actor_type: 'user',
+    p_action: input.action,
+    p_entity_type: input.entityType,
+    p_entity_id: input.entityId,
+    p_month_param: input.monthParam ?? null,
+    p_summary: input.summary,
+    p_before_snapshot: (input.beforeSnapshot ?? null) as Json,
+    p_after_snapshot: (input.afterSnapshot ?? null) as Json,
+    p_entity_updated_at: input.entityUpdatedAt ?? null,
+    p_reversible: input.reversible ?? true,
+    p_actor_api_key_id: null,
+    p_actor_api_key_label: null,
+  });
 
   if (error && !isMissingActivityTable(error)) {
     console.error('logUserActivity', error);
@@ -48,7 +45,9 @@ function isMissingActivityTable(error: { code?: string; message?: string }) {
   return (
     error.code === 'PGRST205' ||
     error.code === '42P01' ||
+    error.code === '42883' ||
     message.includes('household_activity') ||
+    message.includes('insert_household_activity') ||
     message.includes('does not exist')
   );
 }

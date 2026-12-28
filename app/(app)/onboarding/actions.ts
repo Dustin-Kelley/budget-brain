@@ -8,9 +8,15 @@ import { revalidateBudgetViews } from '@/app/mutations/revalidateAppPaths';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { parseMonthParam, toMonthParam } from '@/lib/budget/month';
 import { BUDGET_CALENDAR_TIME_ZONE, calendarMonthInTimeZone } from '@/lib/budget/projection';
+import { cookies } from 'next/headers';
+
 import { createClient } from '@/utils/supabase/server';
 import { createApiKeyAction } from '@/app/(app)/settings/apiKeyActions';
 import { DEFAULT_API_SCOPES } from '@/lib/api/scopes';
+import {
+  ONBOARDING_DONE_COOKIE,
+  onboardingDoneCookieOptions,
+} from '@/lib/onboarding/onboardingCookie';
 
 export type StarterEnvelope = {
   lineItemId: string;
@@ -90,16 +96,33 @@ export async function saveOnboardingBudget(input: {
   const { monthNumber, year } = parsed;
 
   const incomeName = input.incomeName.trim() || 'Paycheck';
-  const { error: incomeError } = await supabase.from('income').insert({
-    name: incomeName,
-    amount: input.incomeAmount,
-    household_id: currentUser.household_id,
-    month: monthNumber,
-    year,
-    created_by: currentUser.id,
-  });
-  if (incomeError) {
-    return { ok: false as const, error: 'Could not save income.' };
+  const { data: existingIncome } = await supabase
+    .from('income')
+    .select('id')
+    .eq('household_id', currentUser.household_id)
+    .eq('month', monthNumber)
+    .eq('year', year);
+
+  if (existingIncome?.length) {
+    const { error: incomeError } = await supabase
+      .from('income')
+      .update({ name: incomeName, amount: input.incomeAmount })
+      .eq('id', existingIncome[0].id);
+    if (incomeError) {
+      return { ok: false as const, error: 'Could not save income.' };
+    }
+  } else {
+    const { error: incomeError } = await supabase.from('income').insert({
+      name: incomeName,
+      amount: input.incomeAmount,
+      household_id: currentUser.household_id,
+      month: monthNumber,
+      year,
+      created_by: currentUser.id,
+    });
+    if (incomeError) {
+      return { ok: false as const, error: 'Could not save income.' };
+    }
   }
 
   for (const envelope of input.envelopes) {
@@ -144,8 +167,25 @@ export async function completeOnboarding(input: { skippedConnect?: boolean }) {
     return { ok: false as const, error: 'Could not finish onboarding.' };
   }
 
+  const cookieStore = await cookies();
+  cookieStore.set(ONBOARDING_DONE_COOKIE, '1', onboardingDoneCookieOptions());
+
   revalidatePath('/', 'layout');
   redirect('/');
+}
+
+export async function loadOnboardingJoinerHint() {
+  const { currentUser } = await getCurrentUser();
+  if (!currentUser) return { joiningMember: false as const };
+
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from('users')
+    .select('id', { count: 'exact', head: true })
+    .eq('household_id', currentUser.household_id);
+
+  if (error) return { joiningMember: false as const };
+  return { joiningMember: (count ?? 0) > 1 };
 }
 
 export async function checkFirstAgentActivity(sinceIso: string) {
