@@ -103,8 +103,9 @@ Production deploys from `main` to Vercel (`https://budget-brain-kappa.vercel.app
   link is one-time use.
 - Email OTP confirm redirects signed-in users to `/` (not `/welcome`). New users
   with null `onboarding_completed_at` are redirected to `/onboarding` until they
-  finish or choose **Skip for now**. E2e saves auth storage only after onboarding
-  is skipped or completed.
+  finish or choose **Skip for now**. E2e `auth.setup` marks onboarding complete in
+  local Postgres before saving storage state; the sign-in spec still checks the
+  onboarding screen after Mailpit auth.
 - Marketing intro is `/welcome`; the signed-in overview is `/`, accounts/import
   at `/accounts`, ledger at `/transactions`, the envelope planner at `/plan`, and
   debts at `/debts`.

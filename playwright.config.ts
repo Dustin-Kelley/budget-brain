@@ -30,6 +30,7 @@ export default defineConfig({
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
+      timeout: 60_000,
     },
     {
       name: 'authenticated',

@@ -78,7 +78,7 @@ npm run test:e2e
 3. The test helper polls Mailpit (`/api/v1/search` and `/api/v1/message/{id}`), extracts the `/auth/confirm?...` magic link from the HTML template, and opens it in the browser.
 4. The app verifies the OTP, registers a household for new users, and sets the session cookie.
 
-The dedicated `sign-in` project runs that flow end to end. Other signed-in tests reuse a saved storage state from `e2e/auth.setup.ts`.
+The dedicated `sign-in` project runs that flow end to end and asserts the onboarding gate (`Skip for now`). Other signed-in tests reuse storage state from `e2e/auth.setup.ts`, which marks `onboarding_completed_at` on the local database for the test user (no hosted data) before saving cookies.
 
 ### E2e coverage (smoke)
 
