@@ -1,4 +1,15 @@
+import type { CSSProperties } from 'react';
+
+import { DEFAULT_BUDGET_GROUPS } from '@/lib/budget/defaults';
+import { resolveCategoryColor } from '@/lib/category-colors';
+
 import { MockSpendBar } from './shared';
+
+const foodGroupIndex = DEFAULT_BUDGET_GROUPS.findIndex((group) => group.name === 'Food');
+const foodCategoryColor = resolveCategoryColor(
+  null,
+  foodGroupIndex >= 0 ? foodGroupIndex : 4,
+);
 
 /** Compact budget card for the landing hero — shows Groceries updated after agent log. */
 
@@ -37,10 +48,15 @@ export function HeroBudgetMockup({ className = '' }: { className?: string }) {
         </div>
         <div
           className='rounded-lg border p-2.5 landing-hero-grocery-pulse'
-          style={{ borderColor: 'var(--mock-indigo)' }}
+          style={
+            {
+              borderColor: 'var(--landing-border)',
+              '--landing-food-cat': foodCategoryColor,
+            } as CSSProperties
+          }
         >
           <div className='mb-2 flex items-center gap-1.5 text-[10px] font-semibold'>
-            <span className='size-2 rounded-sm bg-[#e87040]' />
+            <span className='size-2 rounded-sm' style={{ background: foodCategoryColor }} />
             <span className='flex-1'>Food</span>
             <span>$714.00 spent</span>
           </div>
@@ -52,7 +68,7 @@ export function HeroBudgetMockup({ className = '' }: { className?: string }) {
             <p className='mt-1 text-[9px]' style={{ color: 'var(--mock-good)' }}>
               +$64 Costco · filed in December
             </p>
-            <MockSpendBar pct={88} color='#e87040' />
+            <MockSpendBar pct={88} color={foodCategoryColor} />
           </div>
         </div>
       </div>

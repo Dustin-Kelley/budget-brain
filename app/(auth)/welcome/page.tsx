@@ -7,7 +7,7 @@ const description =
 
 const siteUrl =
   process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-  'https://budget-brain-kappa.vercel.app';
+  'https://www.budgetbrain.io';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

@@ -214,8 +214,8 @@
   height: 55%;
   background: radial-gradient(
     ellipse at center,
-    color-mix(in srgb, var(--landing-indigo) 42%, transparent),
-    transparent 68%
+    color-mix(in srgb, var(--landing-indigo) 22%, transparent),
+    transparent 72%
   );
   pointer-events: none;
   z-index: 0;
@@ -319,8 +319,8 @@
 }
 
 .bb-landing .landing-agent-bubble-user {
-  background: color-mix(in srgb, var(--landing-indigo) 14%, var(--landing-card));
-  border: 1px solid color-mix(in srgb, var(--landing-indigo) 22%, transparent);
+  background: color-mix(in srgb, var(--landing-text) 6%, var(--landing-card));
+  border: 1px solid var(--landing-border);
   align-self: flex-end;
   max-width: 92%;
 }
@@ -423,13 +423,13 @@
 
 @keyframes landing-grocery-glow {
   from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--landing-indigo) 0%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--landing-food-cat, var(--landing-border)) 0%, transparent);
   }
   40% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--landing-indigo) 35%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--landing-food-cat, var(--landing-border)) 45%, transparent);
   }
   to {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--landing-indigo) 0%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--landing-food-cat, var(--landing-border)) 0%, transparent);
   }
 }
 

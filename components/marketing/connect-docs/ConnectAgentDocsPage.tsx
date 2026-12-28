@@ -25,7 +25,7 @@ const STARTER_PROMPTS = [
   },
   {
     title: 'Quick expense log',
-    body: `I spent $42 on gas today. Log it in the current budget month under Transportation › Gas with kind expense. Confirm the envelope balance after.`,
+    body: `I spent $42 on gas today. Read GET /api/v1/context/budget-month?month=December-2026 first, then log it under Transportation › Gas with kind expense for that month. Confirm the envelope balance after.`,
   },
 ] as const;
 
