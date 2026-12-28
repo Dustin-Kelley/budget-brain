@@ -27,7 +27,7 @@ export function CopyBlock({ code }: { code: string }) {
         onClick={onCopy}
         aria-describedby={statusId}
       >
-        Copy
+        {copied ? 'Copied' : 'Copy'}
       </button>
       <p id={statusId} className='sr-only' aria-live='polite' aria-atomic='true'>
         {copied ? 'Copied to clipboard' : ''}
