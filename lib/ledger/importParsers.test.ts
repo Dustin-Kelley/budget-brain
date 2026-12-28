@@ -63,6 +63,19 @@ DEBIT,01/15/2026,Real memo,-12.34`;
     assert.equal(rows[0].description, 'Real memo');
   });
 
+  it('keeps occurrence suffix when description is very long', () => {
+    const long = 'X'.repeat(200);
+    const csv = `date,amount,description
+2026-02-01,-1.00,${long}
+2026-02-01,-1.00,${long}`;
+
+    const rows = parseBankCsv(csv);
+    assert.equal(rows.length, 2);
+    assert.notEqual(rows[0].externalId, rows[1].externalId);
+    assert.match(rows[0].externalId ?? '', /-0$/);
+    assert.match(rows[1].externalId ?? '', /-1$/);
+  });
+
   it('uses transaction id when present', () => {
     const csv = `date,amount,description,transactionid
 2026-02-01,-3.00,Fee,abc-123`;

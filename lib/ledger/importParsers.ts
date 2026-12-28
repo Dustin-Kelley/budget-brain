@@ -56,7 +56,9 @@ function syntheticExternalId(
   const base = `${prefix}-${postedAt}-${amount}-${description}`;
   const n = tallies.get(base) ?? 0;
   tallies.set(base, n + 1);
-  return `${base}-${n}`.slice(0, 180);
+  const maxBaseLen = 180 - 1 - String(n).length;
+  const truncatedBase = base.slice(0, maxBaseLen);
+  return `${truncatedBase}-${n}`;
 }
 
 function splitCsvLine(line: string): string[] {
