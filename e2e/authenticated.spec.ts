@@ -59,7 +59,8 @@ test.describe('signed-in flows', () => {
     await expect(page.getByRole('heading', { name: 'Transactions', exact: true })).toBeVisible();
   });
 
-  const e2eEmptyMonth = 'January-2099';
+  /** Not used by `adds income and updates totals` (January-2099). */
+  const e2eEmptyMonth = 'February-2099';
 
   test('empty states on an unused month', async ({ page }) => {
     await page.goto(`/?month=${e2eEmptyMonth}`);
@@ -71,7 +72,7 @@ test.describe('signed-in flows', () => {
     await page.goto(`/plan?month=${e2eEmptyMonth}`);
     await expect(page.getByTestId('empty-state-budget')).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'No budget for January yet' }),
+      page.getByRole('heading', { name: 'No budget for February yet' }),
     ).toBeVisible();
 
     await page.goto(`/transactions?month=${e2eEmptyMonth}`);
