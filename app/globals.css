@@ -671,8 +671,9 @@
     outline-color: var(--bb-bad);
   }
   .bb-ghost[data-copied='true'] {
-    border-color: var(--bb-good);
-    color: var(--bb-good-text);
+    border-color: var(--bb-accent);
+    color: var(--bb-outline-button-fg);
+    background: var(--bb-accent-tint);
   }
   .bb-ghost:disabled,
   .bb-solid:disabled {
