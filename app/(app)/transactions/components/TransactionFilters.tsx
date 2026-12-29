@@ -21,6 +21,7 @@ export function TransactionFilters({
   onSearch,
   onUpdate,
   onClear,
+  topBar = false,
 }: {
   query: TransactionListQuery;
   groups: BudgetGroup[];
@@ -31,6 +32,7 @@ export function TransactionFilters({
   onSearch: (value: string) => void;
   onUpdate: (patch: Partial<TransactionListQuery>) => void;
   onClear: () => void;
+  topBar?: boolean;
 }) {
   const categoryLabel = categoryFilterLabel(groups, query);
   const accountLabel = accountsLinked
@@ -40,6 +42,116 @@ export function TransactionFilters({
   let countLine = `${shown} transactions`;
   if (shown === 1) countLine = '1 transaction';
   if (shown !== total) countLine = `Showing ${shown} of ${total}`;
+
+  if (topBar) {
+    const allActive =
+      !query.unassigned &&
+      query.kind === 'all' &&
+      !query.groupId &&
+      !query.itemId &&
+      !query.q.trim();
+
+    return (
+      <div className='flex flex-wrap items-center gap-2'>
+        <label className='bb-top-search-wrap'>
+          <Icon
+            name='magnifying-glass'
+            size={18}
+            aria-hidden
+          />
+          <input
+            value={query.q}
+            placeholder='Search payee, note, or amount'
+            aria-label='Search payee, note, or amount'
+            onChange={(event) => onSearch(event.target.value)}
+          />
+        </label>
+        <button
+          type='button'
+          className='bb-top-chip'
+          data-on={allActive}
+          aria-pressed={allActive}
+          onClick={() =>
+            onUpdate({
+              unassigned: false,
+              kind: 'all',
+              groupId: undefined,
+              itemId: undefined,
+            })
+          }
+        >
+          All
+        </button>
+        <button
+          type='button'
+          className='bb-top-chip'
+          data-on={query.unassigned}
+          aria-pressed={query.unassigned}
+          onClick={() => onUpdate({ unassigned: !query.unassigned })}
+        >
+          Unassigned
+        </button>
+        <button
+          type='button'
+          className='bb-top-chip'
+          data-on={query.kind === 'income'}
+          aria-pressed={query.kind === 'income'}
+          onClick={() =>
+            onUpdate({ kind: query.kind === 'income' ? 'all' : 'income' })
+          }
+        >
+          Income
+        </button>
+        <button
+          type='button'
+          className='bb-top-chip'
+          data-on={query.kind === 'expense'}
+          aria-pressed={query.kind === 'expense'}
+          onClick={() =>
+            onUpdate({ kind: query.kind === 'expense' ? 'all' : 'expense' })
+          }
+        >
+          Expense
+        </button>
+        <select
+          className='bb-top-filter-pill'
+          aria-label='Category or line item'
+          value={categorySelectValue(groups, query)}
+          onChange={(event) => onCategory(event.target.value, onUpdate)}
+        >
+          <option value=''>All categories</option>
+          {groups.map((group) => (
+            <optgroup
+              key={group.id}
+              label={group.name}
+            >
+              <option value={`group:${group.id}`}>All in {group.name}</option>
+              {group.items.map((item) => (
+                <option
+                  key={item.id}
+                  value={`item:${item.id}`}
+                >
+                  {item.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <select
+          className='bb-top-filter-pill'
+          aria-label='Sort transactions'
+          value={query.sort}
+          onChange={(event) =>
+            onUpdate({ sort: event.target.value as TransactionSort })
+          }
+        >
+          <option value='newest'>Newest</option>
+          <option value='oldest'>Oldest</option>
+          <option value='amount'>Amount</option>
+        </select>
+      </div>
+    );
+  }
 
   return (
     <div className='flex flex-col gap-3'>

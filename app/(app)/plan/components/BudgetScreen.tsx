@@ -88,6 +88,9 @@ import {
   draftForNew,
   type TransactionEditor,
 } from './TransactionFormDialog';
+import { useNavMode } from '@/components/shell/AppFrame';
+import { PlannedBudgetSidebar } from '@/components/top-bar/PlannedBudgetSidebar';
+import { BudgetIncomeCard } from '@/components/top-bar/BudgetIncomeCard';
 
 const VIEWS: { id: BudgetView; label: string }[] = [
   { id: 'planned', label: 'Planned' },
@@ -103,6 +106,8 @@ export function BudgetScreen({
   debts: { ready: boolean; debts: DebtChoice[] };
 }) {
   const router = useRouter();
+  const { mode } = useNavMode();
+  const topBar = mode === 'top';
   const { budget, commit, canonicalId, reloadFromServer } =
     useLiveBudget(serverBudget);
 
@@ -177,7 +182,7 @@ export function BudgetScreen({
   }
 
   function onLineItemOpen(id: string) {
-    if (view === 'remaining' && !editing) {
+    if (!topBar && view === 'remaining' && !editing) {
       openNew(id);
       return;
     }
@@ -323,117 +328,219 @@ export function BudgetScreen({
         </p>
       ) : null}
 
-      <BudgetMeterPill
-        income={totals.income}
-        budgeted={totals.budgeted}
-        spent={totals.spent}
-        left={totals.left}
-        zero={zero}
-        groups={figures}
-        onAssign={() => {
-          setEditing(true);
-          document.getElementById('budget-groups')?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start',
-          });
-        }}
-      />
-
-      <div className='flex flex-wrap items-center justify-between gap-3'>
-        <Tabs
-          value={view}
-          onValueChange={onViewChange}
-          className='w-full md:w-auto'
-        >
-          <TabsList
-            aria-label='Budget view'
-            className='w-full md:w-fit'
-          >
-            {VIEWS.map((option) => (
-              <TabsTrigger
-                key={option.id}
-                value={option.id}
-              >
-                {option.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <button
-          type='button'
-          className={`${editClass} ml-auto`}
-          aria-pressed={editing}
-          onClick={() => setEditing((current) => !current)}
-        >
-          <Icon
-            name='pencil-simple'
-            size={15}
-          />
-          {editing ? 'Done' : 'Edit'}
-        </button>
-      </div>
-
-      <IncomeSection
-        budget={budget}
-        editing={editing}
-        onCommit={commit}
-      />
-
-      {budget.groups.length === 0 ? (
-        <EmptyMonth
-          previousLabel={budget.previousMonthLabel}
-          canCopy={budget.canCopyPrevious}
-          confirmCopy={confirmCopy}
-          copying={copying}
-          onAskCopy={() => setConfirmCopy(true)}
-          onCancelCopy={() => setConfirmCopy(false)}
-          onCopy={() => {
-            void onCopy();
-          }}
-        />
+      {topBar ? (
+        <>
+          <div className='flex justify-end'>
+            <button
+              type='button'
+              className={editClass}
+              aria-pressed={editing}
+              onClick={() => setEditing((current) => !current)}
+            >
+              <Icon
+                name='pencil-simple'
+                size={15}
+              />
+              {editing ? 'Done' : 'Edit'}
+            </button>
+          </div>
+          <main className='flex flex-wrap items-start gap-4'>
+            <div className='flex min-w-0 flex-[2_1_560px] flex-col gap-4'>
+              <TopBarAssignBanner
+                left={totals.left}
+                zero={zero}
+                over={totals.left < -0.004 && !zero}
+                onAssign={() => {
+                  setEditing(true);
+                  document.getElementById('budget-groups')?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start',
+                  });
+                }}
+              />
+              {budget.groups.length === 0 ? (
+                <EmptyMonth
+                  previousLabel={budget.previousMonthLabel}
+                  canCopy={budget.canCopyPrevious}
+                  confirmCopy={confirmCopy}
+                  copying={copying}
+                  onAskCopy={() => setConfirmCopy(true)}
+                  onCancelCopy={() => setConfirmCopy(false)}
+                  onCopy={() => {
+                    void onCopy();
+                  }}
+                />
+              ) : (
+                <div
+                  id='budget-groups'
+                  className='flex flex-wrap items-start gap-4'
+                >
+                  <TopBarGroupColumn
+                    figures={figures}
+                    budget={budget}
+                    spent={spent}
+                    editing={editing}
+                    onOpenItem={onLineItemOpen}
+                    onCommit={commit}
+                    moveGroup={moveGroup}
+                    parity='even'
+                  />
+                  <TopBarGroupColumn
+                    figures={figures}
+                    budget={budget}
+                    spent={spent}
+                    editing={editing}
+                    onOpenItem={onLineItemOpen}
+                    onCommit={commit}
+                    moveGroup={moveGroup}
+                    parity='odd'
+                  />
+                </div>
+              )}
+              {editing || budget.groups.length === 0 ? (
+                <AddGroupForm
+                  monthParam={budget.monthParam}
+                  onCommit={commit}
+                />
+              ) : null}
+            </div>
+            <aside className='flex min-w-0 flex-[1_1_300px] flex-col gap-4'>
+              <PlannedBudgetSidebar
+                groups={figures}
+                income={money(totals.income)}
+                leftToBudget={money(totals.left)}
+              />
+              {editing || budget.income.length === 0 ? (
+                <IncomeSection
+                  budget={budget}
+                  editing={editing}
+                  onCommit={commit}
+                  className='bb-top-card px-5 py-5'
+                />
+              ) : (
+                <BudgetIncomeCard
+                  budget={budget}
+                  total={totals.income}
+                />
+              )}
+            </aside>
+          </main>
+        </>
       ) : (
-        <div
-          id='budget-groups'
-          className='flex flex-col gap-4'
-        >
-        {figures.map((group, index) => {
-          const source = budget.groups.find((row) => row.id === group.id);
-          if (!source) return null;
-          const above = budget.groups[index - 1];
-          const below = budget.groups[index + 1];
-          const stillSaving = isTempId(source.id);
-          return (
-            <GroupCard
-              key={group.id}
-              group={source}
-              planned={group.planned}
-              spentTotal={group.spent}
-              remaining={group.remaining}
-              color={group.color}
-              colorKey={group.colorKey}
-              view={view}
-              editing={editing}
-              spentByItem={spent}
-              monthParam={budget.monthParam}
-              onOpenItem={onLineItemOpen}
-              onCommit={commit}
-              orderIndex={index}
-              orderCount={budget.groups.length}
-              moveUpDisabled={stillSaving || Boolean(above && isTempId(above.id))}
-              moveDownDisabled={stillSaving || Boolean(below && isTempId(below.id))}
-              onMove={moveGroup}
+        <>
+          <BudgetMeterPill
+            income={totals.income}
+            budgeted={totals.budgeted}
+            spent={totals.spent}
+            left={totals.left}
+            zero={zero}
+            groups={figures}
+            onAssign={() => {
+              setEditing(true);
+              document.getElementById('budget-groups')?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start',
+              });
+            }}
+          />
+          <div className='flex flex-wrap items-center justify-between gap-3'>
+            <Tabs
+              value={view}
+              onValueChange={onViewChange}
+              className='w-full md:w-auto'
+            >
+              <TabsList
+                aria-label='Budget view'
+                className='w-full md:w-fit'
+              >
+                {VIEWS.map((option) => (
+                  <TabsTrigger
+                    key={option.id}
+                    value={option.id}
+                  >
+                    {option.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <button
+              type='button'
+              className={`${editClass} ml-auto`}
+              aria-pressed={editing}
+              onClick={() => setEditing((current) => !current)}
+            >
+              <Icon
+                name='pencil-simple'
+                size={15}
+              />
+              {editing ? 'Done' : 'Edit'}
+            </button>
+          </div>
+          <IncomeSection
+            budget={budget}
+            editing={editing}
+            onCommit={commit}
+          />
+          {budget.groups.length === 0 ? (
+            <EmptyMonth
+              previousLabel={budget.previousMonthLabel}
+              canCopy={budget.canCopyPrevious}
+              confirmCopy={confirmCopy}
+              copying={copying}
+              onAskCopy={() => setConfirmCopy(true)}
+              onCancelCopy={() => setConfirmCopy(false)}
+              onCopy={() => {
+                void onCopy();
+              }}
             />
-          );
-        })}
-        </div>
+          ) : (
+            <div
+              id='budget-groups'
+              className='flex flex-col gap-4'
+            >
+              {figures.map((group, index) => {
+                const source = budget.groups.find((row) => row.id === group.id);
+                if (!source) return null;
+                const above = budget.groups[index - 1];
+                const below = budget.groups[index + 1];
+                const stillSaving = isTempId(source.id);
+                return (
+                  <GroupCard
+                    key={group.id}
+                    group={source}
+                    planned={group.planned}
+                    spentTotal={group.spent}
+                    remaining={group.remaining}
+                    color={group.color}
+                    colorKey={group.colorKey}
+                    view={view}
+                    editing={editing}
+                    spentByItem={spent}
+                    monthParam={budget.monthParam}
+                    onOpenItem={onLineItemOpen}
+                    onCommit={commit}
+                    orderIndex={index}
+                    orderCount={budget.groups.length}
+                    moveUpDisabled={
+                      stillSaving || Boolean(above && isTempId(above.id))
+                    }
+                    moveDownDisabled={
+                      stillSaving || Boolean(below && isTempId(below.id))
+                    }
+                    onMove={moveGroup}
+                  />
+                );
+              })}
+            </div>
+          )}
+          {editing || budget.groups.length === 0 ? (
+            <AddGroupForm
+              monthParam={budget.monthParam}
+              onCommit={commit}
+            />
+          ) : null}
+        </>
       )}
-
-      {editing || budget.groups.length === 0 ? (
-        <AddGroupForm
-          monthParam={budget.monthParam}
-          onCommit={commit}
-        />
-      ) : null}
 
       <AddTransactionFab
         open={adding}
@@ -514,15 +621,19 @@ function IncomeSection({
   budget,
   editing,
   onCommit,
+  className,
 }: {
   budget: BudgetMonth;
   editing: boolean;
   onCommit: Commit;
+  className?: string;
 }) {
   const showAdd = editing || budget.income.length === 0;
+  let sectionClass = 'bb-card px-4 py-4 sm:px-5';
+  if (className) sectionClass = className;
 
   return (
-    <section className='bb-card px-4 py-4 sm:px-5'>
+    <section className={sectionClass}>
       <div className='mb-2 flex items-baseline justify-between gap-3'>
         <h2 className='text-[16px] font-semibold'>Income</h2>
         <span className='text-[13px] text-[var(--bb-sub)]'>
@@ -751,6 +862,7 @@ function GroupCard({
   moveUpDisabled,
   moveDownDisabled,
   onMove,
+  variant = 'default',
 }: {
   group: BudgetMonth['groups'][number];
   planned: number;
@@ -769,6 +881,7 @@ function GroupCard({
   moveUpDisabled: boolean;
   moveDownDisabled: boolean;
   onMove: (index: number, direction: -1 | 1) => void;
+  variant?: 'default' | 'topBar';
 }) {
   const headline = figureFor(view, planned, spentTotal);
   const over = view !== 'planned' && lineSpendProgress(planned, spentTotal).over;
@@ -777,6 +890,172 @@ function GroupCard({
     headlineColor = 'var(--bb-bad-text)';
   } else if (view === 'remaining' && planned > 0) {
     headlineColor = 'var(--bb-good-text)';
+  }
+
+  if (variant === 'topBar') {
+    return (
+      <section className='bb-top-card px-[18px] py-2.5'>
+        <div className='flex min-h-10 items-center gap-2.5'>
+          {editing ? (
+            <CategoryColorPicker
+              name={group.name}
+              color={color}
+              colorKey={colorKey}
+              onPick={(key) =>
+                onCommit(
+                  async ({ resolveId }) => {
+                    const id = await resolveId(group.id);
+                    if (!id) return { error: null, skipped: true };
+                    return setGroupColor({ id, color: key });
+                  },
+                  {
+                    apply: (current, canonicalId) =>
+                      withGroupColor(current, canonicalId(group.id), key),
+                    undo: (current, canonicalId) =>
+                      revertGroupColor(
+                        current,
+                        canonicalId(group.id),
+                        key,
+                        group.colorKey,
+                      ),
+                  },
+                )
+              }
+            />
+          ) : (
+            <CategoryDot
+              color={color}
+              className='size-2.5'
+            />
+          )}
+          {editing ? (
+            <NameField
+              value={group.name}
+              label={`Group name ${group.name}`}
+              onSave={(name) =>
+                onCommit(
+                  async ({ resolveId }) => {
+                    const id = await resolveId(group.id);
+                    if (!id) return { error: null, skipped: true };
+                    return renameGroup({ id, name });
+                  },
+                  {
+                    apply: (current, canonicalId) =>
+                      withGroupName(current, canonicalId(group.id), name),
+                    undo: (current, canonicalId) =>
+                      revertGroupName(
+                        current,
+                        canonicalId(group.id),
+                        name,
+                        group.name,
+                      ),
+                  },
+                )
+              }
+              className='min-h-11 min-w-0 flex-1 bg-transparent text-base font-bold outline-none md:min-h-0'
+            />
+          ) : (
+            <h2 className='m-0 min-w-0 flex-1 truncate text-base font-bold'>
+              {group.name}
+            </h2>
+          )}
+          <span className='shrink-0 text-[14px] font-semibold text-[var(--bb-dim)] tabular-nums'>
+            {topBarGroupHeaderLabel(remaining, planned)}
+          </span>
+          {editing ? (
+            <RemoveCategoryButton
+              name={group.name}
+              onRemove={() =>
+                onCommit(
+                  async ({ resolveId }) => {
+                    const id = await resolveId(group.id);
+                    if (!id) return { error: null, skipped: true };
+                    return removeGroup(id);
+                  },
+                  {
+                    success: 'Category removed',
+                    apply: (current, canonicalId) =>
+                      withoutGroup(current, canonicalId(group.id)),
+                    undo: (current, canonicalId) => {
+                      const id = canonicalId(group.id);
+                      if (current.groups.some((entry) => entry.id === id)) {
+                        return current;
+                      }
+                      const restored = { ...group, id };
+                      const groups = current.groups.slice();
+                      const at = Math.min(orderIndex, groups.length);
+                      groups.splice(at, 0, restored);
+                      return { ...current, groups };
+                    },
+                  },
+                )
+              }
+            />
+          ) : null}
+        </div>
+        {editing ? (
+          <div className='mt-2 flex justify-end'>
+            <CategoryOrderButtons
+              name={group.name}
+              index={orderIndex}
+              count={orderCount}
+              upDisabled={moveUpDisabled}
+              downDisabled={moveDownDisabled}
+              onMove={onMove}
+            />
+          </div>
+        ) : null}
+        <ul>
+          {group.items.map((item) => (
+            <LineItemRow
+              key={item.id}
+              name={item.name}
+              planned={item.planned}
+              dueDay={item.dueDay}
+              monthParam={monthParam}
+              spent={spentByItem.get(item.id) ?? 0}
+              color={color}
+              view='remaining'
+              editing={editing}
+              variant='topBar'
+              onOpen={() => onOpenItem(item.id)}
+              onRemove={() =>
+                onCommit(
+                  async ({ resolveId }) => {
+                    const id = await resolveId(item.id);
+                    if (!id) return { error: null, skipped: true };
+                    return removeItem(id);
+                  },
+                  {
+                    success: 'Item removed',
+                    apply: (current, canonicalId) =>
+                      withoutItem(current, canonicalId(item.id)),
+                    undo: (current, canonicalId) => {
+                      const id = canonicalId(item.id);
+                      const exists = current.groups.some((entry) =>
+                        entry.items.some((row) => row.id === id),
+                      );
+                      if (exists) return current;
+                      return withItem(current, canonicalId(group.id), {
+                        ...item,
+                        id,
+                      });
+                    },
+                  },
+                )
+              }
+            />
+          ))}
+        </ul>
+        {editing || group.items.length === 0 ? (
+          <AddItemForm
+            categoryId={group.id}
+            monthParam={monthParam}
+            onCommit={onCommit}
+          />
+        ) : null}
+      </section>
+    );
   }
 
   return (
@@ -962,6 +1241,7 @@ function LineItemRow({
   color,
   view,
   editing,
+  variant = 'default',
   onOpen,
   onRemove,
 }: {
@@ -973,6 +1253,7 @@ function LineItemRow({
   color: string;
   view: BudgetView;
   editing: boolean;
+  variant?: 'default' | 'topBar';
   onOpen: () => void;
   onRemove: () => Promise<boolean>;
 }) {
@@ -990,6 +1271,55 @@ function LineItemRow({
   if (view === 'remaining' && !editing) {
     rowLabel = `Add a transaction for ${name}, ${formatCurrency(shown)} remaining`;
     if (dueLabel) rowLabel = `${rowLabel}, ${dueLabel}`;
+  }
+
+  if (variant === 'topBar') {
+    const remaining = figureFor('remaining', planned, spent);
+    let topAmountColor: string | undefined;
+    if (over) topAmountColor = 'var(--bb-bad-text)';
+    const subline = topBarLineSubline(planned, spent, dueDay, monthParam);
+    const detailLabel = `Edit ${name}, ${subline}, ${formatCurrency(remaining)} remaining`;
+
+    return (
+      <li className='border-t border-[var(--bb-line-2)] py-3'>
+        <div className='flex items-start gap-2'>
+          <div className='relative min-w-0 flex-1'>
+            <button
+              type='button'
+              className='w-full cursor-pointer text-left'
+              aria-label={detailLabel}
+              onClick={onOpen}
+            >
+              <div className='mb-2 flex items-baseline gap-2'>
+                <span className='font-semibold'>{name}</span>
+                <span className='min-w-0 flex-1 truncate text-[12px] text-[var(--bb-dim)]'>
+                  {subline}
+                </span>
+                <span
+                  className='shrink-0 text-[14px] font-bold tabular-nums'
+                  style={{ color: topAmountColor }}
+                >
+                  {formatCurrency(remaining)}
+                </span>
+              </div>
+            </button>
+            <SpendBar
+              name={name}
+              planned={planned}
+              spent={spent}
+              color={color}
+              className='h-1.5'
+            />
+          </div>
+          {editing ? (
+            <RemoveButton
+              label={`Remove ${name}`}
+              onRemove={onRemove}
+            />
+          ) : null}
+        </div>
+      </li>
+    );
   }
 
   return (
@@ -1350,4 +1680,125 @@ function RemoveButton({
       </Button>
     </span>
   );
+}
+
+function TopBarAssignBanner({
+  left,
+  zero,
+  over,
+  onAssign,
+}: {
+  left: number;
+  zero: boolean;
+  over: boolean;
+  onAssign: () => void;
+}) {
+  let bannerClass =
+    'flex min-h-16 items-center gap-3 rounded-full py-0 pl-6 pr-3';
+  if (over) {
+    bannerClass = `${bannerClass} bg-[color-mix(in_srgb,var(--bb-bad)_16%,transparent)] text-[var(--bb-bad-text)]`;
+  } else if (zero) {
+    bannerClass = `${bannerClass} bg-[color-mix(in_srgb,var(--bb-good)_16%,transparent)] text-[var(--bb-good-text)]`;
+  } else {
+    bannerClass = `${bannerClass} bg-[color-mix(in_srgb,var(--bb-mg)_16%,transparent)] text-[var(--bb-mg-text)]`;
+  }
+
+  return (
+    <div className={bannerClass}>
+      <span className='flex-1 text-lg font-bold tabular-nums'>
+        {formatCurrency(left)} left to budget
+      </span>
+      <button
+        type='button'
+        className='bb-solid h-11 shrink-0 rounded-full px-6 text-sm font-bold'
+        onClick={onAssign}
+      >
+        Assign
+      </button>
+    </div>
+  );
+}
+
+function TopBarGroupColumn({
+  figures,
+  budget,
+  spent,
+  editing,
+  onOpenItem,
+  onCommit,
+  moveGroup,
+  parity,
+}: {
+  figures: ReturnType<typeof groupFigures>;
+  budget: BudgetMonth;
+  spent: Map<string, number>;
+  editing: boolean;
+  onOpenItem: (id: string) => void;
+  onCommit: Commit;
+  moveGroup: (index: number, direction: -1 | 1) => void;
+  parity: 'even' | 'odd';
+}) {
+  const indices = figures
+    .map((_, index) => index)
+    .filter((index) => (parity === 'even' ? index % 2 === 0 : index % 2 === 1));
+
+  return (
+    <div className='flex min-w-[280px] flex-1 flex-col gap-4'>
+      {indices.map((index) => {
+        const group = figures[index];
+        const source = budget.groups.find((row) => row.id === group.id);
+        if (!source) return null;
+        const above = budget.groups[index - 1];
+        const below = budget.groups[index + 1];
+        const stillSaving = isTempId(source.id);
+        return (
+          <GroupCard
+            key={group.id}
+            group={source}
+            planned={group.planned}
+            spentTotal={group.spent}
+            remaining={group.remaining}
+            color={group.color}
+            colorKey={group.colorKey}
+            view='remaining'
+            editing={editing}
+            spentByItem={spent}
+            monthParam={budget.monthParam}
+            onOpenItem={onOpenItem}
+            onCommit={onCommit}
+            orderIndex={index}
+            orderCount={budget.groups.length}
+            moveUpDisabled={
+              stillSaving || Boolean(above && isTempId(above.id))
+            }
+            moveDownDisabled={
+              stillSaving || Boolean(below && isTempId(below.id))
+            }
+            onMove={moveGroup}
+            variant='topBar'
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function topBarGroupHeaderLabel(remaining: number, planned: number) {
+  if (remaining > 0.004) return `${formatCurrency(remaining)} left`;
+  return formatCurrency(planned);
+}
+
+function topBarLineSubline(
+  planned: number,
+  spent: number,
+  dueDay: number | null,
+  monthParam: string,
+) {
+  const due = dueDayLabel(dueDay, monthParam);
+  if (spent > 0.004) {
+    return `${formatCurrency(spent)} spent of ${formatCurrency(planned)}`;
+  }
+  if (due) return due;
+  if (planned > 0.004) return `${formatCurrency(planned)} planned`;
+  return '';
 }
