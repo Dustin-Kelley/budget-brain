@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
 import { getDebtOptions } from '@/app/queries/getDebts';
 import { PlanSkeleton } from '@/components/skeletons/PlanSkeleton';
+import { AppPageHeader } from '@/components/shell/AppPageHeader';
 import { BudgetScreen } from './components/BudgetScreen';
 
 export default async function PlanPage({
@@ -17,7 +18,7 @@ export default async function PlanPage({
   if (!currentUser) redirect('/welcome');
 
   return (
-    <div className='flex flex-col gap-5'>
+    <div className='bb-page-plan flex flex-col gap-4'>
       <Suspense
         key={month ?? 'current'}
         fallback={<PlanSkeleton />}
@@ -36,15 +37,7 @@ async function BudgetBody({ month }: { month: string | undefined }) {
 
   return (
     <>
-      <div className='flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between'>
-        <div>
-          <h1 className='bb-title'>Budget</h1>
-          <p className='mt-1.5 text-[14px] text-[var(--bb-sub)]'>
-            Plan {budget.monthLabel} — income, envelopes, and spending. Edit here
-            or through your connected agent.
-          </p>
-        </div>
-      </div>
+      <AppPageHeader title='Budget' />
       <BudgetScreen
         budget={budget}
         debts={debts}

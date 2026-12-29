@@ -46,10 +46,12 @@ export function AllocationChart({
   groups,
   income,
   unassignedSpent,
+  homeLayout = false,
 }: {
   groups: AllocationGroup[];
   income: number;
   unassignedSpent: number;
+  homeLayout?: boolean;
 }) {
   const [view, setView] = useState<BudgetView>('planned');
 
@@ -86,7 +88,9 @@ export function AllocationChart({
     <div className='flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-10'>
       <ChartContainer
         config={chartConfig}
-        className='mx-auto aspect-square w-full max-w-[250px] flex-none lg:mx-0'
+        className={`mx-auto aspect-square w-full flex-none lg:mx-0 ${
+          homeLayout ? 'max-w-[300px]' : 'max-w-[250px]'
+        }`}
       >
         <PieChart>
           <ChartTooltip
@@ -168,27 +172,29 @@ export function AllocationChart({
       </ChartContainer>
 
       <div className='flex min-w-0 flex-1 flex-col gap-3'>
-        <Tabs
-          value={view}
-          onValueChange={(value) => {
-            const next = VIEWS.find((option) => option.id === value);
-            if (next) setView(next.id);
-          }}
-        >
-          <TabsList
-            aria-label='Allocation view'
-            className='w-full'
+        {homeLayout ? null : (
+          <Tabs
+            value={view}
+            onValueChange={(value) => {
+              const next = VIEWS.find((option) => option.id === value);
+              if (next) setView(next.id);
+            }}
           >
-            {VIEWS.map((option) => (
-              <TabsTrigger
-                key={option.id}
-                value={option.id}
-              >
-                {option.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+            <TabsList
+              aria-label='Allocation view'
+              className='w-full'
+            >
+              {VIEWS.map((option) => (
+                <TabsTrigger
+                  key={option.id}
+                  value={option.id}
+                >
+                  {option.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        )}
 
         <ul className='flex flex-col'>
           {rows.map((row) => (

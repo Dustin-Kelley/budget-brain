@@ -36,6 +36,7 @@ import { TransactionFilters } from './TransactionFilters';
 import { TransactionSections } from './TransactionRows';
 import { TransactionSummary } from './TransactionSummary';
 import { useTransactionQuery } from './useTransactionQuery';
+import { AppPageHeader } from '@/components/shell/AppPageHeader';
 
 export function BudgetTransactionList({
   budget: serverBudget,
@@ -216,15 +217,20 @@ export function BudgetTransactionList({
 
   return (
     <>
-      <div className='flex flex-wrap items-start justify-between gap-3'>
-        <div>
-          <h1 className='bb-title'>Transactions</h1>
-          <p className='mt-1.5 text-[14px] text-[var(--bb-sub)]'>{intro}</p>
-        </div>
-        <Button asChild variant='outline' size='sm' className='shrink-0'>
-          <Link href='/transactions/import'>Import CSV</Link>
-        </Button>
-      </div>
+      <AppPageHeader
+        title='Transactions'
+        trailing={
+          <Button
+            asChild
+            variant='outline'
+            size='sm'
+            className='shrink-0'
+          >
+            <Link href='/transactions/import'>Import CSV</Link>
+          </Button>
+        }
+      />
+      <p className='-mt-2 text-[14px] text-[var(--bb-sub)]'>{intro}</p>
 
       {budget.loadError ? (
         <p className='rounded-[14px] border border-[var(--bb-mg)] bg-[var(--bb-mg-tint)] px-4 py-3 text-[13.5px] text-[var(--bb-mg-text)]'>

@@ -5,7 +5,7 @@ test.describe('public pages', () => {
     await page.goto('/welcome');
     await expect(
       page.getByRole('heading', {
-        name: /budgeting system your agent can actually use/i,
+        name: /your ai\. your budget\./i,
       }),
     ).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();

@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getDebtCards } from '@/app/queries/getDebts';
 import type { DebtCardView } from '@/lib/debts/present';
 import { Icon } from '@/components/shell/Icon';
+import { AppPageHeader } from '@/components/shell/AppPageHeader';
 import { DebtProgress } from './components/DebtProgress';
 
 export default async function DebtsPage({
@@ -20,25 +21,22 @@ export default async function DebtsPage({
 
   return (
     <div className='flex flex-col gap-5'>
-      <div className='flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end'>
-        <div>
-          <h1 className='bb-title'>Debts</h1>
-          <p className='mt-1.5 text-[14px] text-[var(--bb-sub)]'>
-            Loans and cards you are paying off. A linked budget item sends its
-            payments here.
-          </p>
-        </div>
-        <Link
-          href='/debts/new'
-          className='bb-solid'
-        >
-          <Icon
-            name='plus'
-            size={15}
-          />
-          Add a debt
-        </Link>
-      </div>
+      <AppPageHeader
+        title='Debts'
+        showMonth={false}
+        trailing={
+          <Link
+            href='/debts/new'
+            className='bb-solid hidden sm:inline-flex'
+          >
+            <Icon
+              name='plus'
+              size={15}
+            />
+            Add a debt
+          </Link>
+        }
+      />
 
       {!result.ready ? (
         <p className='bb-card p-4 text-[14px] text-[var(--bb-sub)] sm:p-6'>

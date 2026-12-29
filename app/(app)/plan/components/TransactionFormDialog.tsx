@@ -262,7 +262,7 @@ export function TransactionForm({
     onClose();
   }
 
-  const title = editing ? 'Edit transaction' : 'Add transaction';
+  const title = editing ? 'Edit transaction' : 'New transaction';
   const selectedGroupIndex = groups.findIndex((group) =>
     group.items.some((item) => item.id === form.lineItemId),
   );

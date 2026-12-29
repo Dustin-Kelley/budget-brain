@@ -11,7 +11,7 @@ const siteUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: 'Budget Brain — The budgeting system your agent can use',
+  title: 'Budget Brain — Your AI. Your budget.',
   description,
   openGraph: {
     title: 'Budget Brain',
