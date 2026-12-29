@@ -46,16 +46,30 @@ export function AllocationChart({
   groups,
   income,
   unassignedSpent,
+  leftToBudget,
+  homeLayout = false,
 }: {
   groups: AllocationGroup[];
   income: number;
   unassignedSpent: number;
+  leftToBudget?: number;
+  homeLayout?: boolean;
 }) {
   const [view, setView] = useState<BudgetView>('planned');
+  const chartView = homeLayout ? 'planned' : view;
 
   const model = useMemo(
-    () => buildAllocationChartModel(view, groups, income, unassignedSpent),
-    [groups, income, unassignedSpent, view],
+    () =>
+      buildAllocationChartModel(
+        chartView,
+        groups,
+        income,
+        unassignedSpent,
+        homeLayout && leftToBudget !== undefined
+          ? { homeLeftToBudget: leftToBudget }
+          : undefined,
+      ),
+    [chartView, groups, homeLayout, income, leftToBudget, unassignedSpent],
   );
 
   const { rows, slices, denominator, gap, gapLabel, center } = model;
@@ -86,7 +100,9 @@ export function AllocationChart({
     <div className='flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-10'>
       <ChartContainer
         config={chartConfig}
-        className='mx-auto aspect-square w-full max-w-[250px] flex-none lg:mx-0'
+        className={`mx-auto aspect-square w-full flex-none lg:mx-0 ${
+          homeLayout ? 'max-w-[300px]' : 'max-w-[250px]'
+        }`}
       >
         <PieChart>
           <ChartTooltip
@@ -134,6 +150,7 @@ export function AllocationChart({
                   return null;
                 }
                 const { cx = 0, cy = 0 } = viewBox;
+                const titleY = center.hideAmount ? cy + 4 : cy - 12;
                 return (
                   <text
                     x={cx}
@@ -142,23 +159,31 @@ export function AllocationChart({
                   >
                     <tspan
                       x={cx}
-                      y={cy - 12}
-                      className='fill-[var(--bb-dim)] text-[10.5px] tracking-[0.14em] uppercase'
+                      y={titleY}
+                      className={
+                        center.hideAmount
+                          ? 'fill-[var(--bb-good-text)] text-[11px] font-semibold tracking-[0.08em] uppercase'
+                          : 'fill-[var(--bb-dim)] text-[10.5px] tracking-[0.14em] uppercase'
+                      }
                     >
                       {center.title}
                     </tspan>
-                    <tspan
-                      x={cx}
-                      y={cy + 16}
-                      className='text-[26px] font-semibold tracking-[-0.02em]'
-                      fill={
-                        center.over
-                          ? 'var(--bb-bad-text)'
-                          : 'var(--foreground)'
-                      }
-                    >
-                      {formatCenterAmount(center.amount, center.wholeDollars)}
-                    </tspan>
+                    {center.hideAmount ? null : (
+                      <tspan
+                        x={cx}
+                        y={cy + 16}
+                        className='text-[26px] font-semibold tracking-[-0.02em]'
+                        fill={
+                          center.over
+                            ? 'var(--bb-bad-text)'
+                            : center.homeAccent
+                              ? 'var(--bb-good-text)'
+                              : 'var(--foreground)'
+                        }
+                      >
+                        {formatCenterAmount(center.amount, center.wholeDollars)}
+                      </tspan>
+                    )}
                   </text>
                 );
               }}
@@ -168,27 +193,29 @@ export function AllocationChart({
       </ChartContainer>
 
       <div className='flex min-w-0 flex-1 flex-col gap-3'>
-        <Tabs
-          value={view}
-          onValueChange={(value) => {
-            const next = VIEWS.find((option) => option.id === value);
-            if (next) setView(next.id);
-          }}
-        >
-          <TabsList
-            aria-label='Allocation view'
-            className='w-full'
+        {homeLayout ? null : (
+          <Tabs
+            value={view}
+            onValueChange={(value) => {
+              const next = VIEWS.find((option) => option.id === value);
+              if (next) setView(next.id);
+            }}
           >
-            {VIEWS.map((option) => (
-              <TabsTrigger
-                key={option.id}
-                value={option.id}
-              >
-                {option.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+            <TabsList
+              aria-label='Allocation view'
+              className='w-full'
+            >
+              {VIEWS.map((option) => (
+                <TabsTrigger
+                  key={option.id}
+                  value={option.id}
+                >
+                  {option.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        )}
 
         <ul className='flex flex-col'>
           {rows.map((row) => (

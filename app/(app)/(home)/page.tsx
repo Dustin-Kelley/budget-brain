@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getBudgetMonth } from '@/app/queries/getBudgetMonth';
 import { HomeSkeleton } from '@/components/skeletons/HomeSkeleton';
 import { HomeView } from '@/components/home/HomeView';
+import { AppPageHeader } from '@/components/shell/AppPageHeader';
 import { shouldShowConnectAgentCard } from '@/lib/onboarding/showConnectCard';
 
 export default async function HomePage({
@@ -35,5 +36,13 @@ async function HomeBody({ month }: { month: string | undefined }) {
     currentUser?.household_id &&
     (await shouldShowConnectAgentCard(currentUser.household_id));
 
-  return <HomeView budget={budget} showConnectCard={Boolean(showConnectCard)} />;
+  return (
+    <>
+      <AppPageHeader title='Home' />
+      <HomeView
+        budget={budget}
+        showConnectCard={Boolean(showConnectCard)}
+      />
+    </>
+  );
 }

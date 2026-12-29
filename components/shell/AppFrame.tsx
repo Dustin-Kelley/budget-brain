@@ -1,9 +1,11 @@
 'use client';
 
 import { createContext, useContext, useState } from 'react';
+import { Suspense } from 'react';
 import { AppHeader } from './AppHeader';
 import { MobileNav } from './MobileNav';
 import { SideNav } from './SideNav';
+import { ShellAddTransactionFab } from './ShellAddTransactionFab';
 import { NAV_MODE_COOKIE, type NavMode } from './nav';
 
 const NavModeContext = createContext<{
@@ -61,16 +63,19 @@ export function AppFrame({
           imageUrl={imageUrl}
         />
       )}
-      <div className='flex min-w-0 flex-1 flex-col'>
+      <div className='relative flex min-w-0 flex-1 flex-col'>
         <AppHeader
           mode={mode}
           initial={initial}
           imageUrl={imageUrl}
         />
-        <main className='bb-page flex flex-1 flex-col gap-[22px]'>
+        <main className='bb-page flex flex-1 flex-col gap-4'>
           {children}
         </main>
         <MobileNav />
+        <Suspense fallback={null}>
+          <ShellAddTransactionFab />
+        </Suspense>
       </div>
     </div>
   );

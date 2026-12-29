@@ -1,184 +1,107 @@
 import { Wordmark } from '@/components/ui/wordmark';
-import { MockSpendBar, MockTabs } from './shared';
+import { resolveCategoryColor } from '@/lib/category-colors';
+import { MockSpendBar } from './shared';
+
+const MOCK_FOOD = resolveCategoryColor('sand', 0);
+const MOCK_GIVING = resolveCategoryColor('honey', 1);
 
 const NAV = [
   { label: 'Home', on: false },
   { label: 'Budget', on: true },
   { label: 'Transactions', on: false },
   { label: 'Debts', on: false },
-  { label: 'Settings', on: false },
 ];
 
 export function DesktopBudgetMockup({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`landing-mock overflow-hidden rounded-xl border border-[var(--landing-border)] bg-[var(--mock-bg)] shadow-[0_24px_64px_rgba(0,0,0,0.18)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.55)] ${className}`}
+      className={`landing-mock overflow-hidden bg-[var(--mock-bg)] text-left ${className}`}
       aria-hidden
     >
       <div
-        className='flex items-center gap-2 border-b px-3 py-2'
-        style={{ borderColor: 'var(--mock-line)', background: 'var(--mock-side)' }}
+        className='flex min-h-[56px] items-center gap-1 border-b px-7'
+        style={{ borderColor: 'var(--mock-line)' }}
       >
-        <span className='size-2 rounded-full bg-[#ff5f57]' />
-        <span className='size-2 rounded-full bg-[#febc2e]' />
-        <span className='size-2 rounded-full bg-[#28c840]' />
-        <div
-          className='ml-2 h-5 flex-1 rounded-md'
-          style={{
-            background: 'color-mix(in srgb, var(--mock-bg) 60%, var(--mock-line))',
-          }}
+        <Wordmark
+          iconSize={30}
+          className='mr-6 text-[var(--mock-text)]'
+          textClassName='text-[15.5px] font-semibold tracking-[-0.035em]'
         />
-      </div>
-      <div className='flex min-h-[320px]'>
-        <aside
-          className='hidden w-[148px] shrink-0 border-r p-3 sm:block'
-          style={{
-            borderColor: 'var(--mock-line)',
-            background: 'var(--mock-side)',
-          }}
-        >
-          <div className='mb-4'>
-            <Wordmark
-              iconSize={22}
-              className='text-[var(--mock-text)]'
-              textClassName='text-[11px] font-semibold tracking-[-0.035em]'
-            />
-          </div>
-          <nav className='flex flex-col gap-0.5'>
-            {NAV.map((item) => (
-              <div
-                key={item.label}
-                className='rounded-md px-2 py-1.5 text-[10px] font-medium'
-                style={{
-                  background: item.on ? 'var(--mock-indigo)' : 'transparent',
-                  color: item.on ? '#fff' : 'var(--mock-sub)',
-                }}
-              >
-                {item.label}
-              </div>
-            ))}
-          </nav>
-        </aside>
-        <div className='min-w-0 flex-1 p-3 md:p-4'>
-          <div className='mb-3 flex items-center justify-between gap-2'>
-            <h3 className='text-[13px] font-semibold'>Budget</h3>
-            <div
-              className='flex items-center gap-1 rounded-md border px-2 py-1 text-[10px]'
-              style={{ borderColor: 'var(--mock-line)', color: 'var(--mock-sub)' }}
-            >
-              <span>‹</span>
-              <span className='font-medium text-[var(--mock-text)]'>
-                December 2026
-              </span>
-              <span>›</span>
-            </div>
-          </div>
-          <div
-            className='mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3'
-            style={{ borderColor: 'var(--mock-line)' }}
+        {NAV.map((item) => (
+          <span
+            key={item.label}
+            className='rounded-full px-3.5 py-2 text-[13px] font-semibold'
+            style={{
+              background: item.on ? 'var(--mock-indigo)' : 'transparent',
+              color: item.on ? '#fff' : 'var(--mock-sub)',
+            }}
           >
-            <div className='flex items-center gap-2'>
-              <BudgetRing />
-              <div>
-                <p className='text-[12px] font-semibold'>$420.00 left to budget</p>
-                <p className='text-[10px]' style={{ color: 'var(--mock-sub)' }}>
-                  $5,780 of $6,200 assigned
-                </p>
-              </div>
-            </div>
-            <span
-              className='rounded-full px-3 py-1 text-[10px] font-medium text-white'
-              style={{ background: 'var(--mock-indigo)' }}
-            >
-              Assign
-            </span>
-          </div>
-          <div className='mb-3 flex items-center justify-between gap-2'>
-            <MockTabs active='planned' />
-            <span
-              className='text-[10px] font-medium'
-              style={{ color: 'var(--mock-sub)' }}
-            >
-              Edit
-            </span>
-          </div>
-          <div className='space-y-3'>
-            <IncomeBlock />
-            <CategoryBlock
-              dot='#e87040'
-              title='Food'
-              total='$850.00'
-              items={[
-                { name: 'Groceries', amount: '$650.00', pct: 76, color: '#e87040' },
-                { name: 'Restaurants', amount: '$200.00', pct: 24, color: '#e87040' },
-              ]}
-            />
-            <CategoryBlock
-              dot='#38bdf8'
-              title='Transportation'
-              total='$520.00'
-              items={[
-                { name: 'Gas', amount: '$250.00', pct: 108, color: '#38bdf8', over: true },
-                {
-                  name: 'Car Insurance',
-                  amount: '$270.00',
-                  pct: 52,
-                  color: '#38bdf8',
-                },
-              ]}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function BudgetRing() {
-  return (
-    <svg width='32' height='32' viewBox='0 0 32 32' aria-hidden>
-      <circle
-        cx='16'
-        cy='16'
-        r='13'
-        fill='none'
-        stroke='var(--mock-track)'
-        strokeWidth='3'
-      />
-      <circle
-        cx='16'
-        cy='16'
-        r='13'
-        fill='none'
-        stroke='var(--mock-good)'
-        strokeWidth='3'
-        strokeDasharray='62 82'
-        transform='rotate(-90 16 16)'
-      />
-    </svg>
-  );
-}
-
-function IncomeBlock() {
-  return (
-    <div
-      className='rounded-lg border p-2.5'
-      style={{ borderColor: 'var(--mock-line)' }}
-    >
-      <div className='mb-2 flex justify-between text-[10px] font-semibold'>
-        <span>Income</span>
-        <span style={{ color: 'var(--mock-sub)' }}>$6,200.00 planned</span>
-      </div>
-      {['Paycheck 1', 'Paycheck 2'].map((name) => (
-        <div
-          key={name}
-          className='flex justify-between border-t py-1.5 text-[10px] first:border-t-0'
-          style={{ borderColor: 'var(--mock-line)', color: 'var(--mock-sub)' }}
+            {item.label}
+          </span>
+        ))}
+        <span className='flex-1' />
+        <span
+          className='flex size-[34px] items-center justify-center rounded-full text-[12px] font-semibold'
+          style={{ background: 'var(--mock-surface-2, #1c1d21)', color: 'var(--mock-text)' }}
         >
-          <span>{name}</span>
-          <span className='text-[var(--mock-text)]'>$3,100.00</span>
+          D
+        </span>
+      </div>
+      <div className='px-7 py-4'>
+        <div className='mb-3 flex items-center justify-between gap-2'>
+          <h3 className='text-[30px] font-bold tracking-[-0.02em]'>Budget</h3>
+          <div
+            className='flex items-center gap-1 text-[12px]'
+            style={{ color: 'var(--mock-sub)' }}
+          >
+            <span className='rounded-full border px-3 py-1.5 font-semibold text-[var(--mock-text)]' style={{ borderColor: 'var(--mock-line)' }}>
+              December 2026
+            </span>
+          </div>
         </div>
-      ))}
+        <div
+          className='mb-4 flex flex-wrap items-center justify-between gap-3 rounded-full px-6 py-3'
+          style={{ background: 'color-mix(in srgb, var(--mock-good) 16%, transparent)', color: 'var(--mock-good)' }}
+        >
+          <p className='text-[18px] font-bold'>$420.00 left to budget</p>
+          <span
+            className='rounded-full px-6 py-2.5 text-[14px] font-bold text-white'
+            style={{ background: 'var(--mock-indigo)' }}
+          >
+            Assign
+          </span>
+        </div>
+        <div className='grid gap-3 md:grid-cols-2'>
+          <CategoryBlock
+            dot={MOCK_FOOD}
+            title='Food'
+            total='$338 left'
+            items={[
+              {
+                name: 'Groceries',
+                sub: '$402 spent of $650',
+                amount: '$248',
+                pct: 62,
+                color: MOCK_FOOD,
+              },
+            ]}
+          />
+          <CategoryBlock
+            dot={MOCK_GIVING}
+            title='Giving'
+            total='$620'
+            items={[
+              {
+                name: 'Church',
+                sub: '$620 given',
+                amount: '$0',
+                pct: 100,
+                color: MOCK_GIVING,
+              },
+            ]}
+          />
+        </div>
+      </div>
     </div>
   );
 }
@@ -194,38 +117,30 @@ function CategoryBlock({
   total: string;
   items: {
     name: string;
+    sub: string;
     amount: string;
     pct: number;
     color: string;
-    over?: boolean;
   }[];
 }) {
   return (
     <div
-      className='rounded-lg border p-2.5'
-      style={{ borderColor: 'var(--mock-line)' }}
+      className='rounded-[24px] border px-4 py-2.5'
+      style={{ borderColor: 'var(--mock-line)', background: 'var(--mock-surface, #141518)' }}
     >
-      <div className='mb-2 flex items-center gap-1.5 text-[10px] font-semibold'>
-        <span
-          className='size-2 rounded-sm'
-          style={{ background: dot }}
-        />
+      <div className='flex min-h-10 items-center gap-2 text-[14px] font-bold'>
+        <span className='size-2.5 rounded-full' style={{ background: dot }} />
         <span className='flex-1'>{title}</span>
-        <span>{total}</span>
+        <span className='font-semibold text-[var(--mock-sub)]'>{total}</span>
       </div>
       {items.map((item) => (
-        <div key={item.name} className='border-t pt-2' style={{ borderColor: 'var(--mock-line)' }}>
-          <div className='flex justify-between text-[10px]'>
-            <span style={{ color: 'var(--mock-sub)' }}>{item.name}</span>
-            <span
-              style={{
-                color: item.over ? 'var(--mock-bad)' : 'var(--mock-text)',
-              }}
-            >
-              {item.amount}
-            </span>
+        <div key={item.name} className='border-t py-3' style={{ borderColor: 'var(--mock-line)' }}>
+          <div className='mb-2 flex items-baseline gap-2 text-[12px]'>
+            <span className='font-semibold text-[var(--mock-text)]'>{item.name}</span>
+            <span className='flex-1 text-[var(--mock-sub)]'>{item.sub}</span>
+            <span className='font-bold'>{item.amount}</span>
           </div>
-          <MockSpendBar pct={item.pct} color={item.color} over={item.over} />
+          <MockSpendBar pct={item.pct} color={item.color} />
         </div>
       ))}
     </div>

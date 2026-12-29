@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Icon } from '@/components/shell/Icon';
 import {
   Dialog,
   DialogContent,
@@ -125,16 +124,12 @@ function FabButton({
       }}
     >
       <span
-        className='bb-fab-icon'
+        className='bb-fab-plus bb-fab-icon'
         data-spinning={spinning}
         onAnimationEnd={() => setSpinning(false)}
+        aria-hidden
       >
-        <Icon
-          name='plus'
-          weight='bold'
-          size={22}
-          aria-hidden
-        />
+        +
       </span>
     </button>
   );

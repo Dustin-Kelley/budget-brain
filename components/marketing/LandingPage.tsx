@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { PublicFooterLinks } from '@/components/marketing/PublicPageChrome';
 
 import { Wordmark } from '@/components/ui/wordmark';
-import { AgentChatMock } from './mockups/AgentChatMock';
-import { HeroBudgetMockup } from './mockups/HeroBudgetMockup';
+import { DesktopBudgetMockup } from './mockups/DesktopBudgetMockup';
+import { MobileHomeMockup } from './mockups/MobileHomeMockup';
 import { MobileBudgetRemainingMockup } from './mockups/MobileBudgetRemainingMockup';
 import './landing.css';
 
@@ -57,9 +57,6 @@ export function LandingPage() {
             <a href='#how-it-works' className='landing-link hidden text-sm md:inline'>
               How it works
             </a>
-            <Link href='/docs' className='landing-link hidden text-sm md:inline'>
-              Connect
-            </Link>
             <Link href='/login' className='landing-btn-outline' data-slot='button'>
               Sign in
             </Link>
@@ -68,46 +65,40 @@ export function LandingPage() {
       </header>
 
       <main className='flex-1'>
-        <section className='landing-shell pt-12 pb-10 md:pt-16 md:pb-14'>
-          <div className='mx-auto flex max-w-3xl flex-col items-center text-center'>
+        <section className='landing-hero-section landing-shell pt-12 pb-10 text-center md:pt-[88px] md:pb-14'>
+          <div className='mx-auto flex max-w-3xl flex-col items-center'>
             <p className='landing-pill landing-reveal'>
               <span className='landing-pill-dot' aria-hidden />
               Bring your own agent
             </p>
-            <h1 className='landing-h1 landing-reveal mt-5'>
-              The budgeting system your agent can actually use.
+            <h1 className='landing-h1 landing-reveal'>
+              Your AI. Your budget.
             </h1>
-            <p className='landing-sub landing-reveal mt-5 mx-auto max-w-2xl'>
+            <p className='landing-sub landing-reveal mt-[22px] mx-auto max-w-[560px] text-[1.1875rem]'>
               Bring the ChatGPT, Claude, or Grok you already pay for. Your agent reads, updates,
-              and coaches your budget, and you still see and edit every dollar yourself.{' '}
-              <span className='block mt-2 text-[0.95rem] text-[var(--landing-dim)]'>
-                An agent is an AI assistant that can take actions — like logging a purchase for you.
-              </span>
+              and coaches your budget, and you still see and edit every dollar yourself.
             </p>
-            <div className='landing-reveal mt-8 flex w-full max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center'>
+            <div className='landing-reveal mt-8'>
               <Link
                 href='/login'
-                className='landing-btn-indigo w-full sm:w-auto'
+                className='landing-btn-indigo landing-btn-hero inline-flex min-h-[52px] px-[30px] text-base'
                 data-slot='button'
               >
-                Create your account
+                Get started
               </Link>
-              <Link
-                href='/docs'
-                className='landing-btn-outline w-full sm:w-auto'
-                data-slot='button'
-              >
-                Connect your agent
-              </Link>
+              <p className='mt-3.5 text-[13px] text-[var(--landing-sub)]'>
+                No bank connection needed. You enter it, you stay in control.
+              </p>
             </div>
           </div>
 
-          <div className='landing-hero-glow mx-auto mt-10 max-w-[1040px]'>
-            <div className='landing-hero-split relative z-[1]'>
-              <AgentChatMock className='landing-hero-chat' />
-              <HeroBudgetMockup className='landing-hero-budget hidden md:block' />
-              <div className='mx-auto max-w-[280px] md:hidden'>
-                <HeroBudgetMockup />
+          <div className='landing-hero-glow mx-auto mt-10 max-w-[1024px]'>
+            <div className='landing-hero-frame overflow-hidden rounded-[28px] border border-[var(--landing-border)] shadow-[0_24px_80px_rgba(94,106,210,0.18)] md:rounded-[28px]'>
+              <div className='md:hidden'>
+                <MobileHomeMockup />
+              </div>
+              <div className='hidden md:block'>
+                <DesktopBudgetMockup className='scale-[0.8] origin-top-left w-[128%] max-w-none' />
               </div>
             </div>
           </div>

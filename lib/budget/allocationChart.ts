@@ -1,4 +1,4 @@
-import { figureFor, money } from '@/lib/budget/math';
+import { figureFor, isZeroBased, money } from '@/lib/budget/math';
 import type { BudgetView } from '@/lib/budget/types';
 
 export type AllocationChartGroup = {
@@ -31,6 +31,10 @@ export type AllocationChartCenter = {
   wholeDollars: boolean;
   /** Center amount is over budget (remaining view only). */
   over?: boolean;
+  /** Home donut uses good-text for on-track leftover. */
+  homeAccent?: boolean;
+  /** Status-only center copy (e.g. zero-based month). */
+  hideAmount?: boolean;
 };
 
 export type AllocationChartModel = {
@@ -40,6 +44,11 @@ export type AllocationChartModel = {
   gapLabel: string | null;
   gap: number;
   center: AllocationChartCenter;
+};
+
+export type BuildAllocationChartOptions = {
+  /** Home artboard 14: donut center shows leftover, not income. */
+  homeLeftToBudget?: number;
 };
 
 const GAP_LABEL: Record<BudgetView, string | null> = {
@@ -131,16 +140,46 @@ function sumGroupSpent(groups: AllocationChartGroup[]) {
   return total;
 }
 
+/** Home artboard 14: donut center shows leftover or zero-based status. */
+function homeDonutCenter(leftToBudget: number): AllocationChartCenter {
+  const over = leftToBudget < -SLICE_EPSILON;
+  if (over) {
+    return {
+      title: 'Over budget',
+      amount: Math.abs(leftToBudget),
+      wholeDollars: false,
+      over: true,
+    };
+  }
+  if (isZeroBased(leftToBudget)) {
+    return {
+      title: 'Every dollar has a job',
+      amount: 0,
+      wholeDollars: false,
+      homeAccent: true,
+      hideAmount: true,
+    };
+  }
+  return {
+    title: 'Left to budget',
+    amount: leftToBudget,
+    wholeDollars: false,
+    homeAccent: true,
+  };
+}
+
 /**
- * Builds donut slices, list rows, and center label for the home allocation chart.
+ * Builds donut slices, list rows, and center label for the allocation chart.
  * Planned sizes the ring to income (unassigned budget). Spent uses total outflows.
  * Remaining uses budgeted minus spent and only positive envelope balances in the ring.
+ * With `homeLeftToBudget`, the planned-view center shows leftover for Home instead of income.
  */
 export function buildAllocationChartModel(
   view: BudgetView,
   groups: AllocationChartGroup[],
   income: number,
   unassignedSpent: number,
+  options?: BuildAllocationChartOptions,
 ): AllocationChartModel {
   const rows = buildRows(view, groups, unassignedSpent);
 
@@ -181,12 +220,17 @@ export function buildAllocationChartModel(
   const total = Math.max(income, positive);
   const gap = Math.max(total - positive, 0);
 
+  const center =
+    options?.homeLeftToBudget !== undefined
+      ? homeDonutCenter(options.homeLeftToBudget)
+      : { title: 'Income', amount: income, wholeDollars: true };
+
   return {
     rows,
     slices: slicesFromRows(rows, gap),
     denominator: total,
     gapLabel: GAP_LABEL[view],
     gap,
-    center: { title: 'Income', amount: income, wholeDollars: true },
+    center,
   };
 }
