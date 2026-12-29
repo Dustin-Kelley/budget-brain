@@ -61,6 +61,9 @@ npm run dev
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | `API_URL` from `supabase status -o env` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `ANON_KEY` from `supabase status -o env` |
+| `SUPABASE_SERVICE_ROLE_KEY` | `SERVICE_ROLE_KEY` from `supabase status -o env` (server-only) |
+| `NEXT_PUBLIC_APP_URL` | App origin for auth redirects (`http://localhost:3000` locally) |
+| `NEXT_PUBLIC_CANONICAL_APP_URL` | Optional. Public site origin embedded in copied agent URLs and MCP prompts (defaults to `https://www.budgetbrain.io`) |
 
 Open [http://localhost:3000](http://localhost:3000). Use `localhost`, not `127.0.0.1`, so the auth cookie stays on one host.
 

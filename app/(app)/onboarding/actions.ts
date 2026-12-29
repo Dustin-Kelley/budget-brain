@@ -158,14 +158,17 @@ export async function completeOnboarding(input: { skippedConnect?: boolean }) {
     .eq('id', user.id);
 
   if (error) {
-    const missing = error.message?.includes('onboarding_completed_at');
-    if (missing) {
-      return {
-        ok: false as const,
-        error: 'Onboarding needs a database update. Apply the latest migration locally.',
-      };
-    }
-    return { ok: false as const, error: 'Could not finish onboarding.' };
+    console.error('completeOnboarding failed', {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+    });
+    return {
+      ok: false as const,
+      error:
+        'We could not save your progress. Try again in a moment. If this keeps happening, contact support.',
+    };
   }
 
   const cookieStore = await cookies();

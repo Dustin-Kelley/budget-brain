@@ -25,7 +25,7 @@ export default defineConfig({
     },
     {
       name: 'sign-in',
-      testMatch: /sign-in\.spec\.ts/,
+      testMatch: /(sign-in|onboarding-complete|onboarding-screenshots)\.spec\.ts/,
     },
     {
       name: 'setup',
