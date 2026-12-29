@@ -1,10 +1,3 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { getCurrentUser } from '@/app/queries/getCurrentUser';
@@ -12,6 +5,7 @@ import { getAuthUser } from '@/app/queries/getAuthUser';
 import { getHouseHoldById } from '../queries/getHouseHoldById';
 import { avatarUrlFromMetadata, resolveUserAvatarUrl } from '@/lib/avatar';
 import { ProfileAvatarUpload } from './ProfileAvatarUpload';
+import { SettingsCard, SettingsCardIntro } from './SettingsSection';
 
 export async function Profile() {
   const { currentUser } = await getCurrentUser();
@@ -39,55 +33,68 @@ export async function Profile() {
     householdLoad.household?.name?.trim() || 'Your household';
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Profile</CardTitle>
-        <CardDescription>
-          Your photo and account details. Household members see your picture on
-          transactions you enter.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className='space-y-6'>
-        {currentUser?.id ? (
-          <ProfileAvatarUpload
-            userId={currentUser.id}
-            firstName={firstName}
-            lastName={lastName}
-            email={email}
-            storedAvatarUrl={storedAvatarUrl}
-            initialDisplayUrl={displayAvatarUrl}
-            oauthDisplayUrl={oauthDisplayUrl}
+    <SettingsCard>
+      <SettingsCardIntro
+        title='Your profile'
+        description='Your photo and sign-in email. Household members see your picture on transactions you enter.'
+      />
+      {currentUser?.id ? (
+        <ProfileAvatarUpload
+          userId={currentUser.id}
+          firstName={firstName}
+          lastName={lastName}
+          email={email}
+          storedAvatarUrl={storedAvatarUrl}
+          initialDisplayUrl={displayAvatarUrl}
+          oauthDisplayUrl={oauthDisplayUrl}
+        />
+      ) : null}
+      <div className='mt-6 grid gap-4 border-t border-[var(--bb-line-2)] pt-6'>
+        <div className='grid gap-2'>
+          <Label
+            htmlFor='name'
+            className='text-[13px] text-[var(--bb-sub)]'
+          >
+            Name
+          </Label>
+          <Input
+            id='name'
+            value={[firstName, lastName].filter(Boolean).join(' ') || ''}
+            readOnly
+            disabled
+            className='bg-[var(--bb-surface-2)]'
           />
-        ) : null}
-        <div className='grid gap-4'>
-          <div className='grid gap-2'>
-            <Label htmlFor='name'>Name</Label>
-            <Input
-              id='name'
-              value={[firstName, lastName].filter(Boolean).join(' ') || ''}
-              readOnly
-              disabled
-            />
-          </div>
-          <div className='grid gap-2'>
-            <Label htmlFor='email'>Email</Label>
-            <Input
-              id='email'
-              value={email ?? ''}
-              readOnly
-              disabled
-            />
-          </div>
-          <div className='grid gap-2'>
-            <Label htmlFor='household'>Household</Label>
-            <Input
-              id='household'
-              value={householdName}
-              disabled
-            />
-          </div>
         </div>
-      </CardContent>
-    </Card>
+        <div className='grid gap-2'>
+          <Label
+            htmlFor='email'
+            className='text-[13px] text-[var(--bb-sub)]'
+          >
+            Email
+          </Label>
+          <Input
+            id='email'
+            value={email ?? ''}
+            readOnly
+            disabled
+            className='bg-[var(--bb-surface-2)]'
+          />
+        </div>
+        <div className='grid gap-2'>
+          <Label
+            htmlFor='household'
+            className='text-[13px] text-[var(--bb-sub)]'
+          >
+            Household
+          </Label>
+          <Input
+            id='household'
+            value={householdName}
+            disabled
+            className='bg-[var(--bb-surface-2)]'
+          />
+        </div>
+      </div>
+    </SettingsCard>
   );
 }

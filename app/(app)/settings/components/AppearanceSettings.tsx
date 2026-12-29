@@ -4,13 +4,18 @@ import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { useNavMode, writeNavModeCookie } from '@/components/shell/AppFrame';
 import type { NavMode } from '@/components/shell/nav';
+import { SettingsCard, SettingsCardIntro } from './SettingsSection';
 
 export function AppearanceSettings({ navMode }: { navMode: NavMode }) {
   return (
-    <>
+    <SettingsCard className='flex flex-col gap-6'>
       <ModePicker />
+      <hr
+        className='border-0 border-t border-[var(--bb-line-2)]'
+        aria-hidden
+      />
       <NavPicker current={navMode} />
-    </>
+    </SettingsCard>
   );
 }
 
@@ -20,14 +25,15 @@ function ModePicker() {
 
   useEffect(() => setMounted(true), []);
 
-  // Before mount next-themes has no value; showing nothing selected is
-  // better than flashing the wrong selection.
   const active = mounted ? theme : undefined;
 
   return (
-    <section>
-      <div className='bb-kicker mb-3'>Mode</div>
-      <div className='grid gap-3.5 sm:grid-cols-3'>
+    <div>
+      <SettingsCardIntro
+        title='Color mode'
+        description='Applies the moment you choose. Stored on this device only.'
+      />
+      <div className='grid gap-3 sm:grid-cols-3'>
         <Option
           selected={active === 'light'}
           onSelect={() => setTheme('light')}
@@ -73,7 +79,7 @@ function ModePicker() {
           }
         />
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -87,9 +93,12 @@ function NavPicker({ current }: { current: NavMode }) {
   };
 
   return (
-    <section>
-      <div className='bb-kicker mb-3'>Navigation</div>
-      <div className='grid max-w-[560px] gap-3.5 sm:grid-cols-2'>
+    <div>
+      <SettingsCardIntro
+        title='Navigation'
+        description='Sidebar keeps every section one tap away. Top bar saves horizontal space.'
+      />
+      <div className='grid gap-3 sm:grid-cols-2'>
         <Option
           selected={selected === 'sidebar'}
           onSelect={() => choose('sidebar')}
@@ -131,7 +140,7 @@ function NavPicker({ current }: { current: NavMode }) {
           }
         />
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -163,21 +172,15 @@ function Option({
       {preview}
       <div className='flex items-start gap-2.5'>
         <span
-          className='mt-0.5 flex size-[15px] flex-none items-center justify-center rounded-full border-[1.5px] border-[var(--bb-line)]'
-          style={
-            selected
-              ? { borderColor: 'var(--bb-accent)' }
-              : undefined
-          }
+          className='bb-opt-radio mt-0.5'
+          data-on={selected}
+          aria-hidden
         >
-          <span
-            className='size-[7px] rounded-full bg-[var(--bb-accent)]'
-            style={{ opacity: selected ? 1 : 0 }}
-          />
+          <span className='bb-opt-radio-dot' />
         </span>
         <div>
           <div className='text-[14px] font-semibold'>{title}</div>
-          <div className='mt-0.5 text-[12px] text-[var(--bb-dim)]'>{blurb}</div>
+          <div className='mt-0.5 text-[12px] leading-snug text-[var(--bb-dim)]'>{blurb}</div>
         </div>
       </div>
     </button>

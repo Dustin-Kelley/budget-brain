@@ -1,20 +1,20 @@
-'use client'
-import { LogOut } from 'lucide-react'
-import React from 'react'
-import { Button } from '@/components/ui/button';
+'use client';
+import { LogOut } from 'lucide-react';
 import { signOut } from '@/app/(auth)/login/actions';
 import { clearStoredColorTheme } from '@/lib/color-themes';
+
 export default function LogoutButton() {
   return (
-    <Button
-      variant='destructive'
+    <button
+      type='button'
+      className='bb-ghost-bad'
       onClick={() => {
         clearStoredColorTheme();
         signOut();
       }}
     >
-      <LogOut />
-      <span>Logout</span>
-    </Button>
+      <LogOut className='size-4' />
+      <span>Log out</span>
+    </button>
   );
 }

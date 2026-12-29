@@ -22,6 +22,11 @@ import {
 import { type ApiScope } from '@/lib/api/scopes';
 import { HouseHold } from './components/HouseHold';
 import { Profile } from './components/Profile';
+import { PreferencesPanel } from './components/PreferencesPanel';
+import { SettingsSection, SettingsCard } from './components/SettingsSection';
+
+const settingsDocLink =
+  'text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2 transition-colors hover:decoration-[var(--bb-text)]';
 
 export default async function SettingsPage({
   searchParams,
@@ -37,95 +42,96 @@ export default async function SettingsPage({
   if (!currentUser) redirect('/welcome');
 
   return (
-    <div className='flex max-w-[820px] flex-col gap-[30px]'>
-      <div>
-        <span className='bb-kicker'>Settings</span>
-        <h1 className='bb-title mt-1.5'>Appearance</h1>
-        <p className='mt-1.5 text-[14px] text-[var(--bb-sub)]'>
-          Choose light or dark mode and whether the app navigates from a sidebar
-          or a top bar. Each choice applies the moment you tap it.
+    <div className='flex max-w-[820px] flex-col gap-8'>
+      <header className='flex flex-col gap-1.5'>
+        <span className='bb-kicker'>Account</span>
+        <h1 className='bb-title'>Settings</h1>
+        <p className='max-w-[58ch] text-[14px] leading-relaxed text-[var(--bb-sub)]'>
+          Appearance, connections, agent access, and your household profile. Most changes apply
+          immediately.
         </p>
-      </div>
+      </header>
 
-      <AppearanceSettings navMode={navMode} />
+      <SettingsSection
+        kicker='Appearance'
+        title='Look and navigation'
+        description='Theme and layout stay on this device. They do not sync to other browsers.'
+      >
+        <AppearanceSettings navMode={navMode} />
+      </SettingsSection>
 
-      <section>
-        <div className='bb-kicker mb-3'>Connections</div>
+      <SettingsSection
+        kicker='Preferences'
+        title='Household defaults'
+        description='Read-only for now — every screen uses these rules.'
+      >
+        <PreferencesPanel />
+      </SettingsSection>
+
+      <SettingsSection
+        kicker='Connections'
+        title='Linked accounts'
+        description='Cash and card accounts you import or connect for transactions.'
+      >
         <Suspense fallback={<ConnectionsSkeleton />}>
           <Connections />
         </Suspense>
-      </section>
+      </SettingsSection>
 
-      <section>
-        <div className='bb-kicker mb-3'>Preferences</div>
-        <div className='bb-card px-4 py-2 sm:px-[22px]'>
-          <div className='bb-row flex-wrap'>
-            <span className='min-w-0 flex-1'>Currency</span>
-            <span className='text-[var(--bb-sub)]'>US dollar · $</span>
-          </div>
-          <div className='bb-row flex-wrap'>
-            <span className='min-w-0 flex-1'>Month starts on</span>
-            <span className='text-[var(--bb-sub)]'>The 1st</span>
-          </div>
-          <div className='bb-row bb-row-last flex-wrap'>
-            <span className='min-w-0 flex-1'>Period used across the app</span>
-            <span className='text-[var(--bb-sub)]'>Calendar month</span>
-          </div>
-        </div>
-        <p className='mt-2 text-[12px] text-[var(--bb-dim)]'>
-          These are fixed for now. Making them editable is a follow-up.
-        </p>
-      </section>
-
-      <section>
-        <div className='bb-kicker mb-3'>Connected agents</div>
-        <p className='mb-3 text-[13.5px] text-[var(--bb-sub)]'>
-          Agents you connected with OAuth (Claude, ChatGPT, and similar). Revoking removes MCP access
-          and invalidates tokens.
-        </p>
+      <SettingsSection
+        kicker='Agents'
+        title='Connected agents'
+        description='OAuth connections for Claude, ChatGPT, and similar. Revoking removes MCP access and invalidates tokens.'
+      >
         <Suspense
           fallback={
-            <div aria-hidden className='bb-card h-20' />
+            <div
+              aria-hidden
+              className='bb-card h-20'
+            />
           }
         >
           <ConnectedAgentsSection />
         </Suspense>
-      </section>
+      </SettingsSection>
 
-      <section>
-        <div className='bb-kicker mb-3'>API keys</div>
-        <p className='mb-3 text-[13.5px] text-[var(--bb-sub)]'>
-          Give your agent (ChatGPT, Claude, Grok, or similar) a scoped key to read
-          and update this household. Copy the key when you create it — it is not
-          shown again.{' '}
-          <Link
-            href='/onboarding?mode=connect'
-            className='text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2 hover:decoration-[var(--bb-text)]'
-          >
-            In-app setup
-          </Link>{' '}
-          ·{' '}
-          <Link
-            href='/docs'
-            className='text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2 hover:decoration-[var(--bb-text)]'
-          >
-            Connect guide
-          </Link>{' '}
-          ·{' '}
-          <Link
-            href='/activity'
-            className='text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2 hover:decoration-[var(--bb-text)]'
-          >
-            Activity
-          </Link>{' '}
-          ·{' '}
-          <Link
-            href='/docs/api'
-            className='text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2 hover:decoration-[var(--bb-text)]'
-          >
-            API reference
-          </Link>
-        </p>
+      <SettingsSection
+        kicker='API'
+        title='API keys'
+        description={
+          <>
+            Scoped keys for your agent to read and update this household. Copy a key when you create
+            it — it is not shown again.{' '}
+            <Link
+              href='/onboarding?mode=connect'
+              className={settingsDocLink}
+            >
+              In-app setup
+            </Link>{' '}
+            ·{' '}
+            <Link
+              href='/docs'
+              className={settingsDocLink}
+            >
+              Connect guide
+            </Link>{' '}
+            ·{' '}
+            <Link
+              href='/activity'
+              className={settingsDocLink}
+            >
+              Activity
+            </Link>{' '}
+            ·{' '}
+            <Link
+              href='/docs/api'
+              className={settingsDocLink}
+            >
+              API reference
+            </Link>
+          </>
+        }
+      >
         <Suspense
           fallback={
             <div
@@ -136,35 +142,37 @@ export default async function SettingsPage({
         >
           <ApiKeysSection />
         </Suspense>
-      </section>
+      </SettingsSection>
 
-      <section className='flex flex-col gap-4'>
-        <div className='bb-kicker'>Household &amp; profile</div>
+      <SettingsSection
+        kicker='Household'
+        title='Members and profile'
+        description='Who shares this budget and how you appear on transactions.'
+        className='gap-4'
+      >
         <Suspense fallback={<HouseholdSkeleton />}>
           <HouseHold />
         </Suspense>
         <Suspense fallback={<ProfileSkeleton />}>
           <Profile />
         </Suspense>
-      </section>
+      </SettingsSection>
 
-      <section>
-        <div className='bb-kicker mb-3'>Danger zone</div>
-        <div className='bb-card flex flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:px-6 sm:py-5'>
-          <p className='text-[13px] text-[var(--bb-sub)] sm:min-w-[220px] sm:flex-1'>
-            Resetting clears the envelope plan for the selected month. Accounts
-            stay as they are.
+      <SettingsSection
+        kicker='Danger zone'
+        title='Reset or sign out'
+      >
+        <SettingsCard className='flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center'>
+          <p className='min-w-0 flex-1 text-[13.5px] leading-relaxed text-[var(--bb-sub)]'>
+            Resetting clears the envelope plan for the selected month. Accounts and transactions stay
+            as they are.
           </p>
-          <ResetBudgetButton month={month} />
-          <LogoutButton />
-        </div>
-      </section>
-
-      <div className='flex items-center gap-3.5 border-t border-[var(--bb-line)] pt-4'>
-        <span className='text-[12.5px] text-[var(--bb-dim)]'>
-          Light, dark, and navigation stay on this device.
-        </span>
-      </div>
+          <div className='flex flex-wrap gap-2.5'>
+            <ResetBudgetButton month={month} />
+            <LogoutButton />
+          </div>
+        </SettingsCard>
+      </SettingsSection>
     </div>
   );
 }
@@ -259,23 +267,25 @@ async function Connections() {
   const { accounts } = await getAccounts();
 
   return (
-    <div className='bb-card px-4 pt-2 pb-4 sm:px-[22px]'>
+    <SettingsCard className='pt-2'>
       {accounts.length === 0 ? (
-        <p className='py-6 text-[13.5px] text-[var(--bb-sub)]'>
-          No accounts yet.
-        </p>
+        <p className='py-5 text-[13.5px] text-[var(--bb-sub)]'>No accounts yet.</p>
       ) : (
-        accounts.map((account) => (
+        accounts.map((account, index) => (
           <div
             key={account.id}
-            className='bb-row'
+            className={
+              index === accounts.length - 1
+                ? 'bb-row bb-row-last flex-wrap'
+                : 'bb-row flex-wrap'
+            }
           >
             <Icon
               name={
                 account.purpose === 'discretionary_spend' ? 'wallet' : 'bank'
               }
               size={19}
-              className='flex-none'
+              className='flex-none text-[var(--bb-text)]'
               color='var(--bb-text)'
             />
             <span
@@ -290,19 +300,19 @@ async function Connections() {
                 ? `${account.institution} — ${account.name}`
                 : account.name}
             </span>
-            <span className='hidden text-[12.5px] text-[var(--bb-dim)] sm:inline'>
+            <span className='hidden text-[12.5px] capitalize text-[var(--bb-dim)] sm:inline'>
               {account.purpose.replaceAll('_', ' ')}
             </span>
             <Link
               href='/accounts'
-              className='shrink-0 whitespace-nowrap'
+              className='bb-settings-link shrink-0 whitespace-nowrap'
             >
               Manage
             </Link>
           </div>
         ))
       )}
-      <div className='flex flex-wrap items-center gap-2.5 pt-4'>
+      <div className='flex flex-wrap items-center gap-2.5 border-t border-[var(--bb-line-2)] pt-4'>
         <Link
           href='/accounts'
           className='bb-ghost'
@@ -314,6 +324,6 @@ async function Connections() {
           Manage accounts
         </Link>
       </div>
-    </div>
+    </SettingsCard>
   );
 }
