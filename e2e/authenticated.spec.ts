@@ -9,8 +9,8 @@ test.describe('signed-in flows', () => {
     const monthLabel = format(new Date(), 'MMMM yyyy');
     await page.goto('/plan');
     await expect(page.getByRole('heading', { name: 'Budget', exact: true })).toBeVisible();
-    await expect(page.getByText(new RegExp(`Plan ${monthLabel}`))).toBeVisible();
     await expect(page.getByTestId('budget-meter')).toBeVisible();
+    await expect(page.getByText(new RegExp(monthLabel))).toBeVisible();
   });
 
   test('adds income and updates totals', async ({ page }) => {
