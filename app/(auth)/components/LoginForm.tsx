@@ -266,7 +266,11 @@ export function LoginForm({
                   )}
                 />
                 <Button type='submit' className='bb-solid h-11 w-full text-base'>
-                  {otpForm.formState.isSubmitting ? <Spinner size="sm" tone="inherit" /> : 'Verify'}
+                  {otpForm.formState.isSubmitting ? (
+                    <Spinner size='sm' tone='inherit' />
+                  ) : (
+                    'Verify'
+                  )}
                 </Button>
                 <div className='flex flex-col items-center gap-3 text-base sm:flex-row sm:justify-center sm:gap-6'>
                   <button
