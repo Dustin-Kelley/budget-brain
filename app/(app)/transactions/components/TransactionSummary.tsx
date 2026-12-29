@@ -8,17 +8,46 @@ export function TransactionSummary({
   monthLabel,
   unassignedOn,
   onUnassigned,
+  topBar = false,
 }: {
   summary: ActivitySummary;
   monthLabel: string;
   unassignedOn: boolean;
   onUnassigned: () => void;
+  topBar?: boolean;
 }) {
   const unassignedText = unassignedLabel(summary);
   let unassignedClass =
     'mt-3 flex min-h-11 w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] border border-[var(--bb-line)] bg-[var(--bb-surface-2)] px-3 py-2.5 text-left';
   if (unassignedOn) {
     unassignedClass = `${unassignedClass} ring-1 ring-inset ring-[var(--bb-accent)]`;
+  }
+
+  if (topBar) {
+    return (
+      <div
+        className='flex flex-wrap gap-4'
+        aria-label={`Transaction summary for ${monthLabel}`}
+      >
+        <TopStatCard
+          label='Received'
+          value={formatCurrency(summary.received)}
+          tone='var(--bb-good-text)'
+        />
+        <TopStatCard
+          label='Spent'
+          value={formatCurrency(summary.spent)}
+        />
+        <TopStatCard
+          label='Left'
+          value={formatCurrency(summary.left)}
+        />
+        <TopStatCard
+          label='Transactions'
+          value={String(summary.count)}
+        />
+      </div>
+    );
   }
 
   return (
@@ -68,6 +97,28 @@ export function TransactionSummary({
           Everything is assigned
         </p>
       )}
+    </section>
+  );
+}
+
+function TopStatCard({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone?: string;
+}) {
+  return (
+    <section className='bb-top-card min-w-[140px] flex-1 px-5 py-4'>
+      <div className='text-[13px] text-[var(--bb-dim)]'>{label}</div>
+      <div
+        className='text-[26px] font-bold tracking-[-0.03em] tabular-nums'
+        style={{ color: tone ?? 'var(--bb-text)' }}
+      >
+        {value}
+      </div>
     </section>
   );
 }

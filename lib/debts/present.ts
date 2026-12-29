@@ -57,6 +57,9 @@ export type DebtCardView = {
   meta: string;
   archived: boolean;
   balanceLabel: string;
+  balanceAmount: number;
+  monthlyPayment: number;
+  subtitleLine: string;
   progressPercent: number;
   progressLabel: string;
   requiredLine: string;
@@ -249,12 +252,16 @@ export function debtCardView(
     plannedLine = `At ${formatCurrency(record.plannedPayment)}/mo: ${payoffLabel(projection.planned)}`;
   }
 
+  const paidOffPercent = Math.round(projection.progressPercent);
   return {
     id: record.id,
     name: record.name,
     meta: bits.join(' · '),
     archived: record.archived,
     balanceLabel: moneyLabel(projection.currentBalanceCents),
+    balanceAmount: centsToDollars(projection.currentBalanceCents),
+    monthlyPayment: record.requiredPayment,
+    subtitleLine: `${formatCurrency(record.requiredPayment)} a month · ${paidOffPercent}% paid off`,
     progressPercent: projection.progressPercent,
     progressLabel: progressLabel(projection),
     requiredLine: `At ${formatCurrency(record.requiredPayment)}/mo: ${payoffLabel(projection.required)}`,

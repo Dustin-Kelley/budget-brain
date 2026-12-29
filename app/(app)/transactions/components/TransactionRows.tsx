@@ -47,6 +47,7 @@ export function TransactionSections({
   onEdit,
   onDelete,
   onAssign,
+  topBar = false,
 }: {
   sections: TransactionSection[];
   showDates: boolean;
@@ -55,7 +56,41 @@ export function TransactionSections({
   onEdit: (txn: BudgetTransaction) => void;
   onDelete: (txn: BudgetTransaction) => void;
   onAssign: (txn: BudgetTransaction) => Promise<boolean>;
+  topBar?: boolean;
 }) {
+  if (topBar) {
+    return (
+      <div className='flex flex-col gap-4'>
+        {sections.map((section) => (
+          <section
+            key={section.key}
+            className='bb-top-card px-5 py-2'
+          >
+            {section.label ? (
+              <h2 className='m-0 py-1.5 text-[13px] font-semibold text-[var(--bb-dim)]'>
+                {section.label}
+              </h2>
+            ) : null}
+            {section.rows.map((txn) => (
+              <TransactionRow
+                key={txn.id}
+                txn={txn}
+                monthParam={monthParam}
+                groups={groups}
+                showDate={showDates}
+                last={false}
+                topBar
+                onEdit={() => onEdit(txn)}
+                onDelete={() => onDelete(txn)}
+                onAssign={onAssign}
+              />
+            ))}
+          </section>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div>
       {sections.map((section) => (
@@ -92,6 +127,7 @@ function TransactionRow({
   groups,
   showDate,
   last,
+  topBar = false,
   onEdit,
   onDelete,
   onAssign,
@@ -101,6 +137,7 @@ function TransactionRow({
   groups: BudgetGroup[];
   showDate: boolean;
   last: boolean;
+  topBar?: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onAssign: (txn: BudgetTransaction) => Promise<boolean>;
@@ -109,6 +146,47 @@ function TransactionRow({
   const meta = transactionMeta(txn);
   let rowClass = 'bb-row items-start';
   if (last) rowClass = 'bb-row bb-row-last items-start';
+
+  if (topBar) {
+    const amount = signedTransactionAmount(txn);
+    let amountColor = 'var(--bb-text)';
+    if (txn.kind === 'income') amountColor = 'var(--bb-good-text)';
+    const dotColor = txn.groupColor ?? 'var(--bb-dim)';
+
+    return (
+      <div className='flex min-h-14 items-center gap-3 border-b border-[var(--bb-line-2)] last:border-b-0'>
+        <CategoryDot
+          color={dotColor}
+          className='size-2.5 shrink-0'
+        />
+        <button
+          type='button'
+          className='min-w-0 flex-1 cursor-pointer text-left'
+          aria-label={`Edit ${rowLabel(txn)}`}
+          onClick={onEdit}
+        >
+          <span className='block font-semibold'>{title}</span>
+          <span className='block text-[12px] text-[var(--bb-dim)]'>
+            {topBarTransactionSubline(txn, meta, showDate, monthParam)}
+          </span>
+        </button>
+        {txn.lineItemId ? null : (
+          <TopBarAssignButton
+            txn={txn}
+            groups={groups}
+            monthParam={monthParam}
+            onAssign={onAssign}
+          />
+        )}
+        <b
+          className='shrink-0 font-bold tabular-nums'
+          style={{ color: amountColor }}
+        >
+          {amount}
+        </b>
+      </div>
+    );
+  }
 
   return (
     <div className={rowClass}>
@@ -239,7 +317,7 @@ function RowMenu({
   );
 }
 
-function AssignControl({
+function TopBarAssignButton({
   txn,
   groups,
   monthParam,
@@ -249,6 +327,53 @@ function AssignControl({
   groups: BudgetGroup[];
   monthParam: string;
   onAssign: (txn: BudgetTransaction) => Promise<boolean>;
+}) {
+  return (
+    <AssignControl
+      txn={txn}
+      groups={groups}
+      monthParam={monthParam}
+      onAssign={onAssign}
+      compact
+    />
+  );
+}
+
+function transactionSublineTopBar(txn: BudgetTransaction, meta: string) {
+  if (!txn.lineItemId) return 'Unassigned';
+  if (txn.kind === 'income') return 'Income';
+  return meta.replaceAll(' › ', ' · ');
+}
+
+function topBarTransactionSubline(
+  txn: BudgetTransaction,
+  meta: string,
+  showDate: boolean,
+  monthParam: string,
+) {
+  let line = transactionSublineTopBar(txn, meta);
+  if (showDate) {
+    const date = transactionShortDate(txn.date, monthParam);
+    if (date) {
+      if (line) line = `${line} · ${date}`;
+      else line = date;
+    }
+  }
+  return line;
+}
+
+function AssignControl({
+  txn,
+  groups,
+  monthParam,
+  onAssign,
+  compact = false,
+}: {
+  txn: BudgetTransaction;
+  groups: BudgetGroup[];
+  monthParam: string;
+  onAssign: (txn: BudgetTransaction) => Promise<boolean>;
+  compact?: boolean;
 }) {
   const isMobile = useMediaQuery('(max-width: 767px)');
   const [open, setOpen] = useState(false);
@@ -278,10 +403,17 @@ function AssignControl({
     />
   );
 
+  let triggerClass =
+    'bb-ghost bb-ghost-accent shrink-0 px-2.5 py-1.5 text-[12.5px]';
+  if (compact) {
+    triggerClass =
+      'bb-solid h-8 shrink-0 rounded-full px-4 text-[12.5px] font-bold';
+  }
+
   const trigger = (
     <button
       type='button'
-      className='bb-ghost bb-ghost-accent shrink-0 px-2.5 py-1.5 text-[12.5px]'
+      className={triggerClass}
       aria-label={`Assign ${title}`}
     >
       Assign

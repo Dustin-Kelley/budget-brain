@@ -125,11 +125,12 @@ export function activitySummary(
   let unassigned = 0;
   let unassignedSpent = 0;
   for (const txn of transactions) {
-    if (txn.kind === 'income') received += txn.amount;
-    else spent += txn.amount;
+    const magnitude = Math.abs(txn.amount);
+    if (txn.kind === 'income') received += magnitude;
+    else spent += magnitude;
     if (!txn.lineItemId) {
       unassigned += 1;
-      if (txn.kind === 'expense') unassignedSpent += txn.amount;
+      if (txn.kind === 'expense') unassignedSpent += magnitude;
     }
   }
   return {
@@ -202,7 +203,7 @@ export function sectionTransactions(
 }
 
 export function signedTransactionAmount(txn: BudgetTransaction) {
-  const text = formatCurrency(txn.amount);
+  const text = formatCurrency(Math.abs(txn.amount));
   if (txn.kind === 'income') return `+${text}`;
   return `−${text}`;
 }

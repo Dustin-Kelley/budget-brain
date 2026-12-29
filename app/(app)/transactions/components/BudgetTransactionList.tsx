@@ -37,6 +37,7 @@ import { TransactionSections } from './TransactionRows';
 import { TransactionSummary } from './TransactionSummary';
 import { useTransactionQuery } from './useTransactionQuery';
 import { AppPageHeader } from '@/components/shell/AppPageHeader';
+import { useNavMode } from '@/components/shell/AppFrame';
 
 export function BudgetTransactionList({
   budget: serverBudget,
@@ -45,6 +46,8 @@ export function BudgetTransactionList({
   budget: BudgetMonth;
   initialQuery: TransactionListQuery;
 }) {
+  const { mode } = useNavMode();
+  const topBar = mode === 'top';
   const { budget, commit, canonicalId } = useLiveBudget(serverBudget);
   const { query, update, setSearch } = useTransactionQuery(
     initialQuery,
@@ -230,7 +233,9 @@ export function BudgetTransactionList({
           </Button>
         }
       />
-      <p className='-mt-2 text-[14px] text-[var(--bb-sub)]'>{intro}</p>
+      {topBar ? null : (
+        <p className='-mt-2 text-[14px] text-[var(--bb-sub)]'>{intro}</p>
+      )}
 
       {budget.loadError ? (
         <p className='rounded-[14px] border border-[var(--bb-mg)] bg-[var(--bb-mg-tint)] px-4 py-3 text-[13.5px] text-[var(--bb-mg-text)]'>
@@ -243,6 +248,7 @@ export function BudgetTransactionList({
             monthLabel={budget.monthLabel}
             unassignedOn={query.unassigned}
             onUnassigned={showUnassigned}
+            topBar={topBar}
           />
 
           {outside ? (
@@ -262,26 +268,49 @@ export function BudgetTransactionList({
             onSearch={setSearch}
             onUpdate={update}
             onClear={clearFilters}
+            topBar={topBar}
           />
 
-          <div className='bb-card px-4 py-2 sm:px-6 sm:py-3'>
-            {visible.length === 0 ? (
-              <div className='py-10 text-center'>
-                <p className='text-[15px] font-semibold'>{emptyTitle}</p>
-                <p className='mt-1 text-[13.5px] text-[var(--bb-sub)]'>
-                  {emptyBody}
-                </p>
-                {filteredEmpty ? (
-                  <button
-                    type='button'
-                    className='bb-ghost mt-4'
-                    onClick={clearFilters}
-                  >
-                    Clear filters
-                  </button>
-                ) : null}
-              </div>
-            ) : (
+          {visible.length === 0 ? (
+            <div
+              className={
+                topBar
+                  ? 'bb-top-card px-5 py-10 text-center'
+                  : 'bb-card px-4 py-10 text-center sm:px-6'
+              }
+            >
+              <p className='text-[15px] font-semibold'>{emptyTitle}</p>
+              <p className='mt-1 text-[13.5px] text-[var(--bb-sub)]'>
+                {emptyBody}
+              </p>
+              {filteredEmpty ? (
+                <button
+                  type='button'
+                  className='bb-ghost mt-4'
+                  onClick={clearFilters}
+                >
+                  Clear filters
+                </button>
+              ) : null}
+            </div>
+          ) : topBar ? (
+            <TransactionSections
+              sections={sections}
+              showDates={query.sort === 'amount'}
+              monthParam={budget.monthParam}
+              groups={budget.groups}
+              topBar
+              onEdit={(txn) =>
+                setEditor({
+                  token: Date.now(),
+                  draft: draftForEdit(txn, budget.monthParam),
+                })
+              }
+              onDelete={setPendingDelete}
+              onAssign={(txn) => commitTransaction(txn, 'upsert')}
+            />
+          ) : (
+            <div className='bb-card px-4 py-2 sm:px-6 sm:py-3'>
               <TransactionSections
                 sections={sections}
                 showDates={query.sort === 'amount'}
@@ -296,8 +325,8 @@ export function BudgetTransactionList({
                 onDelete={setPendingDelete}
                 onAssign={(txn) => commitTransaction(txn, 'upsert')}
               />
-            )}
-          </div>
+            </div>
+          )}
 
           <AddTransactionFab
             open={adding}
