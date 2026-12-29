@@ -12,8 +12,11 @@ export function ConnectAgentCard() {
           you.
         </p>
       </div>
-      <Link href='/onboarding?mode=connect' className='bb-solid shrink-0 text-[13px]'>
-        Connect your agent
+      <Link
+        href='/onboarding?mode=connect'
+        className='bb-accent-cta inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--bb-accent)] px-4 py-2 text-[13px] font-medium transition-opacity hover:opacity-90'
+      >
+        Connect agent
       </Link>
     </div>
   );
