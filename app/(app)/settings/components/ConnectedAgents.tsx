@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Button } from '@/components/ui/button';
 import { SCOPE_DETAILS, type ApiScope } from '@/lib/api/scopes';
 import { revokeOAuthConnectionAction } from '../oauthConnectionActions';
 
@@ -52,10 +51,13 @@ export function ConnectedAgents({
   if (connections.length === 0) {
     return (
       <div className='bb-card px-4 py-5 sm:px-6'>
-        <p className='text-[13.5px] text-[var(--bb-sub)]'>
+        <p className='text-[13.5px] leading-relaxed text-[var(--bb-sub)]'>
           No agents connected with OAuth yet. Add Budget Brain as a custom connector in Claude or
           ChatGPT using the MCP URL in the{' '}
-          <a href='/docs' className='underline decoration-[var(--bb-line)] underline-offset-2'>
+          <a
+            href='/docs'
+            className='text-[var(--bb-text)] underline decoration-[var(--bb-line)] underline-offset-2'
+          >
             connect guide
           </a>
           .
@@ -65,10 +67,13 @@ export function ConnectedAgents({
   }
 
   return (
-    <div className='bb-card divide-y divide-[var(--bb-line)] px-4 sm:px-[22px]'>
+    <div className='bb-card divide-y divide-[var(--bb-line-2)] px-4 sm:px-6'>
       {error ? <p className='py-3 text-[13px] text-[var(--bb-bad-text)]'>{error}</p> : null}
       {connections.map((row) => (
-        <div key={row.id} className='flex flex-col gap-2 py-4 sm:flex-row sm:items-center'>
+        <div
+          key={row.id}
+          className='flex flex-col gap-2 py-4 first:pt-4 last:pb-4 sm:flex-row sm:items-center'
+        >
           <div className='min-w-0 flex-1'>
             <p className='text-[15px] font-medium text-[var(--bb-text)]'>{row.clientName}</p>
             <p className='mt-0.5 text-[12.5px] text-[var(--bb-dim)]'>
@@ -80,20 +85,18 @@ export function ConnectedAgents({
             </p>
           </div>
           {confirmId === row.id ? (
-            <div className='flex shrink-0 gap-2'>
-              <Button
+            <div className='flex shrink-0 flex-wrap gap-2'>
+              <button
                 type='button'
-                variant='ghost'
-                size='sm'
+                className='bb-ghost'
                 disabled={pending}
                 onClick={() => setConfirmId(null)}
               >
                 Cancel
-              </Button>
-              <Button
+              </button>
+              <button
                 type='button'
-                variant='destructive'
-                size='sm'
+                className='bb-ghost bb-ghost-bad'
                 disabled={pending}
                 onClick={() => {
                   startTransition(async () => {
@@ -104,19 +107,17 @@ export function ConnectedAgents({
                   });
                 }}
               >
-                Revoke
-              </Button>
+                {pending ? 'Revoking…' : 'Revoke'}
+              </button>
             </div>
           ) : (
-            <Button
+            <button
               type='button'
-              variant='destructive-ghost'
-              size='sm'
-              className='shrink-0'
+              className='bb-ghost bb-ghost-bad shrink-0'
               onClick={() => setConfirmId(row.id)}
             >
               Revoke…
-            </Button>
+            </button>
           )}
         </div>
       ))}

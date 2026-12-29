@@ -13,11 +13,11 @@ import {
   saveOnboardingHousehold,
   type StarterEnvelope,
 } from '@/app/(app)/onboarding/actions';
-import { buildAgentStarterPrompt } from '@/lib/onboarding/starterPrompt';
 import type { CreatedApiKey } from '@/app/(app)/settings/apiKeyActions';
+import { OnboardingConnectStep } from '@/components/onboarding/OnboardingConnectStep';
+import { OnboardingErrorBanner } from '@/components/onboarding/OnboardingErrorBanner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
@@ -52,7 +52,7 @@ export function OnboardingWizard({
   const [apiKey, setApiKey] = useState<CreatedApiKey | null>(null);
   const [waitSince, setWaitSince] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<string | null>(null);
-  const [copied, setCopied] = useState<'key' | 'prompt' | null>(null);
+  const [copied, setCopied] = useState<'key' | 'prompt' | 'mcp' | null>(null);
 
   const stepIndex = STEPS.indexOf(step);
   const progress = ((stepIndex + 1) / STEPS.length) * 100;
@@ -108,7 +108,7 @@ export function OnboardingWizard({
     });
   }
 
-  async function copyText(text: string, which: 'key' | 'prompt') {
+  async function copyText(text: string, which: 'key' | 'prompt' | 'mcp') {
     await navigator.clipboard.writeText(text);
     setCopied(which);
     window.setTimeout(() => setCopied(null), 2000);
@@ -150,11 +150,7 @@ export function OnboardingWizard({
         </button>
       </div>
 
-      {error ? (
-        <p className='rounded-[var(--bb-radius)] border border-[var(--bb-danger)]/30 bg-[var(--bb-danger)]/10 px-3 py-2 text-[13px] text-[var(--bb-danger)]'>
-          {error}
-        </p>
-      ) : null}
+      {error ? <OnboardingErrorBanner message={error} /> : null}
 
       <div className='bb-card px-5 py-6 sm:px-7 sm:py-8'>
         <AnimatePresence mode='wait'>
@@ -173,6 +169,7 @@ export function OnboardingWizard({
               />
               <div className='mt-6 flex justify-end'>
                 <Button
+                  className='bb-solid'
                   disabled={pending}
                   onClick={() => {
                     startTransition(async () => {
@@ -214,7 +211,9 @@ export function OnboardingWizard({
                 <Button variant='outline' onClick={() => go('household')}>
                   Back
                 </Button>
-                <Button onClick={() => go('envelopes')}>Continue</Button>
+                <Button className='bb-solid' onClick={() => go('envelopes')}>
+                  Continue
+                </Button>
               </div>
             </motion.div>
           ) : null}
@@ -263,6 +262,7 @@ export function OnboardingWizard({
                   Back
                 </Button>
                 <Button
+                  className='bb-solid'
                   disabled={pending}
                   onClick={() => {
                     startTransition(async () => {
@@ -302,140 +302,52 @@ export function OnboardingWizard({
                 <Button variant='outline' onClick={() => go('envelopes')}>
                   Back
                 </Button>
-                <Button onClick={() => go('connect')}>Connect your agent</Button>
+                <Button className='bb-solid' onClick={() => go('connect')}>
+                  Continue
+                </Button>
               </div>
             </motion.div>
           ) : null}
 
           {step === 'connect' ? (
             <motion.div key='connect' {...panel}>
-              <h1 className='bb-title text-[22px]'>Connect your agent</h1>
-              <p className='mt-2 text-[14px] text-[var(--bb-sub)]'>
-                Prefer MCP: in Claude go to Settings → Connectors → Add custom connector and paste{' '}
-                <span className='font-mono text-[13px]'>https://www.budgetbrain.io/api/mcp</span>.
-                ChatGPT uses the same URL in connector settings. Sign in when Budget Brain asks, then
-                approve the scopes. Or create a scoped API key below if the client cannot use OAuth.
-              </p>
-              {!apiKey ? (
-                <Button
-                  className='mt-5 w-full'
-                  disabled={pending}
-                  onClick={() => {
-                    startTransition(async () => {
-                      const result = await createOnboardingApiKey();
-                      if (!result.ok) {
-                        setError(result.error ?? 'Could not create a key.');
-                        return;
-                      }
-                      if (!result.key) {
-                        setError('Could not create a key.');
-                        return;
-                      }
-                      setApiKey(result.key);
-                      setWaitSince(new Date().toISOString());
-                    });
-                  }}
-                >
-                  Create API key
-                </Button>
-              ) : (
-                <div className='mt-5 space-y-4'>
-                  <div className='rounded-[12px] border border-[var(--bb-line)] bg-[var(--bb-bg)] p-3'>
-                    <p className='text-[12px] text-[var(--bb-dim)]'>Shown once — copy now</p>
-                    <p className='mt-1 break-all font-mono text-[13px]'>
-                      {apiKey.token}
-                    </p>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      className='mt-3'
-                      onClick={() => copyText(apiKey.token, 'key')}
-                    >
-                      {copied === 'key' ? 'Copied' : 'Copy key'}
-                    </Button>
-                  </div>
-
-                  <Tabs defaultValue='claude'>
-                    <TabsList className='w-full'>
-                      <TabsTrigger value='claude' className='flex-1'>
-                        Claude
-                      </TabsTrigger>
-                      <TabsTrigger value='chatgpt' className='flex-1'>
-                        ChatGPT
-                      </TabsTrigger>
-                      <TabsTrigger value='grok' className='flex-1'>
-                        Grok
-                      </TabsTrigger>
-                    </TabsList>
-                    {(['claude', 'chatgpt', 'grok'] as const).map((client) => (
-                      <TabsContent key={client} value={client} className='mt-3'>
-                        <p className='text-[12px] text-[var(--bb-sub)]'>
-                          {client === 'claude'
-                            ? 'Project instructions or MCP connector.'
-                            : client === 'chatgpt'
-                              ? 'Custom GPT or action instructions.'
-                              : 'Grok or Cursor agent rules.'}
-                        </p>
-                        <pre className='mt-2 max-h-[200px] overflow-auto rounded-[12px] border border-[var(--bb-line)] bg-[var(--bb-bg)] p-3 text-[11px] leading-relaxed'>
-                          {buildAgentStarterPrompt({
-                            apiToken: apiKey.token,
-                            monthParam: monthParam || 'January-2026',
-                            client,
-                          })}
-                        </pre>
-                        <Button
-                          variant='outline'
-                          size='sm'
-                          className='mt-2'
-                          onClick={() =>
-                            copyText(
-                              buildAgentStarterPrompt({
-                                apiToken: apiKey.token,
-                                monthParam: monthParam || 'January-2026',
-                                client,
-                              }),
-                              'prompt',
-                            )
-                          }
-                        >
-                          {copied === 'prompt' ? 'Copied' : 'Copy prompt'}
-                        </Button>
-                      </TabsContent>
-                    ))}
-                  </Tabs>
-                </div>
-              )}
-
-              <div className='mt-6 flex flex-wrap justify-between gap-2'>
-                <Button variant='outline' onClick={() => go('month-tip')}>
-                  Back
-                </Button>
-                <div className='flex gap-2'>
-                  <Button
-                    variant='ghost'
-                    onClick={() => {
-                      startTransition(async () => {
-                        if (connectOnly) {
-                          window.location.href = '/';
-                          return;
-                        }
-                        await finishOnboarding(true);
-                      });
-                    }}
-                  >
-                    Finish without waiting
-                  </Button>
-                  <Button
-                    disabled={!apiKey}
-                    onClick={() => {
-                      setWaitSince((value) => value ?? new Date().toISOString());
-                      go('celebrate');
-                    }}
-                  >
-                    Wait for first change
-                  </Button>
-                </div>
-              </div>
+              <OnboardingConnectStep
+                monthParam={monthParam}
+                apiKey={apiKey}
+                pending={pending}
+                copied={copied}
+                onCopy={copyText}
+                onCreateKey={() => {
+                  startTransition(async () => {
+                    const result = await createOnboardingApiKey();
+                    if (!result.ok) {
+                      setError(result.error ?? 'Could not create a key.');
+                      return;
+                    }
+                    if (!result.key) {
+                      setError('Could not create a key.');
+                      return;
+                    }
+                    setApiKey(result.key);
+                    setWaitSince(new Date().toISOString());
+                  });
+                }}
+                connectOnly={connectOnly}
+                onBack={() => go('month-tip')}
+                onFinish={(skippedConnect) => {
+                  startTransition(async () => {
+                    if (connectOnly) {
+                      window.location.href = '/';
+                      return;
+                    }
+                    await finishOnboarding(skippedConnect);
+                  });
+                }}
+                onWaitForActivity={() => {
+                  setWaitSince((value) => value ?? new Date().toISOString());
+                  go('celebrate');
+                }}
+              />
             </motion.div>
           ) : null}
 
@@ -452,7 +364,7 @@ export function OnboardingWizard({
                   <h1 className='bb-title mt-2 text-[22px]'>Your agent just made a change</h1>
                   <p className='mt-3 text-[15px] text-[var(--bb-text)]'>{celebration}</p>
                   <Button
-                    className='mt-6'
+                    className='bb-solid mt-6'
                     onClick={() => {
                       startTransition(async () => {
                         await finishOnboarding(false);

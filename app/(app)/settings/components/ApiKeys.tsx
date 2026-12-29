@@ -205,6 +205,7 @@ export function ApiKeys({
           <button
             type='button'
             className='bb-ghost mt-3'
+            data-copied={copied || undefined}
             onClick={onCopy}
           >
             {copied ? 'Copied' : 'Copy key'}
