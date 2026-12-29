@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { Cell, Label, Pie, PieChart } from 'recharts';
+import { useReducedMotion } from 'motion/react';
 import {
   ChartContainer,
   ChartTooltip,
@@ -13,26 +14,52 @@ import {
   percentLabel,
   type AllocationChartGroup,
 } from '@/lib/budget/allocationChart';
+import type { BudgetView } from '@/lib/budget/types';
 import { formatCurrency } from '@/lib/ledger/constants';
 
+const VIEW_TITLE: Record<BudgetView, string> = {
+  planned: 'Planned',
+  spent: 'Spent',
+  remaining: 'Remaining',
+};
+
+function formatCenterAmount(amount: number, wholeDollars: boolean) {
+  if (wholeDollars) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      maximumFractionDigits: 0,
+    }).format(amount);
+  }
+  return formatCurrency(amount);
+}
+
 export function PlannedBudgetSidebar({
+  view,
   groups,
   income,
-  leftToBudget,
+  unassignedSpent,
 }: {
+  view: BudgetView;
   groups: AllocationChartGroup[];
   income: number;
-  leftToBudget: number;
+  unassignedSpent: number;
 }) {
+  const reduceMotion = useReducedMotion();
+
   const model = useMemo(
     () =>
-      buildAllocationChartModel('planned', groups, income, 0, {
-        homeLeftToBudget: leftToBudget,
+      buildAllocationChartModel(view, groups, income, unassignedSpent, {
+        planPage: true,
       }),
-    [groups, income, leftToBudget],
+    [view, groups, income, unassignedSpent],
   );
 
   const { rows, slices, denominator, gap, gapLabel, center } = model;
+  const pieDuration = reduceMotion ? 0 : 450;
+  const centerClass = reduceMotion
+    ? 'bb-budget-donut-center'
+    : 'bb-budget-donut-center bb-budget-donut-center--animate';
 
   const chartConfig = useMemo(() => {
     const config: ChartConfig = {};
@@ -42,9 +69,13 @@ export function PlannedBudgetSidebar({
     return config;
   }, [slices]);
 
+  let centerAmountFill = 'var(--foreground)';
+  if (center.over) centerAmountFill = 'var(--bb-bad-text)';
+  else if (center.homeAccent) centerAmountFill = 'var(--bb-good-text)';
+
   return (
     <section className='bb-top-card px-5 py-5'>
-      <p className='m-0 text-[17px] font-bold'>Planned</p>
+      <p className='m-0 text-[17px] font-bold'>{VIEW_TITLE[view]}</p>
       <div className='flex justify-center py-3 pb-4'>
         <ChartContainer
           config={chartConfig}
@@ -73,6 +104,7 @@ export function PlannedBudgetSidebar({
               }
             />
             <Pie
+              key={view}
               data={slices}
               dataKey='value'
               nameKey='name'
@@ -82,7 +114,8 @@ export function PlannedBudgetSidebar({
               endAngle={-270}
               stroke='var(--bb-surface)'
               strokeWidth={2}
-              animationDuration={450}
+              isAnimationActive={!reduceMotion}
+              animationDuration={pieDuration}
             >
               {slices.map((slice) => (
                 <Cell
@@ -96,26 +129,35 @@ export function PlannedBudgetSidebar({
                     return null;
                   }
                   const { cx = 0, cy = 0 } = viewBox;
+                  const titleY = center.hideAmount ? cy + 4 : cy - 12;
                   return (
                     <text
                       x={cx}
                       y={cy}
                       textAnchor='middle'
+                      className={centerClass}
+                      key={view}
                     >
                       <tspan
                         x={cx}
-                        y={cy - 12}
+                        y={titleY}
                         className='fill-[var(--bb-dim)] text-[12px]'
                       >
                         {center.title}
                       </tspan>
-                      <tspan
-                        x={cx}
-                        y={cy + 16}
-                        className='fill-[var(--foreground)] text-[27px] font-bold tracking-[-0.03em]'
-                      >
-                        {formatCurrency(center.amount)}
-                      </tspan>
+                      {center.hideAmount ? null : (
+                        <tspan
+                          x={cx}
+                          y={cy + 16}
+                          className='fill-[var(--foreground)] text-[27px] font-bold tracking-[-0.03em]'
+                          fill={centerAmountFill}
+                        >
+                          {formatCenterAmount(
+                            center.over ? Math.abs(center.amount) : center.amount,
+                            center.wholeDollars,
+                          )}
+                        </tspan>
+                      )}
                     </text>
                   );
                 }}
@@ -125,26 +167,34 @@ export function PlannedBudgetSidebar({
         </ChartContainer>
       </div>
       <div className='flex flex-col'>
-        {rows.map((row) => (
-          <div
-            key={row.id}
-            className='flex h-9 items-center gap-2.5 border-b border-[var(--bb-line-2)] text-[14px] last:border-b-0'
-          >
-            <span
-              className='size-2.5 flex-none rounded-full'
-              style={{ background: row.color }}
-            />
-            <span className='min-w-0 flex-1 truncate font-semibold'>
-              {row.name}
-            </span>
-            <span className='shrink-0 tabular-nums'>
-              {formatCurrency(row.amount)}
-            </span>
-            <span className='w-10 shrink-0 text-right text-[13px] text-[var(--bb-dim)] tabular-nums'>
-              {percentLabel(row.amount, denominator)}
-            </span>
-          </div>
-        ))}
+        {rows.map((row) => {
+          const amountColor = row.over ? 'var(--bb-bad-text)' : undefined;
+          const ringShare =
+            view === 'remaining' && row.amount < 0 ? 0 : row.amount;
+          return (
+            <div
+              key={row.id}
+              className='flex h-9 items-center gap-2.5 border-b border-[var(--bb-line-2)] text-[14px] last:border-b-0'
+            >
+              <span
+                className='size-2.5 flex-none rounded-full'
+                style={{ background: row.color }}
+              />
+              <span className='min-w-0 flex-1 truncate font-semibold'>
+                {row.name}
+              </span>
+              <span
+                className='shrink-0 tabular-nums'
+                style={amountColor ? { color: amountColor } : undefined}
+              >
+                {formatCurrency(row.amount)}
+              </span>
+              <span className='w-10 shrink-0 text-right text-[13px] text-[var(--bb-dim)] tabular-nums'>
+                {percentLabel(ringShare, denominator)}
+              </span>
+            </div>
+          );
+        })}
         {gapLabel && gap > 0.004 ? (
           <div className='flex h-9 items-center gap-2.5 border-b border-[var(--bb-line-2)] text-[14px] last:border-b-0'>
             <span

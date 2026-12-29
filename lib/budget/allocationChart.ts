@@ -49,6 +49,8 @@ export type AllocationChartModel = {
 export type BuildAllocationChartOptions = {
   /** Home artboard 14: donut center shows leftover, not income. */
   homeLeftToBudget?: number;
+  /** Plan page sidebar donut: ring and center follow the selected budget view. */
+  planPage?: boolean;
 };
 
 const GAP_LABEL: Record<BudgetView, string | null> = {
@@ -200,6 +202,7 @@ export function buildAllocationChartModel(
     const totalSpent = sumGroupSpent(groups) + unassignedSpent;
     const leftToSpend = money(budgeted - totalSpent) || 0;
     const ringTotal = sumPositiveAmounts(rows);
+    const centerTitle = options?.planPage ? 'Remaining' : 'Left to spend';
 
     return {
       rows,
@@ -208,7 +211,7 @@ export function buildAllocationChartModel(
       gapLabel: null,
       gap: 0,
       center: {
-        title: 'Left to spend',
+        title: centerTitle,
         amount: leftToSpend,
         wholeDollars: false,
         over: leftToSpend < -SLICE_EPSILON,
@@ -217,6 +220,23 @@ export function buildAllocationChartModel(
   }
 
   const positive = sumPositiveAmounts(rows);
+
+  if (options?.planPage) {
+    const totalPlanned = sumPlanned(groups);
+    return {
+      rows,
+      slices: slicesFromRows(rows, 0),
+      denominator: totalPlanned,
+      gapLabel: null,
+      gap: 0,
+      center: {
+        title: 'Planned',
+        amount: totalPlanned,
+        wholeDollars: false,
+      },
+    };
+  }
+
   const total = Math.max(income, positive);
   const gap = Math.max(total - positive, 0);
 
