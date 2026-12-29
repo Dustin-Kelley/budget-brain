@@ -408,9 +408,10 @@ export function BudgetScreen({
             </div>
             <aside className='flex min-w-0 flex-[1_1_300px] flex-col gap-4'>
               <PlannedBudgetSidebar
+                view={view}
                 groups={figures}
                 income={money(totals.income)}
-                leftToBudget={money(totals.left)}
+                unassignedSpent={money(totals.unassignedSpent)}
               />
               {editing || budget.income.length === 0 ? (
                 <IncomeSection
@@ -449,6 +450,14 @@ export function BudgetScreen({
             value={view}
             onChange={setView}
           />
+          {budget.groups.length > 0 ? (
+            <PlannedBudgetSidebar
+              view={view}
+              groups={figures}
+              income={money(totals.income)}
+              unassignedSpent={money(totals.unassignedSpent)}
+            />
+          ) : null}
           <div className='flex justify-end'>
             <button
               type='button'

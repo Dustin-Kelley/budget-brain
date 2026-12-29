@@ -1,11 +1,12 @@
 'use client';
 
 import type { BudgetView } from '@/lib/budget/types';
+import { SlidingSegment } from '@/components/bb/SlidingSegment';
 
-const OPTIONS: { id: BudgetView; label: string }[] = [
-  { id: 'planned', label: 'Planned' },
-  { id: 'spent', label: 'Spent' },
-  { id: 'remaining', label: 'Remaining' },
+const OPTIONS = [
+  { id: 'planned' as const, label: 'Planned' },
+  { id: 'spent' as const, label: 'Spent' },
+  { id: 'remaining' as const, label: 'Remaining' },
 ];
 
 export function BudgetViewSegment({
@@ -16,23 +17,12 @@ export function BudgetViewSegment({
   onChange: (view: BudgetView) => void;
 }) {
   return (
-    <div
-      role='group'
-      aria-label='Show amounts as'
-      data-testid='budget-view-segment'
-      className='bb-budget-view-seg'
-    >
-      {OPTIONS.map((option) => (
-        <button
-          key={option.id}
-          type='button'
-          className='bb-budget-view-seg-btn'
-          aria-pressed={value === option.id}
-          onClick={() => onChange(option.id)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
+    <SlidingSegment
+      options={OPTIONS}
+      value={value}
+      onChange={onChange}
+      ariaLabel='Show amounts as'
+      testId='budget-view-segment'
+    />
   );
 }

@@ -118,6 +118,49 @@ describe('buildAllocationChartModel — planned', () => {
   });
 });
 
+describe('buildAllocationChartModel — plan page', () => {
+  it('planned view uses total planned in the ring and center', () => {
+    const groups = [
+      group({ id: 'a', name: 'Food', planned: 500, spent: 100 }),
+      group({ id: 'b', name: 'Rent', planned: 2000, spent: 0 }),
+    ];
+    const model = buildAllocationChartModel('planned', groups, 8109, 0, {
+      planPage: true,
+    });
+
+    assert.equal(model.center.title, 'Planned');
+    assert.equal(model.center.amount, 2500);
+    assert.equal(model.denominator, 2500);
+    assert.equal(model.gap, 0);
+    assert.ok(!model.slices.some((s) => s.name === 'Open'));
+    assert.equal(percentLabel(500, model.denominator), '20%');
+  });
+
+  it('spent view centers total spent on the plan page', () => {
+    const groups = [
+      group({ id: 'a', planned: 500, spent: 300 }),
+      group({ id: 'b', planned: 2000, spent: 2000 }),
+    ];
+    const model = buildAllocationChartModel('spent', groups, 5000, 0, {
+      planPage: true,
+    });
+
+    assert.equal(model.center.title, 'Spent');
+    assert.equal(model.center.amount, 2300);
+    assert.equal(model.denominator, 2300);
+  });
+
+  it('remaining view titles the center Remaining on the plan page', () => {
+    const groups = [group({ id: 'a', planned: 1000, spent: 400 })];
+    const model = buildAllocationChartModel('remaining', groups, 2000, 50, {
+      planPage: true,
+    });
+
+    assert.equal(model.center.title, 'Remaining');
+    assert.equal(model.center.amount, 550);
+  });
+});
+
 describe('buildAllocationChartModel — remaining', () => {
   it('uses left to spend in the center and remaining shares in the ring', () => {
     const groups = [
@@ -185,6 +228,28 @@ describe('buildAllocationChartModel — remaining', () => {
 
     assert.equal(model.center.amount, -350);
     assert.equal(model.center.over, true);
+  });
+
+  it('uses positive envelope total as denominator with mixed over and under groups', () => {
+    const groups = [
+      group({ id: 'a', planned: 100, spent: 400 }),
+      group({ id: 'b', planned: 200, spent: 100 }),
+    ];
+    const model = buildAllocationChartModel('remaining', groups, 500, 0, {
+      planPage: true,
+    });
+
+    assert.equal(model.center.amount, -200);
+    assert.equal(model.center.over, true);
+    assert.equal(model.denominator, 100);
+
+    const overspent = model.rows.find((r) => r.id === 'a');
+    const underspent = model.rows.find((r) => r.id === 'b');
+    assert.equal(overspent?.over, true);
+    assert.equal(overspent?.amount, -300);
+    assert.equal(underspent?.amount, 100);
+    assert.equal(percentLabel(0, model.denominator), '0%');
+    assert.equal(percentLabel(underspent!.amount, model.denominator), '100%');
   });
 
   it('does not show negative zero when budgeted equals spent', () => {
