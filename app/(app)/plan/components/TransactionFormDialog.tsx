@@ -36,9 +36,12 @@ import { resolveCategoryColor } from '@/lib/category-colors';
 import { MoneyInput } from '@/components/ui/money-input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Combobox, type ComboboxGroup } from '@/components/ui/combobox';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SlidingSegment } from '@/components/bb/SlidingSegment';
 
-const KINDS: BudgetKind[] = ['expense', 'income'];
+const KIND_OPTIONS: { id: BudgetKind; label: string }[] = [
+  { id: 'expense', label: 'Expense' },
+  { id: 'income', label: 'Income' },
+];
 
 export type TransactionEditor = {
   token: number;
@@ -133,7 +136,7 @@ export function TransactionFormDialog({
           if (!open) onClose();
         }}
       >
-        <DrawerContent className='rounded-t-2xl data-[vaul-drawer-direction=bottom]:max-h-[min(92dvh,760px)]!'>
+        <DrawerContent className='bb-dialog-sheet rounded-t-[var(--bb-radius-home-card)] border-[var(--bb-card-border)] bg-[var(--bb-surface)] shadow-[var(--bb-card-shadow)] data-[vaul-drawer-direction=bottom]:max-h-[min(92dvh,760px)]!'>
           <div className='max-h-[min(84dvh,700px)] overflow-y-auto overscroll-contain px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))]'>
             {form}
           </div>
@@ -150,7 +153,7 @@ export function TransactionFormDialog({
       }}
     >
       <DialogContent
-        className='sm:max-w-[440px]'
+        className='bb-dialog-sheet rounded-[var(--bb-radius-home-card)] border-[var(--bb-card-border)] shadow-[var(--bb-card-shadow)] sm:max-w-[440px]'
         onOpenAutoFocus={focusAmountField}
       >
         {form}
@@ -360,28 +363,12 @@ export function TransactionForm({
         </label>
         <div className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
           Type
-          <Tabs
+          <SlidingSegment
+            options={KIND_OPTIONS}
             value={form.kind}
-            onValueChange={(value) => {
-              const kind = KINDS.find((option) => option === value);
-              if (kind) setForm({ ...form, kind });
-            }}
-          >
-            <TabsList
-              aria-label='Transaction type'
-              className='w-full'
-            >
-              {KINDS.map((kind) => (
-                <TabsTrigger
-                  key={kind}
-                  value={kind}
-                  className='capitalize'
-                >
-                  {kind}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+            onChange={(kind) => setForm({ ...form, kind })}
+            ariaLabel='Transaction type'
+          />
         </div>
         <div className='flex flex-col gap-1 text-[13px] text-[var(--bb-sub)]'>
           <span className='flex items-center justify-between gap-2'>

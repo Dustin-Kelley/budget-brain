@@ -42,7 +42,7 @@ export default async function SettingsPage({
   if (!currentUser) redirect('/welcome');
 
   return (
-    <div className='flex max-w-[820px] flex-col gap-8'>
+    <div className='flex flex-col gap-8'>
       <header className='flex flex-col gap-1.5'>
         <span className='bb-kicker'>Account</span>
         <h1 className='bb-title'>Settings</h1>
@@ -156,6 +156,42 @@ export default async function SettingsPage({
         <Suspense fallback={<ProfileSkeleton />}>
           <Profile />
         </Suspense>
+      </SettingsSection>
+
+      <SettingsSection
+        kicker='More'
+        title='Import, help, and site'
+        description='These used to live in the account menu on the top bar.'
+      >
+        <SettingsCard className='flex flex-col gap-0 pt-2'>
+          <div className='bb-row flex-wrap'>
+            <span className='min-w-0 flex-1 font-semibold'>Import transactions</span>
+            <Link
+              href='/transactions/import'
+              className='bb-settings-link shrink-0'
+            >
+              Import CSV
+            </Link>
+          </div>
+          <div className='bb-row flex-wrap'>
+            <span className='min-w-0 flex-1 font-semibold'>Help center</span>
+            <Link
+              href='/help'
+              className='bb-settings-link shrink-0'
+            >
+              Browse help
+            </Link>
+          </div>
+          <div className='bb-row bb-row-last flex-wrap'>
+            <span className='min-w-0 flex-1 font-semibold'>Marketing site</span>
+            <Link
+              href='/welcome'
+              className='bb-settings-link shrink-0'
+            >
+              Welcome page
+            </Link>
+          </div>
+        </SettingsCard>
       </SettingsSection>
 
       <SettingsSection
