@@ -2,11 +2,11 @@ import { type EmailOtpType } from '@supabase/supabase-js';
 import { type NextRequest } from 'next/server';
 
 import { createClient } from '@/utils/supabase/server';
-import { clearColorThemeCookie } from '@/app/queries/colorThemeCookie';
-import { registerCurrentUserWithHousehold } from '@/lib/household/registerUser';
+import { ensureAppUserAfterAuth } from '@/lib/auth/completeSignIn';
+import { resolvePostAuthRedirectPath } from '@/lib/auth/authCallback';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
-import { OAUTH_NEXT_COOKIE, safeOAuthReturnPath } from '@/lib/oauth/redirect';
+import { OAUTH_NEXT_COOKIE } from '@/lib/oauth/redirect';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createClient();
 
-  const { error, data } = await supabase.auth.verifyOtp({
+  const { error } = await supabase.auth.verifyOtp({
     type: 'email',
     token_hash,
   });
@@ -36,31 +36,17 @@ export async function GET(request: NextRequest) {
     return redirect('/error');
   }
 
-  if (data.user?.id) {
-    const { data: existingUser } = await supabase
-      .from('users')
-      .select('id')
-      .eq('id', data.user.id)
-      .maybeSingle();
-
-    if (!existingUser) {
-      const { error: registerError } = await registerCurrentUserWithHousehold(
-        supabase,
-      );
-      if (registerError) {
-        console.error('Register household error:', registerError);
-        return redirect('/error');
-      }
-    }
+  const { error: profileError } = await ensureAppUserAfterAuth(supabase);
+  if (profileError) {
+    console.error('Register household error:', profileError);
+    return redirect('/error');
   }
 
-  if (data.user?.id) {
-    await clearColorThemeCookie();
-  }
-
-  // If we get here, verification was successful
   const cookieStore = await cookies();
-  const nextPath = safeOAuthReturnPath(cookieStore.get(OAUTH_NEXT_COOKIE)?.value);
+  const nextPath = resolvePostAuthRedirectPath(
+    null,
+    cookieStore.get(OAUTH_NEXT_COOKIE)?.value,
+  );
   cookieStore.set(OAUTH_NEXT_COOKIE, '', { path: '/', maxAge: 0 });
-  return redirect(nextPath ?? '/');
+  return redirect(nextPath);
 }

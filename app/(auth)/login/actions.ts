@@ -12,8 +12,46 @@ import { redirect } from 'next/navigation'
 
 import { createClient } from '@/utils/supabase/server'
 import { clearColorThemeCookie } from '@/app/queries/colorThemeCookie'
-import { registerCurrentUserWithHousehold } from '@/lib/household/registerUser'
-import { OAUTH_NEXT_COOKIE, safeOAuthReturnPath } from '@/lib/oauth/redirect'
+import { googleOAuthRedirectTo, resolvePostAuthRedirectPath } from '@/lib/auth/authCallback'
+import { resolveAppOrigin } from '@/lib/auth/appOrigin'
+import { isGoogleAuthEnabled } from '@/lib/auth/googleAuthEnabled'
+import { ensureAppUserAfterAuth } from '@/lib/auth/completeSignIn'
+import {
+  OAUTH_NEXT_COOKIE,
+  oauthNextCookieOptions,
+  safeOAuthReturnPath,
+} from '@/lib/oauth/redirect'
+
+export async function signInWithGoogle(next?: string | null) {
+  if (!isGoogleAuthEnabled()) {
+    return { error: 'Google sign-in is not available right now.' }
+  }
+
+  const supabase = await createClient()
+  const origin = await resolveAppOrigin()
+  const cookieStore = await cookies()
+  const nextPath =
+    safeOAuthReturnPath(next) ??
+    safeOAuthReturnPath(cookieStore.get(OAUTH_NEXT_COOKIE)?.value)
+
+  if (nextPath) {
+    cookieStore.set(OAUTH_NEXT_COOKIE, nextPath, oauthNextCookieOptions())
+  }
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: googleOAuthRedirectTo(origin),
+      skipBrowserRedirect: true,
+    },
+  })
+
+  if (error || !data.url) {
+    return { error: error?.message ?? 'Could not start Google sign-in.' }
+  }
+
+  redirect(data.url)
+}
 
 export async function sendOtp(email: string) {
   const supabase = await createClient()
@@ -45,35 +83,21 @@ export async function verifyOtp(email: string, token: string, next?: string | nu
     return { error: error.message }
   }
 
-  // Check if user record exists in our users table
   if (data.user) {
-    const { data: existingUser } = await supabase
-      .from('users')
-      .select('id')
-      .eq('id', data.user.id)
-      .single()
-
-    if (!existingUser) {
-      const { error: registerError } = await registerCurrentUserWithHousehold(
-        supabase,
-      )
-      if (registerError) {
-        return { error: registerError }
-      }
+    const { error: profileError } = await ensureAppUserAfterAuth(supabase)
+    if (profileError) {
+      return { error: profileError }
     }
-  }
-
-  if (data.user) {
-    await clearColorThemeCookie()
   }
 
   revalidatePath('/', 'layout')
   const cookieStore = await cookies()
-  const nextPath =
-    safeOAuthReturnPath(next) ??
-    safeOAuthReturnPath(cookieStore.get(OAUTH_NEXT_COOKIE)?.value)
+  const nextPath = resolvePostAuthRedirectPath(
+    next,
+    cookieStore.get(OAUTH_NEXT_COOKIE)?.value,
+  )
   cookieStore.set(OAUTH_NEXT_COOKIE, '', { path: '/', maxAge: 0 })
-  redirect(nextPath ?? '/')
+  redirect(nextPath)
 }
 
 export async function signOut() {

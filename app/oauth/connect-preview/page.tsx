@@ -13,6 +13,7 @@ import {
   OAuthAgentTrustNotice,
 } from '@/components/oauth/OAuthAgentTrustNotice';
 import { OAuthConsentForm } from '../consent/OAuthConsentForm';
+import { isGoogleAuthEnabled } from '@/lib/auth/googleAuthEnabled';
 import { OAuthLoginCompare } from './OAuthLoginCompare';
 
 /** Local-only fixture for OAuth UI screenshots (404 in production). */
@@ -37,7 +38,7 @@ export default function OAuthConnectPreviewPage() {
 
       <section className='mt-10'>
         <p className='bb-kicker mb-4'>Login comparison</p>
-        <OAuthLoginCompare />
+        <OAuthLoginCompare googleAuthEnabled={isGoogleAuthEnabled()} />
       </section>
 
       <div className='mt-12 grid gap-10 lg:grid-cols-2'>
