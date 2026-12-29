@@ -37,6 +37,12 @@ figures. The plain variants are for fills.
 Geometry: cards `16px` radius / `1px` line, controls `10px`, pills `20px`. Type scale
 `11.5 / 12.5 / 13.5 / 14 / 15.5 / 26 / 28 / 38px`, kickers uppercase at `.12em`.
 
+**Top-bar refresh (artboards 14–21, `uploads/bb-web-design`):** Home’s main plan card
+and Income / Budgeted / Spent stat cards use a **larger `24px` radius** on those
+screens. This is intentional, not a drift from the Broadsheet `16px` default — it is
+wired as `--bb-radius-home-card: 24px` in `app/globals.css` (classes `.bb-card-feature`,
+`.bb-home-stat`) while `--bb-radius-card` stays `16px` for the rest of the app.
+
 ### Typeface
 
 Broadsheet sets **both** `--font-heading` and `--font-body` to **Source Serif 4**, and the

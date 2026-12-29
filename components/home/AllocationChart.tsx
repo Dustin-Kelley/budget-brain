@@ -58,28 +58,19 @@ export function AllocationChart({
   const [view, setView] = useState<BudgetView>('planned');
   const chartView = homeLayout ? 'planned' : view;
 
-  const model = useMemo(() => {
-    const built = buildAllocationChartModel(
-      chartView,
-      groups,
-      income,
-      unassignedSpent,
-    );
-    if (homeLayout && leftToBudget !== undefined) {
-      const over = leftToBudget < -0.004;
-      return {
-        ...built,
-        center: {
-          title: over ? 'Over budget' : 'Left to budget',
-          amount: over ? Math.abs(leftToBudget) : leftToBudget,
-          wholeDollars: false,
-          over,
-          homeAccent: true,
-        },
-      };
-    }
-    return built;
-  }, [chartView, groups, homeLayout, income, leftToBudget, unassignedSpent]);
+  const model = useMemo(
+    () =>
+      buildAllocationChartModel(
+        chartView,
+        groups,
+        income,
+        unassignedSpent,
+        homeLayout && leftToBudget !== undefined
+          ? { homeLeftToBudget: leftToBudget }
+          : undefined,
+      ),
+    [chartView, groups, homeLayout, income, leftToBudget, unassignedSpent],
+  );
 
   const { rows, slices, denominator, gap, gapLabel, center } = model;
 
@@ -159,6 +150,7 @@ export function AllocationChart({
                   return null;
                 }
                 const { cx = 0, cy = 0 } = viewBox;
+                const titleY = center.hideAmount ? cy + 4 : cy - 12;
                 return (
                   <text
                     x={cx}
@@ -167,25 +159,31 @@ export function AllocationChart({
                   >
                     <tspan
                       x={cx}
-                      y={cy - 12}
-                      className='fill-[var(--bb-dim)] text-[10.5px] tracking-[0.14em] uppercase'
+                      y={titleY}
+                      className={
+                        center.hideAmount
+                          ? 'fill-[var(--bb-good-text)] text-[11px] font-semibold tracking-[0.08em] uppercase'
+                          : 'fill-[var(--bb-dim)] text-[10.5px] tracking-[0.14em] uppercase'
+                      }
                     >
                       {center.title}
                     </tspan>
-                    <tspan
-                      x={cx}
-                      y={cy + 16}
-                      className='text-[26px] font-semibold tracking-[-0.02em]'
-                      fill={
-                        center.over
-                          ? 'var(--bb-bad-text)'
-                          : center.homeAccent
-                            ? 'var(--bb-good-text)'
-                            : 'var(--foreground)'
-                      }
-                    >
-                      {formatCenterAmount(center.amount, center.wholeDollars)}
-                    </tspan>
+                    {center.hideAmount ? null : (
+                      <tspan
+                        x={cx}
+                        y={cy + 16}
+                        className='text-[26px] font-semibold tracking-[-0.02em]'
+                        fill={
+                          center.over
+                            ? 'var(--bb-bad-text)'
+                            : center.homeAccent
+                              ? 'var(--bb-good-text)'
+                              : 'var(--foreground)'
+                        }
+                      >
+                        {formatCenterAmount(center.amount, center.wholeDollars)}
+                      </tspan>
+                    )}
                   </text>
                 );
               }}

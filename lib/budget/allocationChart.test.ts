@@ -95,6 +95,27 @@ describe('buildAllocationChartModel — planned', () => {
     assert.equal(model.gap, 2000);
     assert.ok(model.slices.some((s) => s.name === 'Open'));
   });
+
+  it('home leftover uses the donut center instead of income', () => {
+    const groups = [group({ id: 'a', planned: 3000, spent: 0 })];
+    const model = buildAllocationChartModel('planned', groups, 5000, 0, {
+      homeLeftToBudget: 420,
+    });
+
+    assert.equal(model.center.title, 'Left to budget');
+    assert.equal(model.center.amount, 420);
+    assert.equal(model.center.homeAccent, true);
+  });
+
+  it('home zero-based month uses status copy without a dollar center amount', () => {
+    const groups = [group({ id: 'a', planned: 5000, spent: 0 })];
+    const model = buildAllocationChartModel('planned', groups, 5000, 0, {
+      homeLeftToBudget: 0,
+    });
+
+    assert.equal(model.center.title, 'Every dollar has a job');
+    assert.equal(model.center.hideAmount, true);
+  });
 });
 
 describe('buildAllocationChartModel — remaining', () => {

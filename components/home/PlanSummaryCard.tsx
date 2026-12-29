@@ -4,6 +4,7 @@ import { formatCurrency } from '@/lib/ledger/constants';
 import {
   budgetTotals,
   groupFigures,
+  isZeroBased,
 } from '@/lib/budget/math';
 import { withMonth } from '@/lib/budget/month';
 import type { BudgetMonth } from '@/lib/budget/types';
@@ -13,28 +14,35 @@ export function PlanSummaryCard({ budget }: { budget: BudgetMonth }) {
   const groups = groupFigures(budget);
   const budgetHref = withMonth('/plan', budget.monthParam);
   const hasGroups = groups.length > 0;
-  const overBudget = totals.left < -0.004;
-  const statusLabel = overBudget
-    ? `${formatCurrency(Math.abs(totals.left))} over budget`
-    : `${formatCurrency(totals.left)} left to budget`;
+  const empty = totals.income <= 0.004 && totals.budgeted <= 0.004;
+  const zero = isZeroBased(totals.left);
+  const overBudget = totals.left < -0.004 && !zero;
+
+  let statusLine: string | null = null;
+  let statusColor = 'var(--bb-good-text)';
+  if (empty) {
+    statusLine = 'Add income, then assign every dollar';
+    statusColor = 'var(--bb-sub)';
+  } else if (overBudget) {
+    statusLine = 'Over budget';
+    statusColor = 'var(--bb-bad-text)';
+  }
 
   return (
     <>
       <section className='bb-card bb-card-feature flex flex-col gap-4 px-6 py-6'>
-        <div>
+        <div className='flex min-h-8 items-center justify-between gap-3'>
           <h2 className='text-[17px] font-bold tracking-[-0.02em]'>
             {budget.monthLabel} plan
           </h2>
-          <p
-            className='mt-1 text-[13px] font-semibold'
-            style={{
-              color: overBudget
-                ? 'var(--bb-bad-text)'
-                : 'var(--bb-good-text)',
-            }}
-          >
-            {statusLabel}
-          </p>
+          {statusLine ? (
+            <span
+              className='text-[13px] font-semibold'
+              style={{ color: statusColor }}
+            >
+              {statusLine}
+            </span>
+          ) : null}
         </div>
 
         {hasGroups ? (

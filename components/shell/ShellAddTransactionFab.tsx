@@ -69,7 +69,15 @@ export function ShellAddTransactionFab() {
         toast.error('Delete from the transaction list.');
         return false;
       }
-      const monthBudget = budget;
+      const monthQuery = params.get('month') ?? undefined;
+      let monthBudget = budget;
+      if (
+        !monthBudget ||
+        (monthQuery && monthBudget.monthParam !== monthQuery)
+      ) {
+        monthBudget = await loadBudgetForTransaction(monthQuery);
+        if (monthBudget) setBudget(monthBudget);
+      }
       if (!monthBudget) return false;
       beginLocalHouseholdMutation();
       try {
@@ -93,7 +101,7 @@ export function ShellAddTransactionFab() {
         endLocalHouseholdMutation();
       }
     },
-    [budget, router],
+    [budget, params, router],
   );
 
   const onAddOpenChange = useCallback(
