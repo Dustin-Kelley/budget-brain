@@ -140,11 +140,7 @@ function sumGroupSpent(groups: AllocationChartGroup[]) {
   return total;
 }
 
-/**
- * Builds donut slices, list rows, and center label for the home allocation chart.
- * Planned sizes the ring to income (unassigned budget). Spent uses total outflows.
- * Remaining uses budgeted minus spent and only positive envelope balances in the ring.
- */
+/** Home artboard 14: donut center shows leftover or zero-based status. */
 function homeDonutCenter(leftToBudget: number): AllocationChartCenter {
   const over = leftToBudget < -SLICE_EPSILON;
   if (over) {
@@ -172,6 +168,12 @@ function homeDonutCenter(leftToBudget: number): AllocationChartCenter {
   };
 }
 
+/**
+ * Builds donut slices, list rows, and center label for the allocation chart.
+ * Planned sizes the ring to income (unassigned budget). Spent uses total outflows.
+ * Remaining uses budgeted minus spent and only positive envelope balances in the ring.
+ * With `homeLeftToBudget`, the planned-view center shows leftover for Home instead of income.
+ */
 export function buildAllocationChartModel(
   view: BudgetView,
   groups: AllocationChartGroup[],

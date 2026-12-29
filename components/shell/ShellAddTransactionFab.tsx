@@ -19,6 +19,13 @@ import {
 /** Routes where the shell FAB appears; plan and transactions own their FAB. */
 const SHELL_FAB_ROUTES = new Set(['/', '/debts']);
 
+type ShellBudget = {
+  groups: BudgetGroup[];
+  accounts: BudgetAccount[];
+  accountsLinked: boolean;
+  monthParam: string;
+};
+
 export function ShellAddTransactionFab() {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -26,33 +33,48 @@ export function ShellAddTransactionFab() {
   const month = params.get('month') ?? undefined;
   const [adding, setAdding] = useState(false);
   const [editor, setEditor] = useState<TransactionEditor | null>(null);
-  const [budget, setBudget] = useState<{
-    groups: BudgetGroup[];
-    accounts: BudgetAccount[];
-    accountsLinked: boolean;
-    monthParam: string;
-  } | null>(null);
-  const loadPromiseRef = useRef<ReturnType<typeof loadBudgetForTransaction> | null>(
-    null,
-  );
+  const [budget, setBudget] = useState<ShellBudget | null>(null);
+  const loadPromiseRef = useRef<Promise<ShellBudget | null> | null>(null);
+  const monthQueryRef = useRef(month);
+  monthQueryRef.current = month;
+  const loadedMonthKeyRef = useRef<string | undefined | null>(null);
   const [opening, setOpening] = useState(false);
 
   useEffect(() => {
     setBudget(null);
+    loadedMonthKeyRef.current = null;
     loadPromiseRef.current = null;
+    setAdding(false);
+    setEditor(null);
   }, [month, pathname]);
 
   const showFab = SHELL_FAB_ROUTES.has(pathname);
 
+  const loadBudgetForKey = useCallback(async (monthKey: string | undefined) => {
+    try {
+      const data = await loadBudgetForTransaction(monthKey);
+      if (monthQueryRef.current === monthKey) {
+        setBudget(data);
+        loadedMonthKeyRef.current = monthKey;
+      }
+      return data;
+    } catch {
+      if (monthQueryRef.current === monthKey) {
+        toast.error('Could not load this month’s budget.');
+      }
+      return null;
+    }
+  }, []);
+
   const ensureBudget = useCallback(async () => {
-    if (budget) return budget;
+    const monthKey = month;
+    if (budget && loadedMonthKeyRef.current === monthKey) {
+      return budget;
+    }
     if (loadPromiseRef.current) {
       return loadPromiseRef.current;
     }
-    const promise = loadBudgetForTransaction(month).then((data) => {
-      setBudget(data);
-      return data;
-    });
+    const promise = loadBudgetForKey(monthKey);
     loadPromiseRef.current = promise;
     try {
       return await promise;
@@ -61,7 +83,7 @@ export function ShellAddTransactionFab() {
         loadPromiseRef.current = null;
       }
     }
-  }, [budget, month]);
+  }, [budget, loadBudgetForKey, month]);
 
   const commitTransaction: LiveTransactionCommit = useCallback(
     async (txn: BudgetTransaction, mode) => {
@@ -71,12 +93,8 @@ export function ShellAddTransactionFab() {
       }
       const monthQuery = params.get('month') ?? undefined;
       let monthBudget = budget;
-      if (
-        !monthBudget ||
-        (monthQuery && monthBudget.monthParam !== monthQuery)
-      ) {
-        monthBudget = await loadBudgetForTransaction(monthQuery);
-        if (monthBudget) setBudget(monthBudget);
+      if (!monthBudget || loadedMonthKeyRef.current !== monthQuery) {
+        monthBudget = await loadBudgetForKey(monthQuery);
       }
       if (!monthBudget) return false;
       beginLocalHouseholdMutation();
@@ -101,7 +119,7 @@ export function ShellAddTransactionFab() {
         endLocalHouseholdMutation();
       }
     },
-    [budget, params, router],
+    [budget, loadBudgetForKey, params, router],
   );
 
   const onAddOpenChange = useCallback(
@@ -111,7 +129,6 @@ export function ShellAddTransactionFab() {
         try {
           const data = await ensureBudget();
           if (!data) {
-            toast.error('Could not load this month’s budget.');
             return;
           }
           setEditor({
