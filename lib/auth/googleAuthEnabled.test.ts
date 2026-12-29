@@ -9,5 +9,9 @@ test('google auth flag is opt-in', () => {
   assert.equal(isGoogleAuthEnabled(), false);
   process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED = 'true';
   assert.equal(isGoogleAuthEnabled(), true);
-  process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED = prev;
+  if (prev === undefined) {
+    delete process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED;
+  } else {
+    process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED = prev;
+  }
 });

@@ -84,6 +84,8 @@ export function LoginForm({
     defaultValues: { token: '' },
   });
 
+  const emailStepBusy = googleSubmitting || emailForm.formState.isSubmitting;
+
   const onSendOtp = async (data: EmailFormValues) => {
     const { error } = await sendOtp(data.email);
     if (error) {
@@ -155,7 +157,7 @@ export function LoginForm({
                     variant='outline'
                     className='h-11 w-full border-[var(--bb-border)] bg-[var(--bb-surface)] text-base font-medium text-[var(--bb-text)] shadow-xs hover:bg-[color-mix(in_srgb,var(--bb-surface-2)_70%,transparent)]'
                     onClick={onGoogleSignIn}
-                    disabled={googleSubmitting || emailForm.formState.isSubmitting}
+                    disabled={emailStepBusy}
                   >
                     {googleSubmitting ? (
                       <Spinner />
@@ -186,6 +188,7 @@ export function LoginForm({
                           type='email'
                           autoComplete='email'
                           className='h-11 px-3.5 text-base md:text-base'
+                          disabled={emailStepBusy}
                           {...field}
                         />
                       </FormControl>
@@ -193,7 +196,11 @@ export function LoginForm({
                     </FormItem>
                   )}
                 />
-                <Button type='submit' className='bb-solid h-11 w-full text-base'>
+                <Button
+                  type='submit'
+                  className='bb-solid h-11 w-full text-base'
+                  disabled={emailStepBusy}
+                >
                   {emailForm.formState.isSubmitting ? <Spinner /> : 'Continue with email'}
                 </Button>
               </form>
