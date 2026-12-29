@@ -160,7 +160,10 @@ export function OnboardingConnectStep({
               <div className='mt-4 space-y-4'>
                 <div className='rounded-[12px] border border-[var(--bb-line)] bg-[var(--bb-surface)] p-3'>
                   <p className='text-[12px] text-[var(--bb-dim)]'>Shown once — copy now</p>
-                  <p className='mt-1 break-all font-mono text-[13px] text-[var(--bb-text)]'>
+                  <p
+                    data-testid='onboarding-api-key-token'
+                    className='mt-1 break-all font-mono text-[13px] text-[var(--bb-text)]'
+                  >
                     {apiKey.token}
                   </p>
                   <Button
@@ -179,7 +182,10 @@ export function OnboardingConnectStep({
                     Starter prompt for{' '}
                     <span className='font-medium text-[var(--bb-text)] capitalize'>{agentTab}</span>
                   </p>
-                  <pre className='mt-2 max-h-[min(240px,40vh)] overflow-y-auto whitespace-pre-wrap break-words rounded-[12px] border border-[var(--bb-line)] bg-[var(--bb-surface)] p-3 font-mono text-[11px] leading-relaxed text-[var(--bb-text)]'>
+                  <pre
+                    data-testid='onboarding-starter-prompt'
+                    className='mt-2 max-h-[min(240px,40vh)] overflow-y-auto whitespace-pre-wrap break-words rounded-[12px] border border-[var(--bb-line)] bg-[var(--bb-surface)] p-3 font-mono text-[11px] leading-relaxed text-[var(--bb-text)]'
+                  >
                     {prompt}
                   </pre>
                   <Button

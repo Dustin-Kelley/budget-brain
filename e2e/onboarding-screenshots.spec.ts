@@ -17,31 +17,25 @@ async function shot(page: import('@playwright/test').Page, label: string, name: 
 }
 
 async function redactApiKeyOnPage(page: import('@playwright/test').Page) {
-  await page.locator('.font-mono').evaluateAll(
-    (nodes, token) => {
-      for (const node of nodes) {
-        const text = node.textContent ?? '';
-        if (text.includes('bb_live_')) {
-          node.textContent = token;
-        }
-      }
-    },
-    REDACTED_KEY,
-  );
-  await page.evaluate((token) => {
-    const pre = document.querySelector('pre');
-    if (pre && pre.textContent?.includes('bb_live_')) {
-      pre.textContent = pre.textContent.replace(/bb_live_[a-zA-Z0-9]+/g, token);
-    }
+  const keyEl = page.getByTestId('onboarding-api-key-token');
+  await keyEl.evaluate((node, token) => {
+    node.textContent = token;
   }, REDACTED_KEY);
+
+  const promptEl = page.getByTestId('onboarding-starter-prompt');
+  if ((await promptEl.count()) > 0) {
+    await promptEl.evaluate((node, token) => {
+      if (node.textContent?.includes('bb_live_')) {
+        node.textContent = node.textContent.replace(/bb_live_[a-zA-Z0-9]+/g, token);
+      }
+    }, REDACTED_KEY);
+  }
 }
 
 async function assertApiKeyRedacted(page: import('@playwright/test').Page, rawKey: string) {
   await expect(page.locator('body')).not.toContainText(rawKey);
-  await expect(
-    page.locator('.font-mono').filter({ hasText: REDACTED_KEY }),
-  ).toBeVisible();
-  await expect(page.locator('pre')).toContainText(REDACTED_KEY);
+  await expect(page.getByTestId('onboarding-api-key-token')).toHaveText(REDACTED_KEY);
+  await expect(page.getByTestId('onboarding-starter-prompt')).toContainText(REDACTED_KEY);
 }
 
 for (const { label, width, height } of [
@@ -81,13 +75,7 @@ for (const { label, width, height } of [
     await expect(page.getByRole('button', { name: 'Copy key' })).toBeVisible({
       timeout: 30_000,
     });
-    const rawKey = (
-      await page
-        .locator('.font-mono')
-        .filter({ hasText: /^bb_live_/ })
-        .first()
-        .textContent()
-    )?.trim();
+    const rawKey = (await page.getByTestId('onboarding-api-key-token').textContent())?.trim();
     expect(rawKey).toBeTruthy();
     await redactApiKeyOnPage(page);
     await assertApiKeyRedacted(page, rawKey!);
