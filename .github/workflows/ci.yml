@@ -144,11 +144,11 @@ jobs:
           exit 1
 
       - name: Capture after screenshots
-        run: npx tsx scripts/capture-settings-screenshots.ts
+        run: npx playwright test e2e/settings-screenshots.spec.ts --project=sign-in
         env:
           SETTINGS_SCREENSHOT_VARIANT: after
           PLAYWRIGHT_BASE_URL: http://localhost:3000
-          SCREENSHOT_OUT_DIR: artifacts/settings-screenshots
+          SETTINGS_SCREENSHOT_DIR: artifacts/settings-screenshots
 
       - name: Prepare main worktree for before shots
         run: |
@@ -169,11 +169,11 @@ jobs:
           exit 1
 
       - name: Capture before screenshots
-        run: npx tsx scripts/capture-settings-screenshots.ts
+        run: npx playwright test e2e/settings-screenshots.spec.ts --project=sign-in
         env:
           SETTINGS_SCREENSHOT_VARIANT: before
           PLAYWRIGHT_BASE_URL: http://localhost:3001
-          SCREENSHOT_OUT_DIR: artifacts/settings-screenshots
+          SETTINGS_SCREENSHOT_DIR: artifacts/settings-screenshots
 
       - name: Upload settings screenshots
         uses: actions/upload-artifact@v4
