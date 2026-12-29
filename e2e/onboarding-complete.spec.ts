@@ -3,7 +3,8 @@ import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { signInViaMagicLink } from './helpers/auth';
 
-const artifactRoot = process.env.ONBOARDING_SCREENSHOT_DIR ?? '/opt/cursor/artifacts';
+const artifactRoot =
+  process.env.ONBOARDING_SCREENSHOT_DIR ?? path.join('test-results', 'onboarding-screenshots');
 
 async function walkOnboardingSteps(page: import('@playwright/test').Page, label: string) {
   const shot = async (name: string) => {

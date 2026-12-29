@@ -3,7 +3,8 @@ import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { signInViaMagicLink } from './helpers/auth';
 
-const artifactRoot = process.env.ONBOARDING_SCREENSHOT_DIR ?? '/opt/cursor/artifacts';
+const artifactRoot =
+  process.env.ONBOARDING_SCREENSHOT_DIR ?? path.join('test-results', 'onboarding-screenshots');
 
 const REDACTED_KEY =
   'bb_live_e2e_redacted_00000000000000000000000000000000000000000000';
@@ -16,21 +17,31 @@ async function shot(page: import('@playwright/test').Page, label: string, name: 
 }
 
 async function redactApiKeyOnPage(page: import('@playwright/test').Page) {
-  await page.locator('.font-mono').evaluateAll((nodes) => {
-    for (const node of nodes) {
-      const text = node.textContent ?? '';
-      if (text.includes('bb_live_')) {
-        node.textContent =
-          'bb_live_e2e_redacted_00000000000000000000000000000000000000000000';
+  await page.locator('.font-mono').evaluateAll(
+    (nodes, token) => {
+      for (const node of nodes) {
+        const text = node.textContent ?? '';
+        if (text.includes('bb_live_')) {
+          node.textContent = token;
+        }
       }
-    }
-  });
+    },
+    REDACTED_KEY,
+  );
   await page.evaluate((token) => {
     const pre = document.querySelector('pre');
     if (pre && pre.textContent?.includes('bb_live_')) {
       pre.textContent = pre.textContent.replace(/bb_live_[a-zA-Z0-9]+/g, token);
     }
   }, REDACTED_KEY);
+}
+
+async function assertApiKeyRedacted(page: import('@playwright/test').Page, rawKey: string) {
+  await expect(page.locator('body')).not.toContainText(rawKey);
+  await expect(
+    page.locator('.font-mono').filter({ hasText: REDACTED_KEY }),
+  ).toBeVisible();
+  await expect(page.locator('pre')).toContainText(REDACTED_KEY);
 }
 
 for (const { label, width, height } of [
@@ -70,7 +81,16 @@ for (const { label, width, height } of [
     await expect(page.getByRole('button', { name: 'Copy key' })).toBeVisible({
       timeout: 30_000,
     });
+    const rawKey = (
+      await page
+        .locator('.font-mono')
+        .filter({ hasText: /^bb_live_/ })
+        .first()
+        .textContent()
+    )?.trim();
+    expect(rawKey).toBeTruthy();
     await redactApiKeyOnPage(page);
+    await assertApiKeyRedacted(page, rawKey!);
     await shot(page, label, '05-connect-api-key');
 
     await page.getByRole('button', { name: 'Wait for agent activity' }).click();
