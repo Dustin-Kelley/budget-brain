@@ -32,24 +32,34 @@ export function ShellAddTransactionFab() {
     accountsLinked: boolean;
     monthParam: string;
   } | null>(null);
-  const loadingRef = useRef(false);
+  const loadPromiseRef = useRef<ReturnType<typeof loadBudgetForTransaction> | null>(
+    null,
+  );
+  const [opening, setOpening] = useState(false);
 
   useEffect(() => {
     setBudget(null);
+    loadPromiseRef.current = null;
   }, [month, pathname]);
 
   const showFab = SHELL_FAB_ROUTES.has(pathname);
 
   const ensureBudget = useCallback(async () => {
     if (budget) return budget;
-    if (loadingRef.current) return null;
-    loadingRef.current = true;
-    try {
-      const data = await loadBudgetForTransaction(month);
+    if (loadPromiseRef.current) {
+      return loadPromiseRef.current;
+    }
+    const promise = loadBudgetForTransaction(month).then((data) => {
       setBudget(data);
       return data;
+    });
+    loadPromiseRef.current = promise;
+    try {
+      return await promise;
     } finally {
-      loadingRef.current = false;
+      if (loadPromiseRef.current === promise) {
+        loadPromiseRef.current = null;
+      }
     }
   }, [budget, month]);
 
@@ -89,16 +99,21 @@ export function ShellAddTransactionFab() {
   const onAddOpenChange = useCallback(
     async (open: boolean) => {
       if (open) {
-        const data = await ensureBudget();
-        if (!data) {
-          toast.error('Could not load this month’s budget.');
-          return;
+        setOpening(true);
+        try {
+          const data = await ensureBudget();
+          if (!data) {
+            toast.error('Could not load this month’s budget.');
+            return;
+          }
+          setEditor({
+            token: Date.now(),
+            draft: draftForNew(data.monthParam),
+          });
+          setAdding(true);
+        } finally {
+          setOpening(false);
         }
-        setEditor({
-          token: Date.now(),
-          draft: draftForNew(data.monthParam),
-        });
-        setAdding(true);
         return;
       }
       setAdding(false);
@@ -115,6 +130,8 @@ export function ShellAddTransactionFab() {
         type='button'
         aria-label='Add transaction'
         className='bb-fab'
+        disabled={opening}
+        aria-busy={opening}
         onClick={() => void onAddOpenChange(true)}
       >
         <span className='bb-fab-plus' aria-hidden>

@@ -4,6 +4,7 @@ import { PublicFooterLinks } from '@/components/marketing/PublicPageChrome';
 
 import { Wordmark } from '@/components/ui/wordmark';
 import { DesktopBudgetMockup } from './mockups/DesktopBudgetMockup';
+import { MobileHomeMockup } from './mockups/MobileHomeMockup';
 import { MobileBudgetRemainingMockup } from './mockups/MobileBudgetRemainingMockup';
 import './landing.css';
 
@@ -92,8 +93,13 @@ export function LandingPage() {
           </div>
 
           <div className='landing-hero-glow mx-auto mt-10 max-w-[1024px]'>
-            <div className='landing-hero-frame overflow-hidden rounded-[28px] border border-[var(--landing-border)] shadow-[0_24px_80px_rgba(94,106,210,0.18)]'>
-              <DesktopBudgetMockup className='scale-[0.8] origin-top-left w-[128%] max-w-none' />
+            <div className='landing-hero-frame overflow-hidden rounded-[28px] border border-[var(--landing-border)] shadow-[0_24px_80px_rgba(94,106,210,0.18)] md:rounded-[28px]'>
+              <div className='md:hidden'>
+                <MobileHomeMockup />
+              </div>
+              <div className='hidden md:block'>
+                <DesktopBudgetMockup className='scale-[0.8] origin-top-left w-[128%] max-w-none' />
+              </div>
             </div>
           </div>
         </section>

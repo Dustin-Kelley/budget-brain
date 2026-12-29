@@ -1,5 +1,9 @@
 import { Wordmark } from '@/components/ui/wordmark';
+import { resolveCategoryColor } from '@/lib/category-colors';
 import { MockSpendBar } from './shared';
+
+const MOCK_FOOD = resolveCategoryColor('sand', 0);
+const MOCK_GIVING = resolveCategoryColor('honey', 1);
 
 const NAV = [
   { label: 'Home', on: false },
@@ -69,19 +73,31 @@ export function DesktopBudgetMockup({ className = '' }: { className?: string }) 
         </div>
         <div className='grid gap-3 md:grid-cols-2'>
           <CategoryBlock
-            dot='#ff7a59'
+            dot={MOCK_FOOD}
             title='Food'
             total='$338 left'
             items={[
-              { name: 'Groceries', sub: '$402 spent of $650', amount: '$248', pct: 62, color: '#ff7a59' },
+              {
+                name: 'Groceries',
+                sub: '$402 spent of $650',
+                amount: '$248',
+                pct: 62,
+                color: MOCK_FOOD,
+              },
             ]}
           />
           <CategoryBlock
-            dot='#ffd60a'
+            dot={MOCK_GIVING}
             title='Giving'
             total='$620'
             items={[
-              { name: 'Church', sub: '$620 given', amount: '$0', pct: 100, color: '#ffd60a' },
+              {
+                name: 'Church',
+                sub: '$620 given',
+                amount: '$0',
+                pct: 100,
+                color: MOCK_GIVING,
+              },
             ]}
           />
         </div>

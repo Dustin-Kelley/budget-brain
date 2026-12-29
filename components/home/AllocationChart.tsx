@@ -46,19 +46,40 @@ export function AllocationChart({
   groups,
   income,
   unassignedSpent,
+  leftToBudget,
   homeLayout = false,
 }: {
   groups: AllocationGroup[];
   income: number;
   unassignedSpent: number;
+  leftToBudget?: number;
   homeLayout?: boolean;
 }) {
   const [view, setView] = useState<BudgetView>('planned');
+  const chartView = homeLayout ? 'planned' : view;
 
-  const model = useMemo(
-    () => buildAllocationChartModel(view, groups, income, unassignedSpent),
-    [groups, income, unassignedSpent, view],
-  );
+  const model = useMemo(() => {
+    const built = buildAllocationChartModel(
+      chartView,
+      groups,
+      income,
+      unassignedSpent,
+    );
+    if (homeLayout && leftToBudget !== undefined) {
+      const over = leftToBudget < -0.004;
+      return {
+        ...built,
+        center: {
+          title: over ? 'Over budget' : 'Left to budget',
+          amount: over ? Math.abs(leftToBudget) : leftToBudget,
+          wholeDollars: false,
+          over,
+          homeAccent: true,
+        },
+      };
+    }
+    return built;
+  }, [chartView, groups, homeLayout, income, leftToBudget, unassignedSpent]);
 
   const { rows, slices, denominator, gap, gapLabel, center } = model;
 
@@ -158,7 +179,9 @@ export function AllocationChart({
                       fill={
                         center.over
                           ? 'var(--bb-bad-text)'
-                          : 'var(--foreground)'
+                          : center.homeAccent
+                            ? 'var(--bb-good-text)'
+                            : 'var(--foreground)'
                       }
                     >
                       {formatCenterAmount(center.amount, center.wholeDollars)}

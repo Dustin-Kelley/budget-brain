@@ -39,16 +39,7 @@ export function AppHeader({
           <span className='truncate text-[15px] font-semibold tracking-[-0.01em]'>
             Budget Brain
           </span>
-          <div className='flex items-center gap-2'>
-            <Suspense
-              fallback={
-                <span className='h-8 w-[120px] rounded-full bg-[var(--bb-surface-2)]' />
-              }
-            >
-              <MonthStepper />
-            </Suspense>
-            {userMenu}
-          </div>
+          {userMenu}
         </div>
       </header>
     );
@@ -67,7 +58,7 @@ export function AppHeader({
         >
           <MonthStepper />
         </Suspense>
-        {userMenu}
+        <div className='md:hidden'>{userMenu}</div>
       </div>
     </header>
   );

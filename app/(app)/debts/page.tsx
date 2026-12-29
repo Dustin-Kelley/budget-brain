@@ -25,16 +25,28 @@ export default async function DebtsPage({
         title='Debts'
         showMonth={false}
         trailing={
-          <Link
-            href='/debts/new'
-            className='bb-solid hidden sm:inline-flex'
-          >
-            <Icon
-              name='plus'
-              size={15}
-            />
-            Add a debt
-          </Link>
+          <>
+            <Link
+              href='/debts/new'
+              className='bb-add-debt-plus sm:hidden'
+              aria-label='Add a debt'
+            >
+              <Icon
+                name='plus'
+                size={22}
+              />
+            </Link>
+            <Link
+              href='/debts/new'
+              className='bb-solid hidden sm:inline-flex'
+            >
+              <Icon
+                name='plus'
+                size={15}
+              />
+              Add a debt
+            </Link>
+          </>
         }
       />
 

@@ -31,6 +31,8 @@ export type AllocationChartCenter = {
   wholeDollars: boolean;
   /** Center amount is over budget (remaining view only). */
   over?: boolean;
+  /** Home donut uses good-text for on-track leftover. */
+  homeAccent?: boolean;
 };
 
 export type AllocationChartModel = {
