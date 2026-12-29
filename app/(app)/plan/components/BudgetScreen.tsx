@@ -7,14 +7,12 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/shell/Icon';
-import { dueDayLabel, dueDayFromInput } from '@/lib/budget/dueDay';
+import { dueDayFromInput } from '@/lib/budget/dueDay';
 import { formatCurrency } from '@/lib/ledger/constants';
 import {
   budgetTotals,
-  figureFor,
   groupFigures,
   isZeroBased,
-  lineSpendProgress,
   money,
   spentByItemId,
 } from '@/lib/budget/math';
@@ -54,7 +52,15 @@ import {
 } from '@/lib/budget/draft';
 import { useLiveBudget, type Commit } from './useLiveBudget';
 import { MoneyInput } from '@/components/ui/money-input';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { BudgetViewSegment } from '@/components/budget/BudgetViewSegment';
+import {
+  groupHeaderColor,
+  groupHeaderLabel,
+  itemAmountColor,
+  itemAmountText,
+  itemSubline,
+} from '@/lib/budget/budgetViewDisplay';
+import { useBudgetView } from '@/lib/budget/useBudgetView';
 import {
   addGroup,
   addIncomeLine,
@@ -92,12 +98,6 @@ import { useNavMode } from '@/components/shell/AppFrame';
 import { PlannedBudgetSidebar } from '@/components/top-bar/PlannedBudgetSidebar';
 import { BudgetIncomeCard } from '@/components/top-bar/BudgetIncomeCard';
 
-const VIEWS: { id: BudgetView; label: string }[] = [
-  { id: 'planned', label: 'Planned' },
-  { id: 'spent', label: 'Spent' },
-  { id: 'remaining', label: 'Remaining' },
-];
-
 export function BudgetScreen({
   budget: serverBudget,
   debts,
@@ -116,7 +116,7 @@ export function BudgetScreen({
     window.addEventListener('bb-reload-plan', onReload);
     return () => window.removeEventListener('bb-reload-plan', onReload);
   }, [reloadFromServer]);
-  const [view, setView] = useState<BudgetView>('planned');
+  const [view, setView] = useBudgetView();
   const [editing, setEditing] = useState(false);
   const [openItemId, setOpenItemId] = useState<string | null>(null);
   const [editor, setEditor] = useState<TransactionEditor | null>(null);
@@ -298,11 +298,6 @@ export function BudgetScreen({
   let editClass = 'bb-ghost';
   if (editing) editClass = 'bb-ghost bb-ghost-accent';
 
-  function onViewChange(value: string) {
-    const next = VIEWS.find((option) => option.id === value);
-    if (next) setView(next.id);
-  }
-
   function onAddOpenChange(next: boolean) {
     if (next) {
       setEditor((current) => {
@@ -359,6 +354,10 @@ export function BudgetScreen({
                   });
                 }}
               />
+              <BudgetViewSegment
+                value={view}
+                onChange={setView}
+              />
               {budget.groups.length === 0 ? (
                 <EmptyMonth
                   previousLabel={budget.previousMonthLabel}
@@ -385,17 +384,19 @@ export function BudgetScreen({
                     onCommit={commit}
                     moveGroup={moveGroup}
                     parity='even'
+                    view={view}
                   />
-                  <TopBarGroupColumn
-                    figures={figures}
-                    budget={budget}
-                    spent={spent}
-                    editing={editing}
-                    onOpenItem={onLineItemOpen}
-                    onCommit={commit}
-                    moveGroup={moveGroup}
-                    parity='odd'
-                  />
+                <TopBarGroupColumn
+                  figures={figures}
+                  budget={budget}
+                  spent={spent}
+                  editing={editing}
+                  onOpenItem={onLineItemOpen}
+                  onCommit={commit}
+                  moveGroup={moveGroup}
+                  parity='odd'
+                  view={view}
+                />
                 </div>
               )}
               {editing || budget.groups.length === 0 ? (
@@ -444,29 +445,14 @@ export function BudgetScreen({
               });
             }}
           />
-          <div className='flex flex-wrap items-center justify-between gap-3'>
-            <Tabs
-              value={view}
-              onValueChange={onViewChange}
-              className='w-full md:w-auto'
-            >
-              <TabsList
-                aria-label='Budget view'
-                className='w-full md:w-fit'
-              >
-                {VIEWS.map((option) => (
-                  <TabsTrigger
-                    key={option.id}
-                    value={option.id}
-                  >
-                    {option.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
+          <BudgetViewSegment
+            value={view}
+            onChange={setView}
+          />
+          <div className='flex justify-end'>
             <button
               type='button'
-              className={`${editClass} ml-auto`}
+              className={editClass}
               aria-pressed={editing}
               onClick={() => setEditing((current) => !current)}
             >
@@ -884,15 +870,6 @@ function GroupCard({
   onMove: (index: number, direction: -1 | 1) => void;
   variant?: 'default' | 'topBar';
 }) {
-  const headline = figureFor(view, planned, spentTotal);
-  const over = view !== 'planned' && lineSpendProgress(planned, spentTotal).over;
-  let headlineColor: string | undefined;
-  if (over) {
-    headlineColor = 'var(--bb-bad-text)';
-  } else if (view === 'remaining' && planned > 0) {
-    headlineColor = 'var(--bb-good-text)';
-  }
-
   if (variant === 'topBar') {
     return (
       <section className='bb-top-card px-[18px] py-2.5'>
@@ -960,8 +937,14 @@ function GroupCard({
               {group.name}
             </h2>
           )}
-          <span className='shrink-0 text-[14px] font-semibold text-[var(--bb-dim)] tabular-nums'>
-            {topBarGroupHeaderLabel(remaining, planned)}
+          <span
+            className='shrink-0 text-[14px] font-semibold tabular-nums'
+            style={{
+              color:
+                groupHeaderColor(view, remaining) ?? 'var(--bb-dim)',
+            }}
+          >
+            {groupHeaderLabel(view, planned, spentTotal, remaining)}
           </span>
           {editing ? (
             <RemoveCategoryButton
@@ -1016,7 +999,7 @@ function GroupCard({
               monthParam={monthParam}
               spent={spentByItem.get(item.id) ?? 0}
               color={color}
-              view='remaining'
+              view={view}
               editing={editing}
               variant='topBar'
               onOpen={() => onOpenItem(item.id)}
@@ -1130,9 +1113,12 @@ function GroupCard({
           )}
           <span
             className='shrink-0 text-[14px] font-semibold tabular-nums'
-            style={{ color: headlineColor }}
+            style={{
+              color:
+                groupHeaderColor(view, remaining) ?? 'var(--bb-dim)',
+            }}
           >
-            {formatCurrency(headline)}
+            {groupHeaderLabel(view, planned, spentTotal, remaining)}
           </span>
           {editing ? (
             <RemoveCategoryButton
@@ -1178,9 +1164,6 @@ function GroupCard({
           </div>
         ) : null}
       </div>
-      <p className='pt-1 text-[12px] text-[var(--bb-dim)]'>
-        {viewCaption(view, planned, remaining)}
-      </p>
       <ul>
         {group.items.map((item) => (
           <LineItemRow
@@ -1258,29 +1241,36 @@ function LineItemRow({
   onOpen: () => void;
   onRemove: () => Promise<boolean>;
 }) {
-  const shown = figureFor(view, planned, spent);
-  const over = lineSpendProgress(planned, spent).over;
-  let amountColor: string | undefined;
-  if (view !== 'planned' && over) {
-    amountColor = 'var(--bb-bad-text)';
-  } else if (view === 'remaining' && planned > 0 && !over) {
-    amountColor = 'var(--bb-good-text)';
+  const amountColor = itemAmountColor(view, planned, spent);
+  const subline = itemSubline(view, planned, spent, dueDay, monthParam);
+  const amountText = itemAmountText(view, planned, spent);
+  let rowLabel = `Edit ${name}`;
+  if (subline) rowLabel = `${rowLabel}, ${subline}`;
+  rowLabel = `${rowLabel}, ${amountText}`;
+  if (view === 'remaining' && !editing && variant !== 'topBar') {
+    rowLabel = `Add a transaction for ${name}, ${amountText} remaining`;
   }
 
-  const dueLabel = dueDayLabel(dueDay, monthParam);
-  let rowLabel: string | undefined;
-  if (view === 'remaining' && !editing) {
-    rowLabel = `Add a transaction for ${name}, ${formatCurrency(shown)} remaining`;
-    if (dueLabel) rowLabel = `${rowLabel}, ${dueLabel}`;
-  }
+  const rowInner = (
+    <>
+      <span className='min-w-0 flex-1 truncate font-semibold'>{name}</span>
+      {subline ? (
+        <span className='min-w-0 flex-1 truncate text-[12px] text-[var(--bb-dim)]'>
+          {subline}
+        </span>
+      ) : (
+        <span className='min-w-0 flex-1' />
+      )}
+      <span
+        className='shrink-0 text-[14px] font-bold tabular-nums'
+        style={{ color: amountColor }}
+      >
+        {amountText}
+      </span>
+    </>
+  );
 
   if (variant === 'topBar') {
-    const remaining = figureFor('remaining', planned, spent);
-    let topAmountColor: string | undefined;
-    if (over) topAmountColor = 'var(--bb-bad-text)';
-    const subline = topBarLineSubline(planned, spent, dueDay, monthParam);
-    const detailLabel = `Edit ${name}, ${subline}, ${formatCurrency(remaining)} remaining`;
-
     return (
       <li className='border-t border-[var(--bb-line-2)] py-3'>
         <div className='flex items-start gap-2'>
@@ -1288,21 +1278,10 @@ function LineItemRow({
             <button
               type='button'
               className='w-full cursor-pointer text-left'
-              aria-label={detailLabel}
+              aria-label={rowLabel}
               onClick={onOpen}
             >
-              <div className='mb-2 flex items-baseline gap-2'>
-                <span className='font-semibold'>{name}</span>
-                <span className='min-w-0 flex-1 truncate text-[12px] text-[var(--bb-dim)]'>
-                  {subline}
-                </span>
-                <span
-                  className='shrink-0 text-[14px] font-bold tabular-nums'
-                  style={{ color: topAmountColor }}
-                >
-                  {formatCurrency(remaining)}
-                </span>
-              </div>
+              <div className='mb-2 flex items-baseline gap-2'>{rowInner}</div>
             </button>
             <SpendBar
               name={name}
@@ -1329,24 +1308,11 @@ function LineItemRow({
         <div className='relative min-w-0 flex-1'>
           <button
             type='button'
-            className='flex min-h-11 w-full cursor-pointer items-center gap-3 pt-1.5 pb-3 text-left'
+            className='flex min-h-11 w-full cursor-pointer flex-col gap-0.5 pt-1.5 pb-3 text-left'
             aria-label={rowLabel}
             onClick={onOpen}
           >
-            <span className='flex min-w-0 flex-1 items-baseline gap-2'>
-              <span className='truncate text-base md:text-[14.5px]'>{name}</span>
-              {dueLabel ? (
-                <span className='shrink-0 text-[12px] text-[var(--bb-dim)]'>
-                  {dueLabel}
-                </span>
-              ) : null}
-            </span>
-            <span
-              className='shrink-0 text-right text-[14px] font-semibold tabular-nums'
-              style={{ color: amountColor }}
-            >
-              {formatCurrency(shown)}
-            </span>
+            <div className='flex w-full items-baseline gap-2'>{rowInner}</div>
           </button>
           <SpendBar
             name={name}
@@ -1365,12 +1331,6 @@ function LineItemRow({
       </div>
     </li>
   );
-}
-
-function viewCaption(view: BudgetView, planned: number, remaining: number) {
-  if (view === 'planned') return 'Planned';
-  if (view === 'spent') return `Spent of ${formatCurrency(planned)} planned`;
-  return `${formatCurrency(remaining)} remaining of ${formatCurrency(planned)}`;
 }
 
 function AddItemForm({
@@ -1746,6 +1706,7 @@ function TopBarGroupColumn({
   onCommit,
   moveGroup,
   parity,
+  view,
 }: {
   figures: ReturnType<typeof groupFigures>;
   budget: BudgetMonth;
@@ -1755,6 +1716,7 @@ function TopBarGroupColumn({
   onCommit: Commit;
   moveGroup: (index: number, direction: -1 | 1) => void;
   parity: 'even' | 'odd';
+  view: BudgetView;
 }) {
   const indices = figures
     .map((_, index) => index)
@@ -1778,7 +1740,7 @@ function TopBarGroupColumn({
             remaining={group.remaining}
             color={group.color}
             colorKey={group.colorKey}
-            view='remaining'
+            view={view}
             editing={editing}
             spentByItem={spent}
             monthParam={budget.monthParam}
@@ -1799,24 +1761,4 @@ function TopBarGroupColumn({
       })}
     </div>
   );
-}
-
-function topBarGroupHeaderLabel(remaining: number, planned: number) {
-  if (remaining > 0.004) return `${formatCurrency(remaining)} left`;
-  return formatCurrency(planned);
-}
-
-function topBarLineSubline(
-  planned: number,
-  spent: number,
-  dueDay: number | null,
-  monthParam: string,
-) {
-  const due = dueDayLabel(dueDay, monthParam);
-  if (spent > 0.004) {
-    return `${formatCurrency(spent)} spent of ${formatCurrency(planned)}`;
-  }
-  if (due) return due;
-  if (planned > 0.004) return `${formatCurrency(planned)} planned`;
-  return '';
 }

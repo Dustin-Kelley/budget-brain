@@ -949,6 +949,42 @@
     outline: 2px solid var(--bb-accent);
     outline-offset: 2px;
   }
+  .bb-budget-view-seg {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--bb-surface-2);
+  }
+  .bb-budget-view-seg-btn {
+    flex: 1 1 0%;
+    min-width: 0;
+    height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    color: var(--bb-dim);
+    background: transparent;
+    transition:
+      background 0.18s var(--ease-out),
+      color 0.18s var(--ease-out),
+      transform 0.12s var(--ease-out);
+  }
+  .bb-budget-view-seg-btn:active {
+    transform: scale(0.98);
+  }
+  .bb-budget-view-seg-btn[aria-pressed='true'] {
+    background: var(--bb-accent);
+    color: var(--bb-accent-contrast);
+  }
+  .bb-budget-view-seg-btn:focus-visible {
+    outline: 2px solid var(--bb-accent);
+    outline-offset: 2px;
+  }
   .bb-page-title {
     margin: 0;
     font-size: 30px;

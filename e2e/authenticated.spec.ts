@@ -17,6 +17,24 @@ test.describe('signed-in flows', () => {
     ).toBeVisible();
   });
 
+  test('budget view segment switches amount mode', async ({ page }) => {
+    await page.goto('/plan');
+    await expect(page.getByTestId('budget-meter')).toBeVisible();
+    const segment = page.getByTestId('budget-view-segment');
+    await expect(segment).toBeVisible();
+    await expect(
+      segment.getByRole('button', { name: 'Planned', pressed: true }),
+    ).toBeVisible();
+    await segment.getByRole('button', { name: 'Spent' }).click();
+    await expect(
+      segment.getByRole('button', { name: 'Spent', pressed: true }),
+    ).toBeVisible();
+    await segment.getByRole('button', { name: 'Remaining' }).click();
+    await expect(
+      segment.getByRole('button', { name: 'Remaining', pressed: true }),
+    ).toBeVisible();
+  });
+
   test('adds income and updates totals', async ({ page }) => {
     const incomeName = `E2E Paycheck ${randomUUID().slice(0, 8)}`;
     const incomeAmount = '2500';
