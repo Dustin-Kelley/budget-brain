@@ -158,26 +158,17 @@ export async function completeOnboarding(input: { skippedConnect?: boolean }) {
     .eq('id', user.id);
 
   if (error) {
-    const message = error.message ?? '';
-    const permission =
-      error.code === '42501' || message.toLowerCase().includes('permission denied');
-    if (permission) {
-      return {
-        ok: false as const,
-        error:
-          'Could not save onboarding progress. Apply migration 20261229140000_onboarding_profile_grant.sql (and 20261228180000_activity_onboarding.sql if needed) on your Supabase project.',
-      };
-    }
-    if (
-      message.includes('onboarding_completed_at') ||
-      message.includes('onboarding_skipped_connect')
-    ) {
-      return {
-        ok: false as const,
-        error: 'Onboarding needs a database update. Apply the latest Supabase migrations.',
-      };
-    }
-    return { ok: false as const, error: 'Could not finish onboarding. Try again in a moment.' };
+    console.error('completeOnboarding failed', {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+    });
+    return {
+      ok: false as const,
+      error:
+        'We could not save your progress. Try again in a moment. If this keeps happening, contact support.',
+    };
   }
 
   const cookieStore = await cookies();

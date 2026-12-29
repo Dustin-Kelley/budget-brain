@@ -56,6 +56,7 @@ export function OnboardingConnectStep({
 }) {
   const [showApiKey, setShowApiKey] = useState(Boolean(apiKey));
   const [agentTab, setAgentTab] = useState<AgentClient>('claude');
+  const [mcpEngaged, setMcpEngaged] = useState(false);
 
   useEffect(() => {
     if (apiKey) setShowApiKey(true);
@@ -91,7 +92,10 @@ export function OnboardingConnectStep({
             variant='outline'
             size='sm'
             className='shrink-0 sm:min-w-[108px]'
-            onClick={() => onCopy(MCP_URL, 'mcp')}
+            onClick={() => {
+              setMcpEngaged(true);
+              onCopy(MCP_URL, 'mcp');
+            }}
           >
             {copied === 'mcp' ? 'Copied' : 'Copy URL'}
           </Button>
@@ -194,14 +198,6 @@ export function OnboardingConnectStep({
         )}
       </div>
 
-      {!apiKey ? (
-        <p className='mt-4 text-[12px] leading-relaxed text-[var(--bb-dim)]'>
-          <span className='font-medium text-[var(--bb-sub)]'>Wait for agent activity</span> unlocks
-          after you create an API key. It watches for your agent&apos;s first budget change over the
-          API.
-        </p>
-      ) : null}
-
       <div className='mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between'>
         {connectOnly ? (
           <span className='hidden sm:block sm:min-w-[72px]' aria-hidden />
@@ -210,32 +206,43 @@ export function OnboardingConnectStep({
             Back
           </Button>
         )}
-        <div className='flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center'>
-          <Button
-            type='button'
-            variant='outline'
-            disabled={!apiKey}
-            title={
-              apiKey
-                ? undefined
-                : 'Create an API key first to wait for your agent’s first API change.'
-            }
-            className={cn(
-              'w-full sm:w-auto',
-              !apiKey && 'opacity-50',
-            )}
-            onClick={onWaitForActivity}
-          >
-            Wait for agent activity
-          </Button>
-          <Button
-            type='button'
-            className='bb-solid w-full sm:w-auto'
-            disabled={pending}
-            onClick={() => onFinish(true)}
-          >
-            Finish setup
-          </Button>
+        <div className='flex w-full flex-col gap-2 sm:w-auto sm:max-w-[340px] sm:items-stretch'>
+          <div className='flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-2'>
+            <Button
+              type='button'
+              variant='outline'
+              disabled={!apiKey}
+              aria-describedby={apiKey ? undefined : 'onboarding-wait-hint'}
+              className={cn('w-full sm:min-w-0 sm:flex-1', !apiKey && 'opacity-50')}
+              onClick={onWaitForActivity}
+            >
+              Wait for agent activity
+            </Button>
+            <Button
+              type='button'
+              className='bb-solid w-full sm:min-w-0 sm:flex-1'
+              disabled={pending}
+              onClick={() => {
+                const skippedConnect = !apiKey && !mcpEngaged;
+                onFinish(skippedConnect);
+              }}
+            >
+              Finish setup
+            </Button>
+          </div>
+          {!apiKey ? (
+            <p
+              id='onboarding-wait-hint'
+              className='text-center text-[12px] leading-snug text-[var(--bb-dim)] sm:text-left'
+            >
+              Create an API key to enable waiting. We poll for your agent&apos;s first budget
+              change over the REST API.
+            </p>
+          ) : (
+            <p className='text-center text-[12px] leading-snug text-[var(--bb-dim)] sm:text-left'>
+              Waiting watches for the first write from your new API key.
+            </p>
+          )}
         </div>
       </div>
     </div>

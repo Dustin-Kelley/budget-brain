@@ -18,7 +18,7 @@ After you change something, summarize what you updated for the user.`;
   if (input.client === 'claude') {
     return `${header}
 
-Paste this bearer token into Claude project instructions, or use it if Claude asks during MCP setup. Then ask me to log a small test expense in ${input.monthParam}.`;
+Paste this into Claude project instructions as the bearer token for REST calls. Then ask me to log a small test expense in ${input.monthParam}.`;
   }
   if (input.client === 'chatgpt') {
     return `${header}
@@ -27,5 +27,5 @@ Add a custom GPT action with this bearer token, or paste these rules into the GP
   }
   return `${header}
 
-Use this bearer token for Budget Brain API calls in Grok or Cursor. Then ask me to log a small test expense in ${input.monthParam}.`;
+Paste this into Grok or Cursor agent rules as the bearer token for REST calls. Then ask me to log a small test expense in ${input.monthParam}.`;
 }

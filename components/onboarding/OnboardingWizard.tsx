@@ -334,13 +334,13 @@ export function OnboardingWizard({
                 }}
                 connectOnly={connectOnly}
                 onBack={() => go('month-tip')}
-                onFinish={() => {
+                onFinish={(skippedConnect) => {
                   startTransition(async () => {
                     if (connectOnly) {
                       window.location.href = '/';
                       return;
                     }
-                    await finishOnboarding(true);
+                    await finishOnboarding(skippedConnect);
                   });
                 }}
                 onWaitForActivity={() => {

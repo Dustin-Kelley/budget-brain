@@ -57,6 +57,7 @@ describe('buildAgentStarterPrompt', () => {
         client: 'chatgpt',
       });
       assert.ok(claude.includes('Claude project instructions'));
+      assert.doesNotMatch(claude, /MCP/i);
       assert.ok(chatgpt.includes('custom GPT'));
     });
   });
