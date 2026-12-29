@@ -54,11 +54,13 @@ import { useLiveBudget, type Commit } from './useLiveBudget';
 import { MoneyInput } from '@/components/ui/money-input';
 import { BudgetViewSegment } from '@/components/budget/BudgetViewSegment';
 import {
+  groupHeaderColor,
   groupHeaderLabel,
   itemAmountColor,
   itemAmountText,
   itemSubline,
 } from '@/lib/budget/budgetViewDisplay';
+import { useBudgetView } from '@/lib/budget/useBudgetView';
 import {
   addGroup,
   addIncomeLine,
@@ -96,8 +98,6 @@ import { useNavMode } from '@/components/shell/AppFrame';
 import { PlannedBudgetSidebar } from '@/components/top-bar/PlannedBudgetSidebar';
 import { BudgetIncomeCard } from '@/components/top-bar/BudgetIncomeCard';
 
-const BUDGET_VIEW_STORAGE = 'bb-budget-view';
-
 export function BudgetScreen({
   budget: serverBudget,
   debts,
@@ -116,30 +116,7 @@ export function BudgetScreen({
     window.addEventListener('bb-reload-plan', onReload);
     return () => window.removeEventListener('bb-reload-plan', onReload);
   }, [reloadFromServer]);
-  const [view, setView] = useState<BudgetView>('planned');
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(BUDGET_VIEW_STORAGE);
-      if (
-        stored === 'planned' ||
-        stored === 'spent' ||
-        stored === 'remaining'
-      ) {
-        setView(stored);
-      }
-    } catch {
-      /* private mode */
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(BUDGET_VIEW_STORAGE, view);
-    } catch {
-      /* private mode */
-    }
-  }, [view]);
+  const [view, setView] = useBudgetView();
   const [editing, setEditing] = useState(false);
   const [openItemId, setOpenItemId] = useState<string | null>(null);
   const [editor, setEditor] = useState<TransactionEditor | null>(null);
@@ -960,7 +937,13 @@ function GroupCard({
               {group.name}
             </h2>
           )}
-          <span className='shrink-0 text-[14px] font-semibold text-[var(--bb-dim)] tabular-nums'>
+          <span
+            className='shrink-0 text-[14px] font-semibold tabular-nums'
+            style={{
+              color:
+                groupHeaderColor(view, remaining) ?? 'var(--bb-dim)',
+            }}
+          >
             {groupHeaderLabel(view, planned, spentTotal, remaining)}
           </span>
           {editing ? (
@@ -1128,7 +1111,13 @@ function GroupCard({
               {group.name}
             </h2>
           )}
-          <span className='shrink-0 text-[14px] font-semibold text-[var(--bb-dim)] tabular-nums'>
+          <span
+            className='shrink-0 text-[14px] font-semibold tabular-nums'
+            style={{
+              color:
+                groupHeaderColor(view, remaining) ?? 'var(--bb-dim)',
+            }}
+          >
             {groupHeaderLabel(view, planned, spentTotal, remaining)}
           </span>
           {editing ? (
@@ -1264,7 +1253,7 @@ function LineItemRow({
 
   const rowInner = (
     <>
-      <span className='font-semibold'>{name}</span>
+      <span className='min-w-0 flex-1 truncate font-semibold'>{name}</span>
       {subline ? (
         <span className='min-w-0 flex-1 truncate text-[12px] text-[var(--bb-dim)]'>
           {subline}

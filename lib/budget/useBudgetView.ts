@@ -1,0 +1,48 @@
+'use client';
+
+import { useCallback, useSyncExternalStore } from 'react';
+import type { BudgetView } from '@/lib/budget/types';
+
+export const BUDGET_VIEW_STORAGE = 'bb-budget-view';
+const BUDGET_VIEW_EVENT = 'bb-budget-view-change';
+
+function readStoredBudgetView(): BudgetView {
+  if (typeof window === 'undefined') return 'planned';
+  try {
+    const stored = localStorage.getItem(BUDGET_VIEW_STORAGE);
+    if (stored === 'planned' || stored === 'spent' || stored === 'remaining') {
+      return stored;
+    }
+  } catch {
+    /* private mode */
+  }
+  return 'planned';
+}
+
+function subscribe(onStoreChange: () => void) {
+  window.addEventListener('storage', onStoreChange);
+  window.addEventListener(BUDGET_VIEW_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener('storage', onStoreChange);
+    window.removeEventListener(BUDGET_VIEW_EVENT, onStoreChange);
+  };
+}
+
+export function useBudgetView(): [BudgetView, (view: BudgetView) => void] {
+  const view = useSyncExternalStore<BudgetView>(
+    subscribe,
+    readStoredBudgetView,
+    () => 'planned',
+  );
+
+  const setView = useCallback((next: BudgetView) => {
+    try {
+      localStorage.setItem(BUDGET_VIEW_STORAGE, next);
+    } catch {
+      /* private mode */
+    }
+    window.dispatchEvent(new Event(BUDGET_VIEW_EVENT));
+  }, []);
+
+  return [view, setView];
+}

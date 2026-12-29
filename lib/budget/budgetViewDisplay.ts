@@ -1,7 +1,11 @@
 import { formatCurrency } from '@/lib/ledger/constants';
 import { dueDayLabel } from '@/lib/budget/dueDay';
-import { figureFor, lineSpendProgress } from '@/lib/budget/math';
+import { figureFor, lineSpendProgress, money } from '@/lib/budget/math';
 import type { BudgetView } from '@/lib/budget/types';
+
+function groupOverBudget(remaining: number) {
+  return remaining < -0.004;
+}
 
 export function groupHeaderLabel(
   view: BudgetView,
@@ -11,7 +15,19 @@ export function groupHeaderLabel(
 ) {
   if (view === 'planned') return formatCurrency(planned);
   if (view === 'spent') return `${formatCurrency(spent)} spent`;
+  if (groupOverBudget(remaining)) {
+    return `${formatCurrency(Math.abs(remaining))} over`;
+  }
   return `${formatCurrency(remaining)} left`;
+}
+
+export function groupHeaderColor(
+  view: BudgetView,
+  remaining: number,
+): string | undefined {
+  if (!groupOverBudget(remaining)) return undefined;
+  if (view === 'spent' || view === 'remaining') return 'var(--bb-bad-text)';
+  return undefined;
 }
 
 export function itemSubline(
@@ -50,5 +66,9 @@ export function itemAmountText(
   planned: number,
   spent: number,
 ) {
-  return formatCurrency(figureFor(view, planned, spent));
+  const value = money(figureFor(view, planned, spent));
+  if (view === 'remaining' && value < -0.004) {
+    return `${formatCurrency(Math.abs(value))} over`;
+  }
+  return formatCurrency(value);
 }
