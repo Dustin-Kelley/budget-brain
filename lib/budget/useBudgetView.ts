@@ -44,7 +44,11 @@ export function useBudgetView(): [BudgetView, (view: BudgetView) => void] {
     try {
       localStorage.setItem(BUDGET_VIEW_STORAGE, next);
     } catch {
-      /* still update memoryFallback + notify subscribers */
+      try {
+        localStorage.removeItem(BUDGET_VIEW_STORAGE);
+      } catch {
+        /* ignore */
+      }
     }
     window.dispatchEvent(new Event(BUDGET_VIEW_EVENT));
   }, []);
