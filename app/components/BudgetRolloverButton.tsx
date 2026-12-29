@@ -58,7 +58,7 @@ export function BudgetRolloverButton({ month }: { month: string | undefined }) {
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
         <Button variant="default" disabled={isLoading}>
-          {isLoading ? <Spinner /> : 'Roll Over Previous Month'}
+          {isLoading ? <Spinner size="sm" tone="inherit" /> : 'Roll Over Previous Month'}
         </Button>
       </AlertDialogTrigger>
       {currentMonthHasBudget && (

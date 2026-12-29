@@ -145,7 +145,7 @@ export const EditIncomeForm = ({
               className='w-full'
               disabled={isLoading}
             >
-              {isLoading ? <Spinner /> : 'Save Changes'}
+              {isLoading ? <Spinner size="sm" tone="inherit" /> : 'Save Changes'}
             </Button>
           </form>
         </Form>

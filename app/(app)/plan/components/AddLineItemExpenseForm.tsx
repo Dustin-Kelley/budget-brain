@@ -156,7 +156,7 @@ export const AddLineItemExpenseForm = ({
               type='submit'
               className='w-full'
             >
-              {form.formState.isSubmitting ? <Spinner /> : 'Save Expense'}
+              {form.formState.isSubmitting ? <Spinner size="sm" tone="inherit" /> : 'Save Expense'}
             </Button>
           </form>
         </Form>

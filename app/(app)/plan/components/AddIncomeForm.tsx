@@ -141,7 +141,7 @@ export const AddIncomeForm = ({ month }: { month: string | undefined }) => {
               type='submit'
               className='w-full'
             >
-              {form.formState.isSubmitting ? <Spinner /> : 'Save Income'}
+              {form.formState.isSubmitting ? <Spinner size="sm" tone="inherit" /> : 'Save Income'}
             </Button>
           </form>
         </Form>

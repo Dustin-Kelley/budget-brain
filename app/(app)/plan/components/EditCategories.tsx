@@ -52,7 +52,7 @@ export const EditCategories = ({ categoryId, categoryName }: { categoryId: strin
           disabled={isLoading}
        
         >
-          {isLoading ? <Spinner /> : (
+          {isLoading ? <Spinner size="sm" tone="inherit" /> : (
             <div className='flex items-center gap-2'>
               <Trash className='h-4 w-4' />
               Delete
