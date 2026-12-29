@@ -76,7 +76,7 @@ export function DebtsPageBody({
       ) : null}
 
       {ready && cards.length > 0 && topBar ? (
-        <main className='flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-start'>
+        <div className='flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-start'>
           <div className='flex min-w-0 flex-[2_1_440px] flex-col gap-4'>
             <ArchivedLinks
               showArchived={showArchived}
@@ -117,7 +117,7 @@ export function DebtsPageBody({
               Add a debt
             </Link>
           </aside>
-        </main>
+        </div>
       ) : null}
 
       {ready && cards.length > 0 && !topBar ? (

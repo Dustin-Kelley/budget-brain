@@ -887,7 +887,7 @@
   .bb-top-card {
     border: 1px solid var(--bb-card-border);
     box-shadow: var(--bb-card-shadow);
-    border-radius: 24px;
+    border-radius: var(--bb-radius-home-card);
     background: var(--bb-surface);
   }
   .bb-top-search-wrap {

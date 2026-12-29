@@ -344,12 +344,13 @@ export function BudgetScreen({
               {editing ? 'Done' : 'Edit'}
             </button>
           </div>
-          <main className='flex flex-wrap items-start gap-4'>
+          <div className='flex flex-wrap items-start gap-4'>
             <div className='flex min-w-0 flex-[2_1_560px] flex-col gap-4'>
               <TopBarAssignBanner
                 left={totals.left}
+                income={totals.income}
+                budgeted={totals.budgeted}
                 zero={zero}
-                over={totals.left < -0.004 && !zero}
                 onAssign={() => {
                   setEditing(true);
                   document.getElementById('budget-groups')?.scrollIntoView({
@@ -424,7 +425,7 @@ export function BudgetScreen({
                 />
               )}
             </aside>
-          </main>
+          </div>
         </>
       ) : (
         <>
@@ -1684,37 +1685,50 @@ function RemoveButton({
 
 function TopBarAssignBanner({
   left,
+  income,
+  budgeted,
   zero,
-  over,
   onAssign,
 }: {
   left: number;
+  income: number;
+  budgeted: number;
   zero: boolean;
-  over: boolean;
   onAssign: () => void;
 }) {
+  const over = left < -0.004 && !zero;
+  const empty = income <= 0.004 && budgeted <= 0.004;
+  const showAssign = !zero && !over && left > 0.004;
+
   let bannerClass =
     'flex min-h-16 items-center gap-3 rounded-full py-0 pl-6 pr-3';
   if (over) {
     bannerClass = `${bannerClass} bg-[color-mix(in_srgb,var(--bb-bad)_16%,transparent)] text-[var(--bb-bad-text)]`;
-  } else if (zero) {
-    bannerClass = `${bannerClass} bg-[color-mix(in_srgb,var(--bb-good)_16%,transparent)] text-[var(--bb-good-text)]`;
+  } else if (empty) {
+    bannerClass = `${bannerClass} bg-[var(--bb-surface-2)] text-[var(--bb-sub)]`;
   } else {
-    bannerClass = `${bannerClass} bg-[color-mix(in_srgb,var(--bb-mg)_16%,transparent)] text-[var(--bb-mg-text)]`;
+    bannerClass = `${bannerClass} bg-[color-mix(in_srgb,var(--bb-good)_16%,transparent)] text-[var(--bb-good-text)]`;
+  }
+
+  let label = `${formatCurrency(left)} left to budget`;
+  if (over) {
+    label = `${formatCurrency(Math.abs(left))} over budget`;
+  } else if (zero) {
+    label = `${formatCurrency(0)} left to budget`;
   }
 
   return (
     <div className={bannerClass}>
-      <span className='flex-1 text-lg font-bold tabular-nums'>
-        {formatCurrency(left)} left to budget
-      </span>
-      <button
-        type='button'
-        className='bb-solid h-11 shrink-0 rounded-full px-6 text-sm font-bold'
-        onClick={onAssign}
-      >
-        Assign
-      </button>
+      <span className='flex-1 text-lg font-bold tabular-nums'>{label}</span>
+      {showAssign ? (
+        <button
+          type='button'
+          className='bb-solid h-11 shrink-0 rounded-full px-6 text-sm font-bold'
+          onClick={onAssign}
+        >
+          Assign
+        </button>
+      ) : null}
     </div>
   );
 }

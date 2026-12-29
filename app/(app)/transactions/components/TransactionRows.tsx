@@ -77,7 +77,7 @@ export function TransactionSections({
                 txn={txn}
                 monthParam={monthParam}
                 groups={groups}
-                showDate={false}
+                showDate={showDates}
                 last={false}
                 topBar
                 onEdit={() => onEdit(txn)}
@@ -167,7 +167,7 @@ function TransactionRow({
         >
           <span className='block font-semibold'>{title}</span>
           <span className='block text-[12px] text-[var(--bb-dim)]'>
-            {transactionSublineTopBar(txn, meta)}
+            {topBarTransactionSubline(txn, meta, showDate, monthParam)}
           </span>
         </button>
         {txn.lineItemId ? null : (
@@ -343,6 +343,23 @@ function transactionSublineTopBar(txn: BudgetTransaction, meta: string) {
   if (!txn.lineItemId) return 'Unassigned';
   if (txn.kind === 'income') return 'Income';
   return meta.replaceAll(' › ', ' · ');
+}
+
+function topBarTransactionSubline(
+  txn: BudgetTransaction,
+  meta: string,
+  showDate: boolean,
+  monthParam: string,
+) {
+  let line = transactionSublineTopBar(txn, meta);
+  if (showDate) {
+    const date = transactionShortDate(txn.date, monthParam);
+    if (date) {
+      if (line) line = `${line} · ${date}`;
+      else line = date;
+    }
+  }
+  return line;
 }
 
 function AssignControl({

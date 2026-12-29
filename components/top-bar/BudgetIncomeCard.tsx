@@ -1,7 +1,6 @@
 'use client';
 
 import { formatCurrency } from '@/lib/ledger/constants';
-import { MONTH_NAMES, SHORT_MONTH_LABELS } from '@/lib/budget/month';
 import type { BudgetMonth } from '@/lib/budget/types';
 
 export function BudgetIncomeCard({
@@ -25,21 +24,16 @@ export function BudgetIncomeCard({
         </p>
       ) : (
         <ul className='mt-1'>
-          {budget.income.map((row, index) => (
+          {budget.income.map((row) => (
             <li
               key={row.id}
               className='flex min-h-14 items-center gap-3 border-b border-[var(--bb-line-2)] last:border-b-0'
             >
               <span
-                className='size-2.5 flex-none rounded-full bg-[var(--bb-good)]'
+                className='size-2.5 flex-none rounded-full bg-[var(--bb-dim)]'
                 aria-hidden
               />
-              <span className='min-w-0 flex-1'>
-                <span className='block font-semibold'>{row.name}</span>
-                <span className='block text-[12px] text-[var(--bb-dim)]'>
-                  {incomeDateHint(index, budget.monthParam)}
-                </span>
-              </span>
+              <span className='min-w-0 flex-1 font-semibold'>{row.name}</span>
               <b className='shrink-0 font-bold text-[var(--bb-text)] tabular-nums'>
                 {formatCurrency(row.amount)}
               </b>
@@ -49,17 +43,4 @@ export function BudgetIncomeCard({
       )}
     </section>
   );
-}
-
-function incomeDateHint(index: number, monthParam: string) {
-  const [name] = monthParam.split('-');
-  const monthIndex = MONTH_NAMES.findIndex(
-    (label) => label.toLowerCase() === name?.toLowerCase(),
-  );
-  if (monthIndex < 0) return '';
-  const month = SHORT_MONTH_LABELS[monthIndex];
-  if (index === 0) return `${month} 1`;
-  if (index === 1) return `${month} 15`;
-  const day = Math.min(28, 1 + index * 14);
-  return `${month} ${day}`;
 }

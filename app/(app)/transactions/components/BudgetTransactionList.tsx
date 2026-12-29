@@ -293,13 +293,13 @@ export function BudgetTransactionList({
                 </button>
               ) : null}
             </div>
-          ) : (
+          ) : topBar ? (
             <TransactionSections
               sections={sections}
               showDates={query.sort === 'amount'}
               monthParam={budget.monthParam}
               groups={budget.groups}
-              topBar={topBar}
+              topBar
               onEdit={(txn) =>
                 setEditor({
                   token: Date.now(),
@@ -309,6 +309,23 @@ export function BudgetTransactionList({
               onDelete={setPendingDelete}
               onAssign={(txn) => commitTransaction(txn, 'upsert')}
             />
+          ) : (
+            <div className='bb-card px-4 py-2 sm:px-6 sm:py-3'>
+              <TransactionSections
+                sections={sections}
+                showDates={query.sort === 'amount'}
+                monthParam={budget.monthParam}
+                groups={budget.groups}
+                onEdit={(txn) =>
+                  setEditor({
+                    token: Date.now(),
+                    draft: draftForEdit(txn, budget.monthParam),
+                  })
+                }
+                onDelete={setPendingDelete}
+                onAssign={(txn) => commitTransaction(txn, 'upsert')}
+              />
+            </div>
           )}
 
           <AddTransactionFab
