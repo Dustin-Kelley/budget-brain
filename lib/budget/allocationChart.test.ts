@@ -230,6 +230,19 @@ describe('buildAllocationChartModel — remaining', () => {
     assert.equal(model.center.over, true);
   });
 
+  it('sizes remaining legend percents from overspend on the plan page', () => {
+    const groups = [group({ id: 'a', planned: 100, spent: 400 })];
+    const model = buildAllocationChartModel('remaining', groups, 500, 50, {
+      planPage: true,
+    });
+
+    assert.equal(model.center.over, true);
+    assert.equal(model.denominator, 350);
+    const overspent = model.rows.find((r) => r.id === 'a');
+    assert.ok(overspent);
+    assert.equal(percentLabel(Math.abs(overspent!.amount), model.denominator), '86%');
+  });
+
   it('does not show negative zero when budgeted equals spent', () => {
     const groups = [
       group({ id: 'a', planned: 100.1, spent: 50 }),

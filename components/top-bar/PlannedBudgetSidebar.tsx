@@ -14,6 +14,10 @@ import {
   percentLabel,
   type AllocationChartGroup,
 } from '@/lib/budget/allocationChart';
+import {
+  itemAmountText,
+  groupHeaderLabel,
+} from '@/lib/budget/budgetViewDisplay';
 import type { BudgetView } from '@/lib/budget/types';
 import { formatCurrency } from '@/lib/ledger/constants';
 
@@ -23,15 +27,36 @@ const VIEW_TITLE: Record<BudgetView, string> = {
   remaining: 'Remaining',
 };
 
-function formatCenterAmount(amount: number, wholeDollars: boolean) {
-  if (wholeDollars) {
+function formatCenterAmount(
+  center: {
+    amount: number;
+    wholeDollars: boolean;
+    over?: boolean;
+  },
+  groups: AllocationChartGroup[],
+  unassignedSpent: number,
+) {
+  if (center.over) {
+    const budgeted = groups.reduce((sum, g) => sum + g.planned, 0);
+    const spent =
+      groups.reduce((sum, g) => sum + g.spent, 0) + unassignedSpent;
+    return groupHeaderLabel('remaining', budgeted, spent, center.amount);
+  }
+  if (center.wholeDollars) {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
       maximumFractionDigits: 0,
-    }).format(amount);
+    }).format(center.amount);
   }
-  return formatCurrency(amount);
+  return formatCurrency(center.amount);
+}
+
+function legendShareAmount(view: BudgetView, row: { amount: number }) {
+  if (view === 'remaining' && row.amount < 0) {
+    return Math.abs(row.amount);
+  }
+  return row.amount;
 }
 
 export function PlannedBudgetSidebar({
@@ -56,6 +81,11 @@ export function PlannedBudgetSidebar({
   );
 
   const { rows, slices, denominator, gap, gapLabel, center } = model;
+  const groupById = useMemo(() => {
+    const map = new Map<string, AllocationChartGroup>();
+    for (const group of groups) map.set(group.id, group);
+    return map;
+  }, [groups]);
   const pieDuration = reduceMotion ? 0 : 450;
   const centerClass = reduceMotion
     ? 'bb-budget-donut-center'
@@ -149,13 +179,10 @@ export function PlannedBudgetSidebar({
                         <tspan
                           x={cx}
                           y={cy + 16}
-                          className='fill-[var(--foreground)] text-[27px] font-bold tracking-[-0.03em]'
+                          className='text-[27px] font-bold tracking-[-0.03em]'
                           fill={centerAmountFill}
                         >
-                          {formatCenterAmount(
-                            center.over ? Math.abs(center.amount) : center.amount,
-                            center.wholeDollars,
-                          )}
+                          {formatCenterAmount(center, groups, unassignedSpent)}
                         </tspan>
                       )}
                     </text>
@@ -169,8 +196,18 @@ export function PlannedBudgetSidebar({
       <div className='flex flex-col'>
         {rows.map((row) => {
           const amountColor = row.over ? 'var(--bb-bad-text)' : undefined;
-          const ringShare =
-            view === 'remaining' && row.amount < 0 ? 0 : row.amount;
+          const ringShare = legendShareAmount(view, row);
+          let amountLabel = formatCurrency(row.amount);
+          if (view === 'remaining' && row.id !== 'unassigned') {
+            const group = groupById.get(row.id);
+            if (group) {
+              amountLabel = itemAmountText(
+                'remaining',
+                group.planned,
+                group.spent,
+              );
+            }
+          }
           return (
             <div
               key={row.id}
@@ -187,7 +224,7 @@ export function PlannedBudgetSidebar({
                 className='shrink-0 tabular-nums'
                 style={amountColor ? { color: amountColor } : undefined}
               >
-                {formatCurrency(row.amount)}
+                {amountLabel}
               </span>
               <span className='w-10 shrink-0 text-right text-[13px] text-[var(--bb-dim)] tabular-nums'>
                 {percentLabel(ringShare, denominator)}

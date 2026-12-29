@@ -203,11 +203,15 @@ export function buildAllocationChartModel(
     const leftToSpend = money(budgeted - totalSpent) || 0;
     const ringTotal = sumPositiveAmounts(rows);
     const centerTitle = options?.planPage ? 'Remaining' : 'Left to spend';
+    let denominator = ringTotal;
+    if (options?.planPage && leftToSpend < -SLICE_EPSILON) {
+      denominator = Math.abs(leftToSpend);
+    }
 
     return {
       rows,
       slices: slicesFromRows(rows, 0),
-      denominator: ringTotal,
+      denominator,
       gapLabel: null,
       gap: 0,
       center: {
