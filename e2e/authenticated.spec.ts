@@ -81,17 +81,19 @@ test.describe('signed-in flows', () => {
     ).toBeVisible();
   });
 
-  test('debt nav label and empty state', async ({ page }) => {
+  test('debt nav label', async ({ page }) => {
     await page.goto('/debts');
     await expect(page.getByRole('heading', { name: 'Debt', exact: true })).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'Debt', exact: true }).first(),
     ).toBeVisible();
-    const empty = page.getByTestId('empty-state-debts');
-    if (await empty.isVisible()) {
-      await expect(
-        page.getByRole('heading', { name: "You're debt free!" }),
-      ).toBeVisible();
-    }
+  });
+
+  test('debt empty state for new household', async ({ page }) => {
+    await page.goto('/debts');
+    await expect(page.getByTestId('empty-state-debts')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: "You're debt free!" }),
+    ).toBeVisible();
   });
 });

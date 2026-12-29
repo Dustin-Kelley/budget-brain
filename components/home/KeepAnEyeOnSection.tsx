@@ -1,5 +1,3 @@
-'use client';
-
 import Link from 'next/link';
 import { SpendBar } from '@/components/bb/SpendBar';
 import { buildKeepAnEyeOnItems } from '@/lib/budget/keepAnEyeOn';
@@ -36,7 +34,7 @@ export function KeepAnEyeOnSection({ budget }: { budget: BudgetMonth }) {
               <Link
                 key={item.id}
                 href={planHref}
-                className='bb-card flex w-[140px] shrink-0 flex-col items-start gap-2.5 rounded-[20px] p-3.5 text-left no-underline transition-[transform,opacity] duration-150 ease-out hover:opacity-95 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100'
+                className='bb-card flex w-[140px] shrink-0 flex-col items-start gap-2.5 p-3.5 text-left no-underline transition-[transform,opacity] duration-150 ease-out hover:opacity-95 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100'
               >
                 <span className='w-full truncate text-[13px] font-semibold text-[var(--bb-text)]'>
                   {item.name}
