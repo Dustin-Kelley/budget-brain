@@ -21,7 +21,7 @@ export function PublicPageHeader() {
           </Link>
           <Link
             href='/login'
-            className='rounded-[10px] bg-[var(--bb-accent)] px-3 py-1.5 font-medium text-white transition-[transform,opacity] duration-150 ease-out active:scale-[0.97] hover:opacity-90'
+            className='bb-accent-cta rounded-[10px] bg-[var(--bb-accent)] px-3 py-1.5 font-medium transition-[transform,opacity] duration-150 ease-out active:scale-[0.97] hover:opacity-90'
           >
             Sign in
           </Link>

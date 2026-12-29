@@ -73,14 +73,20 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
+/** Duotone secondary layers read as a box on small glyphs (e.g. plus on solid buttons). */
+const SINGLE_WEIGHT_ICONS = new Set<IconName>(['plus']);
+
 export function Icon({
   name,
+  weight,
   ...props
-}: { name: IconName } & Omit<IconProps, 'ref'>) {
+}: { name: IconName; weight?: IconProps['weight'] } & Omit<IconProps, 'ref' | 'weight'>) {
   const Glyph = ICONS[name];
+  const resolvedWeight =
+    weight ?? (SINGLE_WEIGHT_ICONS.has(name) ? 'bold' : 'duotone');
   return (
     <Glyph
-      weight='duotone'
+      weight={resolvedWeight}
       {...props}
     />
   );
