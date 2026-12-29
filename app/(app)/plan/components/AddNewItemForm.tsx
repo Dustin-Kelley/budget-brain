@@ -137,7 +137,7 @@ export const AddNewItemForm = ({
               type='submit'
               className='w-full'
             >
-              {form.formState.isSubmitting ? <Spinner /> : 'Save Item'}
+              {form.formState.isSubmitting ? <Spinner size="sm" tone="inherit" /> : 'Save Item'}
             </Button>
           </form>
         </Form>

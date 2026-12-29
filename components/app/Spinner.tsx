@@ -1,34 +1,85 @@
+import { cn } from '@/lib/utils';
+
+const SPINNER_SIZES = {
+  xs: 14,
+  sm: 16,
+  md: 20,
+  lg: 24,
+  xl: 32,
+} as const;
+
+export type SpinnerSize = keyof typeof SPINNER_SIZES | number;
+
+function resolveSpinnerPx(size: SpinnerSize): number {
+  if (typeof size === 'number') return size;
+  return SPINNER_SIZES[size];
+}
+
+type SpinnerProps = {
+  /** Named steps or explicit pixel width/height. */
+  size?: SpinnerSize;
+  /** Accent indigo on neutral surfaces; inherit uses `currentColor` (solid buttons). */
+  tone?: 'accent' | 'inherit';
+  className?: string;
+  label?: string;
+};
+
+/**
+ * Budget Brain loader — solid arc on a faint track, 0.8s linear spin.
+ * See `.bb-loader-svg` in `app/globals.css` for motion and reduced-motion handling.
+ */
 export function Spinner({
-	size = 24,
-	strokeWidth = 5,
-}: {
-	size?: number;
-	strokeWidth?: number;
-}) {
-	return (
-		<svg
-			className="animate-spin "
-			fill="none"
-			height={size}
-			viewBox="0 0 64 64"
-			width={size}
-			xmlns="http://www.w3.org/2000/svg"
-		>
-			<path
-				d="M32 3C35.8083 3 39.5794 3.75011 43.0978 5.20749C46.6163 6.66488 49.8132 8.80101 52.5061 11.4939C55.199 14.1868 57.3351 17.3837 58.7925 20.9022C60.2499 24.4206 61 28.1917 61 32C61 35.8083 60.2499 39.5794 58.7925 43.0978C57.3351 46.6163 55.199 49.8132 52.5061 52.5061C49.8132 55.199 46.6163 57.3351 43.0978 58.7925C39.5794 60.2499 35.8083 61 32 61C28.1917 61 24.4206 60.2499 20.9022 58.7925C17.3837 57.3351 14.1868 55.199 11.4939 52.5061C8.801 49.8132 6.66487 46.6163 5.20749 43.0978C3.7501 39.5794 3 35.8083 3 32C3 28.1917 3.75011 24.4206 5.2075 20.9022C6.66489 17.3837 8.80101 14.1868 11.4939 11.4939C14.1868 8.80099 17.3838 6.66487 20.9022 5.20749C24.4206 3.7501 28.1917 3 32 3L32 3Z"
-				stroke="currentColor"
-				className="text-gray-300"
-				strokeLinecap="round"
-				strokeLinejoin="round"
-				strokeWidth={strokeWidth}
-			></path>
-			<path
-				d="M32 3C36.5778 3 41.0906 4.08374 45.1692 6.16256C49.2477 8.24138 52.7762 11.2562 55.466 14.9605C58.1558 18.6647 59.9304 22.9531 60.6448 27.4748C61.3591 31.9965 60.9928 36.6232 59.5759 40.9762"
-				stroke="currentColor"
-				strokeLinecap="round"
-				strokeLinejoin="round"
-				strokeWidth={strokeWidth}
-			></path>
-		</svg>
-	);
+  size = 'md',
+  tone = 'accent',
+  className,
+  label = 'Loading',
+}: SpinnerProps) {
+  const px = resolveSpinnerPx(size);
+  const viewBox = 24;
+  const center = viewBox / 2;
+  /** ~2px on screen at any size (stroke is in viewBox units, then scaled by width/height). */
+  const stroke = (2 * viewBox) / px;
+  const radius = center - stroke / 2 - 0.35;
+  const circumference = 2 * Math.PI * radius;
+  const arcLength = circumference * 0.28;
+
+  return (
+    <span
+      role='status'
+      aria-label={label}
+      className={cn(
+        'bb-loader inline-flex shrink-0 items-center justify-center',
+        tone === 'accent' ? 'text-[var(--bb-accent)]' : 'text-current',
+        className,
+      )}
+    >
+      <svg
+        className='bb-loader-svg'
+        width={px}
+        height={px}
+        viewBox={`0 0 ${viewBox} ${viewBox}`}
+        fill='none'
+        aria-hidden
+      >
+        <circle
+          cx={center}
+          cy={center}
+          r={radius}
+          stroke='currentColor'
+          strokeOpacity={0.22}
+          strokeWidth={stroke}
+        />
+        <circle
+          cx={center}
+          cy={center}
+          r={radius}
+          stroke='currentColor'
+          strokeWidth={stroke}
+          strokeLinecap='round'
+          strokeDasharray={`${arcLength} ${circumference - arcLength}`}
+          transform={`rotate(-90 ${center} ${center})`}
+        />
+      </svg>
+    </span>
+  );
 }

@@ -160,7 +160,7 @@ export function LoginForm({
                     disabled={emailStepBusy}
                   >
                     {googleSubmitting ? (
-                      <Spinner />
+                      <Spinner size='sm' tone='inherit' />
                     ) : (
                       <>
                         <GoogleLogo className='size-5' />
@@ -201,7 +201,11 @@ export function LoginForm({
                   className='bb-solid h-11 w-full text-base'
                   disabled={emailStepBusy}
                 >
-                  {emailForm.formState.isSubmitting ? <Spinner /> : 'Continue with email'}
+                  {emailForm.formState.isSubmitting ? (
+                    <Spinner size='sm' tone='inherit' />
+                  ) : (
+                    'Continue with email'
+                  )}
                 </Button>
               </form>
             </Form>
@@ -262,7 +266,11 @@ export function LoginForm({
                   )}
                 />
                 <Button type='submit' className='bb-solid h-11 w-full text-base'>
-                  {otpForm.formState.isSubmitting ? <Spinner /> : 'Verify'}
+                  {otpForm.formState.isSubmitting ? (
+                    <Spinner size='sm' tone='inherit' />
+                  ) : (
+                    'Verify'
+                  )}
                 </Button>
                 <div className='flex flex-col items-center gap-3 text-base sm:flex-row sm:justify-center sm:gap-6'>
                   <button

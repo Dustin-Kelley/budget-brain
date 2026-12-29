@@ -130,7 +130,7 @@ export const AddNewCategoryForm = ({ month }: { month: string | undefined }) => 
               type='submit'
               className='w-full'
             >
-              {form.formState.isSubmitting ? <Spinner /> : 'Save Category'}
+              {form.formState.isSubmitting ? <Spinner size="sm" tone="inherit" /> : 'Save Category'}
             </Button>
           </form>
         </Form>

@@ -14,6 +14,7 @@ import {
   type StarterEnvelope,
 } from '@/app/(app)/onboarding/actions';
 import type { CreatedApiKey } from '@/app/(app)/settings/apiKeyActions';
+import { Spinner } from '@/components/app/Spinner';
 import { OnboardingConnectStep } from '@/components/onboarding/OnboardingConnectStep';
 import { OnboardingErrorBanner } from '@/components/onboarding/OnboardingErrorBanner';
 import { Button } from '@/components/ui/button';
@@ -381,15 +382,9 @@ export function OnboardingWizard({
                     Ask your agent to log a small test expense or bump a planned amount. We will
                     detect the first API write automatically.
                   </p>
-                  <motion.div
-                    className='mx-auto mt-6 h-8 w-8 rounded-full border-2 border-[var(--bb-accent)] border-t-transparent'
-                    animate={reduceMotion ? undefined : { rotate: 360 }}
-                    transition={
-                      reduceMotion
-                        ? undefined
-                        : { repeat: Infinity, duration: 0.8, ease: 'linear' }
-                    }
-                  />
+                  <div className='mt-6 flex justify-center'>
+                    <Spinner size='xl' />
+                  </div>
                   <p className='mt-4 text-center text-[12px] text-[var(--bb-dim)]'>
                     Polling for activity every few seconds
                   </p>

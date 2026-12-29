@@ -1110,6 +1110,31 @@
     outline: 2px solid var(--bb-text);
     outline-offset: 3px;
   }
+  .bb-loader-svg {
+    display: block;
+    transform-origin: center;
+    animation: bb-loader-rotate 0.8s linear infinite;
+  }
+  @keyframes bb-loader-rotate {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bb-loader-svg {
+      animation: bb-loader-pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes bb-loader-pulse {
+      0%,
+      100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.4;
+      }
+    }
+  }
+
   .bb-fab-icon {
     display: inline-flex;
   }
