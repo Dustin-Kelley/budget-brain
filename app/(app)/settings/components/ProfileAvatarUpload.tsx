@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react';
 import { PersonAvatar } from '@/components/bb/PersonAvatar';
-import { Button } from '@/components/ui/button';
 import {
   AVATAR_ALLOWED_MIME,
   AVATAR_MAX_BYTES,
@@ -150,23 +149,23 @@ export function ProfileAvatarUpload({
               if (file) void onPickFile(file);
             }}
           />
-          <Button
+          <button
             type='button'
-            variant='outline'
+            className='bb-ghost'
             disabled={busy}
             onClick={() => inputRef.current?.click()}
           >
             {busy ? 'Saving…' : hasStoredAvatar ? 'Replace photo' : 'Upload photo'}
-          </Button>
+          </button>
           {hasStoredAvatar ? (
-            <Button
+            <button
               type='button'
-              variant='ghost'
+              className='bb-ghost'
               disabled={busy}
               onClick={() => void onRemove()}
             >
               Remove
-            </Button>
+            </button>
           ) : null}
         </div>
       </div>
