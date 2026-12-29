@@ -230,17 +230,26 @@ describe('buildAllocationChartModel — remaining', () => {
     assert.equal(model.center.over, true);
   });
 
-  it('sizes remaining legend percents from overspend on the plan page', () => {
-    const groups = [group({ id: 'a', planned: 100, spent: 400 })];
-    const model = buildAllocationChartModel('remaining', groups, 500, 50, {
+  it('uses positive envelope total as denominator with mixed over and under groups', () => {
+    const groups = [
+      group({ id: 'a', planned: 100, spent: 400 }),
+      group({ id: 'b', planned: 200, spent: 100 }),
+    ];
+    const model = buildAllocationChartModel('remaining', groups, 500, 0, {
       planPage: true,
     });
 
+    assert.equal(model.center.amount, -200);
     assert.equal(model.center.over, true);
-    assert.equal(model.denominator, 350);
+    assert.equal(model.denominator, 100);
+
     const overspent = model.rows.find((r) => r.id === 'a');
-    assert.ok(overspent);
-    assert.equal(percentLabel(Math.abs(overspent!.amount), model.denominator), '86%');
+    const underspent = model.rows.find((r) => r.id === 'b');
+    assert.equal(overspent?.over, true);
+    assert.equal(overspent?.amount, -300);
+    assert.equal(underspent?.amount, 100);
+    assert.equal(percentLabel(0, model.denominator), '0%');
+    assert.equal(percentLabel(underspent!.amount, model.denominator), '100%');
   });
 
   it('does not show negative zero when budgeted equals spent', () => {

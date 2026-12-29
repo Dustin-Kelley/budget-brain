@@ -136,7 +136,7 @@ export function TransactionFormDialog({
           if (!open) onClose();
         }}
       >
-        <DrawerContent className='bb-dialog-sheet rounded-t-[var(--bb-radius-home-card)] border-[var(--bb-card-border)] bg-[var(--bb-surface)] shadow-[var(--bb-card-shadow)] data-[vaul-drawer-direction=bottom]:max-h-[min(92dvh,760px)]!'>
+        <DrawerContent className='rounded-t-[var(--bb-radius-home-card)] border-t border-[var(--bb-card-border)] bg-[var(--bb-surface)] shadow-[var(--bb-card-shadow)] data-[vaul-drawer-direction=bottom]:max-h-[min(92dvh,760px)]!'>
           <div className='max-h-[min(84dvh,700px)] overflow-y-auto overscroll-contain px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))]'>
             {form}
           </div>

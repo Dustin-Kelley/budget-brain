@@ -52,13 +52,6 @@ function formatCenterAmount(
   return formatCurrency(center.amount);
 }
 
-function legendShareAmount(view: BudgetView, row: { amount: number }) {
-  if (view === 'remaining' && row.amount < 0) {
-    return Math.abs(row.amount);
-  }
-  return row.amount;
-}
-
 export function PlannedBudgetSidebar({
   view,
   groups,
@@ -196,9 +189,11 @@ export function PlannedBudgetSidebar({
       <div className='flex flex-col'>
         {rows.map((row) => {
           const amountColor = row.over ? 'var(--bb-bad-text)' : undefined;
-          const ringShare = legendShareAmount(view, row);
+          const hideLegendPercent = view === 'remaining' && row.over;
+          const legendShare =
+            view === 'remaining' && row.amount < 0 ? 0 : row.amount;
           let amountLabel = formatCurrency(row.amount);
-          if (view === 'remaining' && row.id !== 'unassigned') {
+          if (view === 'remaining') {
             const group = groupById.get(row.id);
             if (group) {
               amountLabel = itemAmountText(
@@ -227,7 +222,7 @@ export function PlannedBudgetSidebar({
                 {amountLabel}
               </span>
               <span className='w-10 shrink-0 text-right text-[13px] text-[var(--bb-dim)] tabular-nums'>
-                {percentLabel(ringShare, denominator)}
+                {hideLegendPercent ? '' : percentLabel(legendShare, denominator)}
               </span>
             </div>
           );
