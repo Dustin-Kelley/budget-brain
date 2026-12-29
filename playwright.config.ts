@@ -25,8 +25,7 @@ export default defineConfig({
     },
     {
       name: 'sign-in',
-      testMatch:
-        /(sign-in|onboarding-complete|onboarding-screenshots|settings-screenshots)\.spec\.ts/,
+      testMatch: /(sign-in|onboarding-complete|onboarding-screenshots)\.spec\.ts/,
     },
     {
       name: 'setup',
@@ -43,14 +42,10 @@ export default defineConfig({
       },
     },
   ],
-  ...(process.env.SETTINGS_SCREENSHOT_VARIANT
-    ? {}
-    : {
-        webServer: {
-          command: 'npm run start',
-          url: 'http://localhost:3000',
-          reuseExistingServer: !process.env.CI,
-          timeout: 120_000,
-        },
-      }),
+  webServer: {
+    command: 'npm run start',
+    url: 'http://localhost:3000',
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
 });
