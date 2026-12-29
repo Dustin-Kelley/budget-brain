@@ -26,7 +26,7 @@ async function redactApiKeyOnPage(page: import('@playwright/test').Page) {
   if ((await promptEl.count()) > 0) {
     await promptEl.evaluate((node, token) => {
       if (node.textContent?.includes('bb_live_')) {
-        node.textContent = node.textContent.replace(/bb_live_[a-zA-Z0-9]+/g, token);
+        node.textContent = node.textContent.replace(/bb_live_[A-Za-z0-9_-]+/g, token);
       }
     }, REDACTED_KEY);
   }
