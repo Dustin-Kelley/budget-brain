@@ -1,33 +1,31 @@
-const appUrl =
-  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') || 'http://localhost:3000';
+import { publicCopyOrigin } from '@/lib/app/publicOrigin';
 
 export function buildAgentStarterPrompt(input: {
   apiToken: string;
   monthParam: string;
   client: 'chatgpt' | 'claude' | 'grok';
 }) {
-  const base = `${appUrl}/api/v1`;
-  const common = `You are connected to Budget Brain (${base}).
-Read GET ${base}/context/budget-month?month=${input.monthParam} before any write.
-Months use English names like ${input.monthParam}. Money is a string with two decimals ("42.50").
-Every POST create needs header Idempotency-Key: <new UUID v4>.
+  const origin = publicCopyOrigin();
+  const base = `${origin}/api/v1`;
+  const header = `You are connected to Budget Brain (${base}).
+Before any write, read GET ${base}/context/budget-month?month=${input.monthParam}.
+Months use English labels like ${input.monthParam}. Money is a string with two decimals ("42.50").
+Every POST create needs header Idempotency-Key: a new UUID v4.
 Authorization: Bearer ${input.apiToken}
-House rules: ${appUrl}/llms.txt
-After you change something, tell the user exactly what you updated.`;
+House rules: ${origin}/llms.txt
+After you change something, summarize what you updated for the user.`;
 
   if (input.client === 'claude') {
-    return `${common}
+    return `${header}
 
-In Claude, paste this key in your project instructions or custom connector settings, then ask me to log a small test expense.`;
+Paste this bearer token into Claude project instructions, or use it if Claude asks during MCP setup. Then ask me to log a small test expense in ${input.monthParam}.`;
   }
   if (input.client === 'chatgpt') {
-    return `${common}
+    return `${header}
 
-In ChatGPT, add a custom action or paste these rules into a GPT's instructions with the bearer token above.`;
+Add a custom GPT action with this bearer token, or paste these rules into the GPT instructions. Then ask me to log a small test expense in ${input.monthParam}.`;
   }
-  return `${common}
+  return `${header}
 
-In Grok or Cursor, use this bearer token for Budget Brain API calls.`;
+Use this bearer token for Budget Brain API calls in Grok or Cursor. Then ask me to log a small test expense in ${input.monthParam}.`;
 }
-
-export { appUrl };
