@@ -19,10 +19,7 @@ export function PublicPageHeader() {
           >
             Help
           </Link>
-          <Link
-            href='/login'
-            className='rounded-[10px] bg-[var(--bb-accent)] px-3 py-1.5 font-medium text-white transition-[transform,opacity] duration-150 ease-out active:scale-[0.97] hover:opacity-90'
-          >
+          <Link href='/login' className='bb-solid px-3 py-1.5 text-[13px]'>
             Sign in
           </Link>
         </nav>

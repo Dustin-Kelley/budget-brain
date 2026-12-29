@@ -606,6 +606,7 @@
     font-size: 14px;
     font-family: inherit;
     color: var(--bb-accent-contrast);
+    text-decoration: none;
     cursor: pointer;
     transition:
       opacity 0.12s,
@@ -613,6 +614,8 @@
   }
   .bb-solid:hover {
     opacity: 0.88;
+    color: var(--bb-accent-contrast);
+    text-decoration: none;
   }
   .bb-solid:active {
     transform: scale(0.97);
