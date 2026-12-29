@@ -6,17 +6,21 @@ import type { BudgetView } from '@/lib/budget/types';
 export const BUDGET_VIEW_STORAGE = 'bb-budget-view';
 const BUDGET_VIEW_EVENT = 'bb-budget-view-change';
 
+/** Used when localStorage is unreadable or writes fail (private mode, quota, policy). */
+let memoryFallback: BudgetView = 'planned';
+
 function readStoredBudgetView(): BudgetView {
   if (typeof window === 'undefined') return 'planned';
   try {
     const stored = localStorage.getItem(BUDGET_VIEW_STORAGE);
     if (stored === 'planned' || stored === 'spent' || stored === 'remaining') {
+      memoryFallback = stored;
       return stored;
     }
   } catch {
-    /* private mode */
+    return memoryFallback;
   }
-  return 'planned';
+  return memoryFallback;
 }
 
 function subscribe(onStoreChange: () => void) {
@@ -36,10 +40,11 @@ export function useBudgetView(): [BudgetView, (view: BudgetView) => void] {
   );
 
   const setView = useCallback((next: BudgetView) => {
+    memoryFallback = next;
     try {
       localStorage.setItem(BUDGET_VIEW_STORAGE, next);
     } catch {
-      /* private mode */
+      /* still update memoryFallback + notify subscribers */
     }
     window.dispatchEvent(new Event(BUDGET_VIEW_EVENT));
   }, []);
