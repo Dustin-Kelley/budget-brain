@@ -7,8 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { mcpConnectorUrl } from '@/lib/app/publicOrigin';
 import { buildAgentStarterPrompt } from '@/lib/onboarding/starterPrompt';
-import { cn } from '@/lib/utils';
-
 const MCP_URL = mcpConnectorUrl();
 
 const MCP_STEPS = {
@@ -56,6 +54,7 @@ export function OnboardingConnectStep({
 }) {
   const [showApiKey, setShowApiKey] = useState(Boolean(apiKey));
   const [agentTab, setAgentTab] = useState<AgentClient>('claude');
+  // Copy-click only: manual MCP setup cannot be detected client-side.
   const [mcpEngaged, setMcpEngaged] = useState(false);
 
   useEffect(() => {
@@ -213,7 +212,7 @@ export function OnboardingConnectStep({
               variant='outline'
               disabled={!apiKey}
               aria-describedby={apiKey ? undefined : 'onboarding-wait-hint'}
-              className={cn('w-full sm:min-w-0 sm:flex-1', !apiKey && 'opacity-50')}
+              className='w-full sm:min-w-0 sm:flex-1'
               onClick={onWaitForActivity}
             >
               Wait for agent activity
