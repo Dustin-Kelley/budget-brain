@@ -382,7 +382,9 @@ export function OnboardingWizard({
                     Ask your agent to log a small test expense or bump a planned amount. We will
                     detect the first API write automatically.
                   </p>
-                  <Spinner size='lg' className='mx-auto mt-6' />
+                  <div className='mt-6 flex justify-center'>
+                    <Spinner size='xl' />
+                  </div>
                   <p className='mt-4 text-center text-[12px] text-[var(--bb-dim)]'>
                     Polling for activity every few seconds
                   </p>

@@ -26,7 +26,7 @@ type SpinnerProps = {
 
 /**
  * Budget Brain loader — solid arc on a faint track, 0.8s linear spin.
- * See `.bb-loader` in `app/globals.css` for motion and reduced-motion handling.
+ * See `.bb-loader-svg` in `app/globals.css` for motion and reduced-motion handling.
  */
 export function Spinner({
   size = 'md',
@@ -35,8 +35,11 @@ export function Spinner({
   label = 'Loading',
 }: SpinnerProps) {
   const px = resolveSpinnerPx(size);
-  const stroke = Math.max(2, px * 0.125);
-  const radius = 10;
+  const viewBox = 24;
+  const center = viewBox / 2;
+  /** ~2px on screen at any size (stroke is in viewBox units, then scaled by width/height). */
+  const stroke = (2 * viewBox) / px;
+  const radius = center - stroke / 2 - 0.35;
   const circumference = 2 * Math.PI * radius;
   const arcLength = circumference * 0.28;
 
@@ -54,32 +57,29 @@ export function Spinner({
         className='bb-loader-svg'
         width={px}
         height={px}
-        viewBox='0 0 24 24'
+        viewBox={`0 0 ${viewBox} ${viewBox}`}
         fill='none'
         aria-hidden
       >
         <circle
-          cx='12'
-          cy='12'
+          cx={center}
+          cy={center}
           r={radius}
           stroke='currentColor'
           strokeOpacity={0.22}
           strokeWidth={stroke}
         />
         <circle
-          cx='12'
-          cy='12'
+          cx={center}
+          cy={center}
           r={radius}
           stroke='currentColor'
           strokeWidth={stroke}
           strokeLinecap='round'
           strokeDasharray={`${arcLength} ${circumference - arcLength}`}
-          transform='rotate(-90 12 12)'
+          transform={`rotate(-90 ${center} ${center})`}
         />
       </svg>
     </span>
   );
 }
-
-/** Alias for the same component. */
-export const Loader = Spinner;
