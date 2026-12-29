@@ -1718,7 +1718,11 @@ function TopBarAssignBanner({
   }
 
   return (
-    <div className={bannerClass}>
+    <div
+      className={bannerClass}
+      data-testid='budget-meter'
+      aria-live='polite'
+    >
       <span className='flex-1 text-lg font-bold tabular-nums'>{label}</span>
       {showAssign ? (
         <button
