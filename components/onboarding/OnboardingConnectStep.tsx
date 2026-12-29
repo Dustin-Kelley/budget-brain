@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { mcpConnectorUrl } from '@/lib/app/publicOrigin';
 import { buildAgentStarterPrompt } from '@/lib/onboarding/starterPrompt';
+
 const MCP_URL = mcpConnectorUrl();
 
 const MCP_STEPS = {
