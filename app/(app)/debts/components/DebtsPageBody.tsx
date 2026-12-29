@@ -7,6 +7,10 @@ import { Icon } from '@/components/shell/Icon';
 import { formatCurrency } from '@/lib/ledger/constants';
 import type { DebtCardView } from '@/lib/debts/present';
 import { DebtProgress } from './DebtProgress';
+import {
+  EmptyStatePanel,
+  emptyStateButtonClass,
+} from '@/components/bb/EmptyStatePanel';
 
 export function DebtsPageBody({
   ready,
@@ -32,7 +36,7 @@ export function DebtsPageBody({
   return (
     <div className='flex flex-col gap-5'>
       <AppPageHeader
-        title='Debts'
+        title='Debt'
         showMonth={topBar}
         trailing={
           topBar ? null : (
@@ -69,10 +73,28 @@ export function DebtsPageBody({
       ) : null}
 
       {ready && cards.length === 0 ? (
-        <p className='bb-card p-4 text-[14px] text-[var(--bb-sub)] sm:p-6'>
-          No debts yet. Add a car loan, card, or mortgage to see when it pays
-          off.
-        </p>
+        <EmptyStatePanel
+          testId='empty-state-debts'
+          topBar={topBar}
+          iconTone='success'
+          title="You're debt free!"
+          body='Nothing owed. Enjoy it.'
+          icon={
+            <Icon
+              name='check-circle'
+              size={36}
+              strokeWidth={1.9}
+            />
+          }
+          actions={
+            <Link
+              href='/debts/new'
+              className={emptyStateButtonClass(false)}
+            >
+              Add a debt
+            </Link>
+          }
+        />
       ) : null}
 
       {ready && cards.length > 0 && topBar ? (

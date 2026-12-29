@@ -66,6 +66,7 @@ import {
   addIncomeLine,
   addItem,
   copyPreviousBudget,
+  startBudgetMonth,
   moveCategoryOrder,
   removeTransaction,
   saveTransaction,
@@ -88,6 +89,7 @@ import { AddTransactionFab } from './AddTransactionFab';
 import { DueDayField } from './DueDayField';
 import { LineItemDetail } from './LineItemDetail';
 import type { DebtChoice } from '@/app/queries/getDebts';
+import { BudgetMonthEmptyState } from './BudgetMonthEmptyState';
 import {
   TransactionFormDialog,
   draftForEdit,
@@ -122,6 +124,7 @@ export function BudgetScreen({
   const [editor, setEditor] = useState<TransactionEditor | null>(null);
   const [heldDraft, setHeldDraft] = useState<TransactionDraft | null>(null);
   const [copying, setCopying] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [confirmCopy, setConfirmCopy] = useState(false);
 
   const totals = budgetTotals(budget);
@@ -267,6 +270,23 @@ export function BudgetScreen({
     setHeldDraft(null);
   }
 
+  async function onStartBudget() {
+    setStarting(true);
+    let saved = false;
+    try {
+      saved = await commit(() => startBudgetMonth(budget.monthParam), {
+        success: 'Budget started',
+        refresh: true,
+      });
+    } finally {
+      setStarting(false);
+      if (!saved) router.refresh();
+    }
+    if (saved) {
+      setEditing(true);
+    }
+  }
+
   async function onCopy() {
     setCopying(true);
     let saved = false;
@@ -359,11 +379,16 @@ export function BudgetScreen({
                 onChange={setView}
               />
               {budget.groups.length === 0 ? (
-                <EmptyMonth
+                <BudgetMonthEmptyState
+                  monthLabel={budget.monthLabel}
                   previousLabel={budget.previousMonthLabel}
                   canCopy={budget.canCopyPrevious}
                   confirmCopy={confirmCopy}
                   copying={copying}
+                  starting={starting}
+                  onStart={() => {
+                    void onStartBudget();
+                  }}
                   onAskCopy={() => setConfirmCopy(true)}
                   onCancelCopy={() => setConfirmCopy(false)}
                   onCopy={() => {
@@ -400,10 +425,12 @@ export function BudgetScreen({
                 </div>
               )}
               {editing || budget.groups.length === 0 ? (
-                <AddGroupForm
-                  monthParam={budget.monthParam}
-                  onCommit={commit}
-                />
+                <div id='budget-start'>
+                  <AddGroupForm
+                    monthParam={budget.monthParam}
+                    onCommit={commit}
+                  />
+                </div>
               ) : null}
             </div>
             <aside className='flex min-w-0 flex-[1_1_300px] flex-col gap-4'>
@@ -478,11 +505,16 @@ export function BudgetScreen({
             onCommit={commit}
           />
           {budget.groups.length === 0 ? (
-            <EmptyMonth
+            <BudgetMonthEmptyState
+              monthLabel={budget.monthLabel}
               previousLabel={budget.previousMonthLabel}
               canCopy={budget.canCopyPrevious}
               confirmCopy={confirmCopy}
               copying={copying}
+              starting={starting}
+              onStart={() => {
+                void onStartBudget();
+              }}
               onAskCopy={() => setConfirmCopy(true)}
               onCancelCopy={() => setConfirmCopy(false)}
               onCopy={() => {
@@ -530,10 +562,12 @@ export function BudgetScreen({
             </div>
           )}
           {editing || budget.groups.length === 0 ? (
-            <AddGroupForm
-              monthParam={budget.monthParam}
-              onCommit={commit}
-            />
+            <div id='budget-start'>
+              <AddGroupForm
+                monthParam={budget.monthParam}
+                onCommit={commit}
+              />
+            </div>
           ) : null}
         </>
       )}
@@ -1486,67 +1520,6 @@ function AddGroupForm({
         Add group
       </button>
     </form>
-  );
-}
-
-function EmptyMonth({
-  previousLabel,
-  canCopy,
-  confirmCopy,
-  copying,
-  onAskCopy,
-  onCancelCopy,
-  onCopy,
-}: {
-  previousLabel: string;
-  canCopy: boolean;
-  confirmCopy: boolean;
-  copying: boolean;
-  onAskCopy: () => void;
-  onCancelCopy: () => void;
-  onCopy: () => void;
-}) {
-  return (
-    <section className='bb-card flex flex-col items-start gap-3 px-4 py-5 sm:px-6 sm:py-6'>
-      <h2 className='text-[16px] font-semibold'>This month is empty</h2>
-      <p className='max-w-[52ch] text-[14px] text-[var(--bb-sub)]'>
-        Add a group below
-        {canCopy ? `, or copy the groups and income from ${previousLabel}` : ''}
-        .
-      </p>
-      {canCopy && !confirmCopy ? (
-        <button
-          type='button'
-          className='bb-solid'
-          onClick={onAskCopy}
-        >
-          Copy {previousLabel}
-        </button>
-      ) : null}
-      {canCopy && confirmCopy ? (
-        <div className='flex flex-wrap items-center gap-2'>
-          <p className='text-[13.5px] text-[var(--bb-sub)]'>
-            This replaces any income already entered for this month.
-          </p>
-          <button
-            type='button'
-            className='bb-solid'
-            disabled={copying}
-            onClick={onCopy}
-          >
-            {copying ? 'Copying…' : 'Copy month'}
-          </button>
-          <button
-            type='button'
-            className='bb-ghost'
-            disabled={copying}
-            onClick={onCancelCopy}
-          >
-            Cancel
-          </button>
-        </div>
-      ) : null}
-    </section>
   );
 }
 

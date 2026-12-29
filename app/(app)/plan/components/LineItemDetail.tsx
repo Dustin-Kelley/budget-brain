@@ -483,7 +483,7 @@ function DebtLinkField({
           href='/debts'
           className='underline'
         >
-          Debts
+          Debt
         </Link>
       </span>
     </label>

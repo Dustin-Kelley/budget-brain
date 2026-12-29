@@ -5,10 +5,8 @@ import { getCurrentUser } from '@/app/queries/getCurrentUser';
 import { getMonthAndYearNumberFromDate } from '@/lib/utils';
 import { kindFromType, money } from '@/lib/budget/math';
 import { resolveCategoryColor } from '@/lib/category-colors';
-import { ensureBudgetDefaults } from '@/app/mutations/ensureBudgetDefaults';
 import {
   ensureMonthRpcArgs,
-  invokeEnsureBudgetMonthFromRecent,
   parseRecentPlannedMonthRpc,
   templateMonthLabels,
 } from '@/lib/budget/ensureMonthFromRecent';
@@ -67,26 +65,7 @@ export const getBudgetMonth = cache(async function getBudgetMonth(
   date: string | undefined,
   scope: BudgetLoadScope = 'full',
 ): Promise<BudgetMonth> {
-  const loaded = await loadBudgetMonth(date, scope);
-  if (loaded.loadError) return loaded;
-  if (loaded.groups.length > 0) return loaded;
-
-  const supabaseForEnsure = await createClient();
-  const ensured = await invokeEnsureBudgetMonthFromRecent(supabaseForEnsure, date);
-  if (!ensured.ok) {
-    return loaded;
-  }
-
-  if (ensured.copied || ensured.status === 'already_has_plan') {
-    return loadBudgetMonth(date, scope);
-  }
-
-  if (ensured.status === 'no_source') {
-    const seeded = await ensureBudgetDefaults(date);
-    if (seeded.seeded) return loadBudgetMonth(date, scope);
-  }
-
-  return loaded;
+  return loadBudgetMonth(date, scope);
 });
 
 async function loadBudgetMonth(

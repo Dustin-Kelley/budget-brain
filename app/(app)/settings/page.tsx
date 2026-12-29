@@ -79,6 +79,7 @@ export default async function SettingsPage({
       </SettingsSection>
 
       <SettingsSection
+        id='agents'
         kicker='Agents'
         title='Connected agents'
         description='OAuth connections for Claude, ChatGPT, and similar. Revoking removes MCP access and invalidates tokens.'
@@ -96,6 +97,7 @@ export default async function SettingsPage({
       </SettingsSection>
 
       <SettingsSection
+        id='api'
         kicker='API'
         title='API keys'
         description={

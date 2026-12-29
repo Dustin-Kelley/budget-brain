@@ -42,7 +42,7 @@ export default async function DebtDetailPage({
               name='caret-left'
               size={14}
             />
-            Debts
+            Debt
           </Link>
           <h1 className='bb-title truncate'>{record.name}</h1>
           <p className='mt-1.5 text-[14px] text-[var(--bb-sub)]'>
