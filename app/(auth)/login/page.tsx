@@ -3,6 +3,7 @@ import { LoginForm } from '../components/LoginForm';
 import { Wordmark } from '@/components/ui/wordmark';
 import Link from 'next/link';
 import { oauthLoginConnectContext } from '@/lib/oauth/loginConnectContext';
+import { isGoogleAuthEnabled } from '@/lib/auth/googleAuthEnabled';
 
 export default async function Page({
   searchParams,
@@ -26,7 +27,12 @@ export default async function Page({
           />
         </Link>
         <Suspense fallback={<div className='h-40 w-full' />}>
-          <LoginForm className='w-full' oauthConnect={oauthConnect ?? undefined} />
+          <LoginForm
+            className='w-full'
+            oauthConnect={oauthConnect ?? undefined}
+            googleAuthEnabled={isGoogleAuthEnabled()}
+            authError={params.auth_error}
+          />
         </Suspense>
       </div>
     </div>

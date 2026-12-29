@@ -3,7 +3,9 @@
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { sendOtp, verifyOtp } from '../login/actions';
+import { sendOtp, signInWithGoogle, verifyOtp } from '../login/actions';
+import { GoogleLogo } from '@/components/auth/GoogleLogo';
+import { LoginAuthAlert } from '@/components/auth/LoginAuthAlert';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -45,14 +47,29 @@ function sanitizeOtpValue(value: string) {
 type EmailFormValues = z.infer<typeof emailSchema>;
 type OtpFormValues = z.infer<typeof otpSchema>;
 
+function AuthMethodDivider() {
+  return (
+    <div className='relative flex items-center gap-3 py-1'>
+      <div className='h-px flex-1 bg-[var(--bb-border)]' aria-hidden />
+      <span className='text-sm text-[var(--bb-sub)]'>or</span>
+      <div className='h-px flex-1 bg-[var(--bb-border)]' aria-hidden />
+    </div>
+  );
+}
+
 export function LoginForm({
   className,
   oauthConnect,
+  googleAuthEnabled = false,
+  authError,
   ...props
 }: React.ComponentPropsWithoutRef<'div'> & {
   oauthConnect?: OAuthLoginConnectContext;
+  googleAuthEnabled?: boolean;
+  authError?: string | null;
 }) {
   const [email, setEmail] = useState('');
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [step, setStep] = useState<'email' | 'otp'>('email');
   const searchParams = useSearchParams();
   const nextPath = searchParams.get('next');
@@ -66,6 +83,8 @@ export function LoginForm({
     resolver: zodResolver(otpSchema),
     defaultValues: { token: '' },
   });
+
+  const emailStepBusy = googleSubmitting || emailForm.formState.isSubmitting;
 
   const onSendOtp = async (data: EmailFormValues) => {
     const { error } = await sendOtp(data.email);
@@ -83,6 +102,19 @@ export function LoginForm({
     const { error } = await verifyOtp(email, data.token, nextPath);
     if (error) {
       toast.error(error);
+    }
+  };
+
+  const onGoogleSignIn = async () => {
+    setGoogleSubmitting(true);
+    try {
+      const result = await signInWithGoogle(nextPath);
+      if (result?.error) {
+        toast.error(result.error);
+        setGoogleSubmitting(false);
+      }
+    } catch {
+      setGoogleSubmitting(false);
     }
   };
 
@@ -115,7 +147,30 @@ export function LoginForm({
           </p>
         </div>
         <div className='px-5 sm:px-8'>
+          <LoginAuthAlert authError={authError} />
           {step === 'email' ? (
+            <div className='grid gap-6'>
+              {googleAuthEnabled ? (
+                <>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    className='h-11 w-full border-[var(--bb-border)] bg-[var(--bb-surface)] text-base font-medium text-[var(--bb-text)] shadow-xs hover:bg-[color-mix(in_srgb,var(--bb-surface-2)_70%,transparent)]'
+                    onClick={onGoogleSignIn}
+                    disabled={emailStepBusy}
+                  >
+                    {googleSubmitting ? (
+                      <Spinner size='sm' tone='inherit' />
+                    ) : (
+                      <>
+                        <GoogleLogo className='size-5' />
+                        Continue with Google
+                      </>
+                    )}
+                  </Button>
+                  <AuthMethodDivider />
+                </>
+              ) : null}
             <Form {...emailForm}>
               <form
                 onSubmit={emailForm.handleSubmit(onSendOtp)}
@@ -133,6 +188,7 @@ export function LoginForm({
                           type='email'
                           autoComplete='email'
                           className='h-11 px-3.5 text-base md:text-base'
+                          disabled={emailStepBusy}
                           {...field}
                         />
                       </FormControl>
@@ -140,11 +196,20 @@ export function LoginForm({
                     </FormItem>
                   )}
                 />
-                <Button type='submit' className='bb-solid h-11 w-full text-base'>
-                  {emailForm.formState.isSubmitting ? <Spinner size="sm" tone="inherit" /> : 'Continue'}
+                <Button
+                  type='submit'
+                  className='bb-solid h-11 w-full text-base'
+                  disabled={emailStepBusy}
+                >
+                  {emailForm.formState.isSubmitting ? (
+                    <Spinner size='sm' tone='inherit' />
+                  ) : (
+                    'Continue with email'
+                  )}
                 </Button>
               </form>
             </Form>
+            </div>
           ) : (
             <Form {...otpForm}>
               <form
