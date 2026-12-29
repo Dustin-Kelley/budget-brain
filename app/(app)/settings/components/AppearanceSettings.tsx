@@ -25,6 +25,8 @@ function ModePicker() {
 
   useEffect(() => setMounted(true), []);
 
+  // Before mount next-themes has no value; showing nothing selected is
+  // better than flashing the wrong selection.
   const active = mounted ? theme : undefined;
 
   return (

@@ -659,6 +659,21 @@
   .bb-ghost-accent:hover {
     background: var(--bb-accent-tint-strong);
   }
+  .bb-ghost.bb-ghost-bad {
+    border-color: color-mix(in srgb, var(--bb-bad) 35%, transparent);
+    color: var(--bb-bad-text);
+  }
+  .bb-ghost.bb-ghost-bad:hover {
+    border-color: color-mix(in srgb, var(--bb-bad) 35%, transparent);
+    background: var(--bb-bad-tint);
+  }
+  .bb-ghost.bb-ghost-bad:focus-visible {
+    outline-color: var(--bb-bad);
+  }
+  .bb-ghost[data-copied='true'] {
+    border-color: var(--bb-good);
+    color: var(--bb-good-text);
+  }
   .bb-ghost:disabled,
   .bb-solid:disabled {
     opacity: 0.45;
@@ -758,41 +773,6 @@
     font-weight: 500;
     color: var(--bb-sub);
     font-variant-numeric: tabular-nums;
-  }
-
-  .bb-ghost-bad {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 36px;
-    padding: 0 16px;
-    background: transparent;
-    border: 1px solid color-mix(in srgb, var(--bb-bad) 35%, transparent);
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 500;
-    font-family: inherit;
-    color: var(--bb-bad-text);
-    cursor: pointer;
-    transition:
-      border-color 0.12s,
-      background 0.12s,
-      transform 0.14s var(--ease-out);
-  }
-  .bb-ghost-bad:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-  .bb-ghost-bad:focus-visible {
-    outline: 2px solid var(--bb-bad);
-    outline-offset: 3px;
-  }
-  .bb-ghost-bad:hover {
-    background: var(--bb-bad-tint);
-  }
-  .bb-ghost-bad:disabled {
-    opacity: 0.45;
-    cursor: default;
   }
 
   .bb-dot {
@@ -963,7 +943,7 @@
     .bb-chip:active,
     .bb-solid:active,
     .bb-ghost:active,
-    .bb-ghost-bad:active,
+    .bb-ghost.bb-ghost-bad:active,
     .bb-opt:active,
     .bb-fab:active,
     .bb-month-pill:active,

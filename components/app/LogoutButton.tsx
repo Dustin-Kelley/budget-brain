@@ -7,7 +7,7 @@ export default function LogoutButton() {
   return (
     <button
       type='button'
-      className='bb-ghost-bad'
+      className='bb-ghost bb-ghost-bad'
       onClick={() => {
         clearStoredColorTheme();
         signOut();

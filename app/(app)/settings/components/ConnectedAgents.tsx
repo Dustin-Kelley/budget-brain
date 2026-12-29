@@ -96,7 +96,7 @@ export function ConnectedAgents({
               </button>
               <button
                 type='button'
-                className='bb-ghost-bad'
+                className='bb-ghost bb-ghost-bad'
                 disabled={pending}
                 onClick={() => {
                   startTransition(async () => {
@@ -113,7 +113,7 @@ export function ConnectedAgents({
           ) : (
             <button
               type='button'
-              className='bb-ghost-bad shrink-0'
+              className='bb-ghost bb-ghost-bad shrink-0'
               onClick={() => setConfirmId(row.id)}
             >
               Revoke…

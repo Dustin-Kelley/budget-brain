@@ -285,7 +285,7 @@ async function Connections() {
                 account.purpose === 'discretionary_spend' ? 'wallet' : 'bank'
               }
               size={19}
-              className='flex-none text-[var(--bb-text)]'
+              className='flex-none'
               color='var(--bb-text)'
             />
             <span
