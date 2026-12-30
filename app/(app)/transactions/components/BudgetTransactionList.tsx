@@ -38,6 +38,12 @@ import { TransactionSummary } from './TransactionSummary';
 import { useTransactionQuery } from './useTransactionQuery';
 import { AppPageHeader } from '@/components/shell/AppPageHeader';
 import { useNavMode } from '@/components/shell/AppFrame';
+import { Icon } from '@/components/shell/Icon';
+import {
+  EmptyStatePanel,
+  emptyStateButtonClass,
+} from '@/components/bb/EmptyStatePanel';
+import { withMonth } from '@/lib/budget/month';
 
 export function BudgetTransactionList({
   budget: serverBudget,
@@ -200,15 +206,23 @@ export function BudgetTransactionList({
   let intro = `Everything filed in ${budget.monthLabel}.`;
   if (accountName) intro = `${intro} Showing ${accountName}.`;
 
-  let emptyTitle = `Nothing is filed in ${budget.monthLabel} yet.`;
-  let emptyBody = 'Use the add button to record income or spending.';
+  const filteredEmpty = scoped.length > 0 && visible.length === 0;
+  let emptyTitle = 'No transactions yet';
+  let emptyBody = 'Add one, or tell your agent what you spent.';
   if (accountName && scoped.length === 0) {
     emptyTitle = `Nothing from ${accountName} is filed in ${budget.monthLabel}.`;
+    emptyBody = 'Use the add button to record income or spending.';
   }
-  const filteredEmpty = scoped.length > 0 && visible.length === 0;
   if (filteredEmpty) {
     emptyTitle = 'No transactions match.';
     emptyBody = 'Clear the search or filters to see the rest of this month.';
+  }
+
+  function openNewTransaction() {
+    setEditor({
+      token: Date.now(),
+      draft: draftForNew(budget.monthParam),
+    });
   }
 
   const deleteTitle = pendingDelete
@@ -272,27 +286,60 @@ export function BudgetTransactionList({
           />
 
           {visible.length === 0 ? (
-            <div
-              className={
-                topBar
-                  ? 'bb-top-card px-5 py-10 text-center'
-                  : 'bb-card px-4 py-10 text-center sm:px-6'
-              }
-            >
-              <p className='text-[15px] font-semibold'>{emptyTitle}</p>
-              <p className='mt-1 text-[13.5px] text-[var(--bb-sub)]'>
-                {emptyBody}
-              </p>
-              {filteredEmpty ? (
-                <button
-                  type='button'
-                  className='bb-ghost mt-4'
-                  onClick={clearFilters}
-                >
-                  Clear filters
-                </button>
-              ) : null}
-            </div>
+            filteredEmpty || (accountName && scoped.length === 0) ? (
+              <div
+                className={
+                  topBar
+                    ? 'bb-top-card px-5 py-10 text-center'
+                    : 'bb-card px-4 py-10 text-center sm:px-6'
+                }
+              >
+                <p className='text-[15px] font-semibold'>{emptyTitle}</p>
+                <p className='mt-1 text-[13.5px] text-[var(--bb-sub)]'>
+                  {emptyBody}
+                </p>
+                {filteredEmpty ? (
+                  <button
+                    type='button'
+                    className='bb-ghost mt-4'
+                    onClick={clearFilters}
+                  >
+                    Clear filters
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <EmptyStatePanel
+                testId='empty-state-transactions'
+                topBar={topBar}
+                title={emptyTitle}
+                body={emptyBody}
+                icon={
+                  <Icon
+                    name='arrows-left-right'
+                    size={36}
+                    strokeWidth={1.9}
+                  />
+                }
+                actions={
+                  <>
+                    <button
+                      type='button'
+                      className={emptyStateButtonClass(true)}
+                      onClick={openNewTransaction}
+                    >
+                      Add transaction
+                    </button>
+                    <Link
+                      href={withMonth('/transactions/import', budget.monthParam)}
+                      className={emptyStateButtonClass(false)}
+                    >
+                      Import CSV
+                    </Link>
+                  </>
+                }
+              />
+            )
           ) : topBar ? (
             <TransactionSections
               sections={sections}

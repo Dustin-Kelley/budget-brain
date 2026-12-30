@@ -516,6 +516,40 @@ export async function removeTransaction(id: string) {
   return ok();
 }
 
+/** Creates this month's plan from the recent template or starter defaults. */
+export async function startBudgetMonth(toMonth: string) {
+  const { ensureBudgetMonthFromRecent } = await import(
+    '@/app/mutations/ensureBudgetMonthFromRecent'
+  );
+  const { ensureBudgetDefaults } = await import(
+    '@/app/mutations/ensureBudgetDefaults'
+  );
+
+  const ensured = await ensureBudgetMonthFromRecent(toMonth, {
+    revalidate: true,
+  });
+  if (!ensured.ok) {
+    return { error: ensured.error };
+  }
+  if (ensured.copied || ensured.status === 'already_has_plan') {
+    return { error: null };
+  }
+  if (ensured.status === 'no_source') {
+    const seeded = await ensureBudgetDefaults(toMonth);
+    if (!seeded.ok) {
+      return { error: seeded.error ?? 'Could not start a budget for this month.' };
+    }
+    if (!seeded.seeded) {
+      return {
+        error:
+          'This month is still empty. Add a group below, or copy a month that already has a plan.',
+      };
+    }
+    return { error: null };
+  }
+  return { error: 'Could not start a budget for this month.' };
+}
+
 export async function copyPreviousBudget(input: {
   fromMonth: string;
   toMonth: string;

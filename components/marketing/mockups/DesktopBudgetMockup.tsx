@@ -9,7 +9,7 @@ const NAV = [
   { label: 'Home', on: false },
   { label: 'Budget', on: true },
   { label: 'Transactions', on: false },
-  { label: 'Debts', on: false },
+  { label: 'Debt', on: false },
 ];
 
 export function DesktopBudgetMockup({ className = '' }: { className?: string }) {

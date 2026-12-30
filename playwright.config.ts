@@ -29,7 +29,7 @@ export default defineConfig({
     },
     {
       name: 'setup',
-      testMatch: /auth\.setup\.ts/,
+      testMatch: /[/\\]auth\.setup\.ts$/,
       timeout: 60_000,
     },
     {

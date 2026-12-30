@@ -58,4 +58,43 @@ test.describe('signed-in flows', () => {
     await page.goto('/transactions');
     await expect(page.getByRole('heading', { name: 'Transactions', exact: true })).toBeVisible();
   });
+
+  /** Not used by `adds income and updates totals` (January-2099). */
+  const e2eEmptyMonth = 'February-2099';
+
+  test('empty states on an unused month', async ({ page }) => {
+    await page.goto(`/?month=${e2eEmptyMonth}`);
+    await expect(page.getByTestId('empty-state-home')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: "Let's set up your budget" }),
+    ).toBeVisible();
+
+    await page.goto(`/plan?month=${e2eEmptyMonth}`);
+    await expect(page.getByTestId('empty-state-budget')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'No budget for February yet' }),
+    ).toBeVisible();
+
+    await page.goto(`/transactions?month=${e2eEmptyMonth}`);
+    await expect(page.getByTestId('empty-state-transactions')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'No transactions yet' }),
+    ).toBeVisible();
+  });
+
+  test('debt nav label', async ({ page }) => {
+    await page.goto('/debts');
+    await expect(page.getByRole('heading', { name: 'Debt', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Debt', exact: true }).first(),
+    ).toBeVisible();
+  });
+
+  test('debt empty state for new household', async ({ page }) => {
+    await page.goto('/debts');
+    await expect(page.getByTestId('empty-state-debts')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: "You're debt free!" }),
+    ).toBeVisible();
+  });
 });
