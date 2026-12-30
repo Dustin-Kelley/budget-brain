@@ -68,6 +68,9 @@ export function PublicFooterLinks({
       <Link href='/docs/api' className={linkClass}>
         API reference
       </Link>
+      <Link href='/changelog' className={linkClass}>
+        Changelog
+      </Link>
       <Link href='/privacy' className={linkClass}>
         Privacy
       </Link>

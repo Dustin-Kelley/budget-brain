@@ -95,6 +95,10 @@ Each person belongs to one household. A budget month is a calendar month on that
 
 The same migrations also create ledger tables. The screens above read the budget tables and manual accounts.
 
+## License
+
+Budget Brain is licensed under **AGPL-3.0-only**. See the [LICENSE](LICENSE) file in this repository.
+
 ## Deployment
 
 Merging to `main` deploys to Vercel. The production site is [https://www.budgetbrain.io](https://www.budgetbrain.io).

@@ -20,4 +20,11 @@ test.describe('public pages', () => {
     await page.goto('/help');
     await expect(page.getByRole('heading', { name: 'Help center' })).toBeVisible();
   });
+
+  test('changelog loads without sign-in', async ({ page }) => {
+    await page.goto('/changelog');
+    await expect(page.getByRole('heading', { name: 'Changelog', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Version 1.2.0' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Changelog' }).first()).toBeVisible();
+  });
 });
