@@ -88,9 +88,9 @@ export default function ChangelogPage() {
                         {section.title}
                       </h3>
                       <ul className='list-disc space-y-2 pl-5 leading-relaxed'>
-                        {section.items.map((item) => (
+                        {section.items.map((item, index) => (
                           <li
-                            key={item}
+                            key={`${release.version}-${section.title}-${index}`}
                             className='text-muted-foreground marker:text-[var(--bb-accent)]'
                           >
                             {renderChangelogItem(item)}
